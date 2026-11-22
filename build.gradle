@@ -31,7 +31,11 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.11.4'
 }
 
- tasks.named('test') { useJUnitPlatform() }
+tasks.named('test') { useJUnitPlatform() }
+
+tasks.named('jar') {
+    manifest.attributes('Implementation-Version': project.version.toString())
+}
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
