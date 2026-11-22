@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "routerlogistics:chemical_module_mk2"
+    },
+    {
+      "item": "minecraft:hopper"
+    },
+    {
+      "item": "mekanism:basic_chemical_tank"
+    }
+  ],
+  "result": {
+    "id": "routerlogistics:chemical_distribution_module",
+    "count": 1
+  }
+}

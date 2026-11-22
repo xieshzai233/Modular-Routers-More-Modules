@@ -11,5 +11,10 @@
   "gui.routerlogistics.drain_before_break": "Drain the chemical buffer before breaking this router. Reinstall the chemical upgrade if it was removed.",
   "gui.routerlogistics.module_filter_allow": "Chemical Allow List",
   "gui.routerlogistics.module_filter_deny": "Chemical Deny List",
-  "commands.routerlogistics.options": "Router Logistics — select an option to fill in a command."
+  "commands.routerlogistics.options": "Router Logistics — select an option to fill in a command.",
+  "item.routerlogistics.chemical_module_mk1": "Chemical Module Mk1",
+  "item.routerlogistics.chemical_module_mk2": "Chemical Module Mk2",
+  "item.routerlogistics.chemical_module_mk3": "Chemical Module Mk3",
+  "item.routerlogistics.chemical_distribution_module": "Chemical Distribution Module",
+  "item.routerlogistics.fluid_module_mk3": "Fluid Module Mk3"
 }

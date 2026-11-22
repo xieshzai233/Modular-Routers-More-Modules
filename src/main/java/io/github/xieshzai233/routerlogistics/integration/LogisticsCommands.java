@@ -78,6 +78,14 @@ public final class LogisticsCommands {
                 option(source, "targets", "/routerlogistics targets");
                 option(source, "target …", "/routerlogistics target ");
             }
+        } else if (stack.getItem() instanceof ChemicalModule chemical) {
+            if (chemical.variant() == ChemicalModule.Variant.DISTRIBUTION) {
+                option(source, "strategy", "/routerlogistics set strategy ");
+                option(source, "targets", "/routerlogistics targets");
+                option(source, "target weight", "/routerlogistics target ");
+            } else {
+                option(source, "pull (1) / push (0)", "/routerlogistics set pull ");
+            }
         } else {
             option(source, "module whitelist", "/routerlogistics module_filter whitelist ");
             option(source, "module blacklist", "/routerlogistics module_filter blacklist ");
@@ -147,7 +155,9 @@ public final class LogisticsCommands {
     private static int listTargets(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         var source = context.getSource();
         var stack = source.getPlayerOrException().getMainHandItem();
-        if (!(stack.getItem() instanceof LogisticsModule)) throw INVALID.create();
+        if (!(stack.getItem() instanceof LogisticsModule) && !(stack.getItem() instanceof ChemicalModule.Bound)) {
+            throw INVALID.create();
+        }
         var targets = LogisticsModule.orderedTargets(me.desht.modularrouters.item.module.ITargetedModule.getTargets(stack, false));
         if (targets.isEmpty()) throw INVALID.create();
         for (int i = 0; i < targets.size(); i++) {
@@ -159,17 +169,26 @@ public final class LogisticsCommands {
         return targets.size();
     }
 
+    private static boolean booleanOption(String key) {
+        return key.equals("below") || key.equals("measure_fluid") || key.equals("pull");
+    }
+
     private static int set(CommandContext<CommandSourceStack> c, int index) throws CommandSyntaxException {
         var source = c.getSource();
         var stack = source.getPlayerOrException().getMainHandItem();
-        if (!(stack.getItem() instanceof LogisticsModule module)) throw INVALID.create();
         String key = StringArgumentType.getString(c, "option");
         int value = IntegerArgumentType.getInteger(c, "value");
-        boolean accepted = index == 0 ? OPTIONS.get(module.kind()).contains(key)
-                : module.kind() == LogisticsModule.Kind.ENERGY ? ENERGY_OPTIONS.contains(key)
-                : module.kind() == LogisticsModule.Kind.FLUID && key.equals("weight");
+        boolean accepted = switch (stack.getItem()) {
+            case LogisticsModule module -> index == 0 ? OPTIONS.get(module.kind()).contains(key)
+                    : module.kind() == LogisticsModule.Kind.ENERGY ? ENERGY_OPTIONS.contains(key)
+                    : module.kind() == LogisticsModule.Kind.FLUID && key.equals("weight");
+            case ChemicalModule chemical -> chemical.variant() == ChemicalModule.Variant.DISTRIBUTION
+                    ? index == 0 && key.equals("strategy") || index > 0 && key.equals("weight")
+                    : index == 0 && key.equals("pull");
+            default -> false;
+        };
         if (!accepted || (value < 0 && !key.equals("priority")) || (key.equals("weight") && value == 0)
-                || ((key.equals("below") || key.equals("measure_fluid")) && value > 1)
+                || ((booleanOption(key)) && value > 1)
                 || (key.equals("strategy") && value > 2)) throw INVALID.create();
         var boundTargets = index == 0 ? java.util.List.<me.desht.modularrouters.logic.ModuleTarget>of()
                 : LogisticsModule.orderedTargets(me.desht.modularrouters.item.module.ITargetedModule.getTargets(stack, false));
@@ -179,7 +198,7 @@ public final class LogisticsCommands {
             var config = data.getCompound(LogisticsModule.CONFIG);
             var byTarget = config.getCompound("targets");
             var destination = targetKey == null ? config : byTarget.getCompound(targetKey);
-            if (key.equals("below") || key.equals("measure_fluid")) destination.putBoolean(key, value != 0);
+            if (booleanOption(key)) destination.putBoolean(key, value != 0);
             else destination.putInt(key, value);
             if (targetKey != null) {
                 var existing = boundTargets.stream().map(LogisticsModule::targetKey).collect(java.util.stream.Collectors.toSet());
