@@ -34,7 +34,23 @@ class EnergyDispatchTest {
         assertEquals(0, untouched.amount);
     }
 
-    private static final class Storage implements IEnergyStorage {
+    @Test void unavailableSinkSimulationDoesNotWithdrawEnergyForThatSink() {
+        var source = new Storage(100, 100, 100, false);
+        var unavailable = new Storage(0, 100, 100, false) {
+            @Override public int receiveEnergy(int requested, boolean simulate) {
+                if (!simulate) throw new AssertionError("Failed probe must not write");
+                throw new IllegalStateException("Unavailable");
+            }
+        };
+        var healthy = new Storage(0, 100, 100, false);
+        var result = EnergyDispatch.send(source, List.of(new EnergyDispatch.Target(unavailable, 10, 80, 0, 100),
+                new EnergyDispatch.Target(healthy, 0, 35, 0, 100)), 80, 0);
+        assertEquals(35, result.delivered());
+        assertEquals(65, source.amount);
+        assertEquals(-1, result.uncertainTarget());
+    }
+
+    private static class Storage implements IEnergyStorage {
         int amount;
         final int capacity;
         final int actualReceive;

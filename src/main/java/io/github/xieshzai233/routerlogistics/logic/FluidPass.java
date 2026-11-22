@@ -11,16 +11,17 @@ public final class FluidPass {
 
     public record Target(int weight, IntUnaryOperator simulate, IntUnaryOperator execute) {}
 
-    public record Result(int moved, int nextTarget, int uncertainTarget, RuntimeException fault) {}
+    public record Result(int moved, int nextTarget, int uncertainTarget, int uncertainOffer, RuntimeException fault) {}
 
     public static Result distribute(List<Target> targets, int allowance, int cursor, Allocation.FluidStrategy strategy) {
         Objects.requireNonNull(strategy);
         int size = targets.size();
-        if (allowance <= 0 || size == 0) return new Result(0, cursor, -1, null);
+        if (allowance <= 0 || size == 0) return new Result(0, cursor, -1, 0, null);
         int start = Math.floorMod(cursor, size);
         List<Allocation.FluidTarget> capacities = new ArrayList<>(size);
         for (Target target : targets) {
-            int accepted = checked(target.simulate().applyAsInt(allowance), allowance);
+            int accepted = TransferProbe.read("fluid fill simulation",
+                    () -> checked(target.simulate().applyAsInt(allowance), allowance), 0);
             capacities.add(new Allocation.FluidTarget(target.weight(), accepted));
         }
         int[] plan = Allocation.fluid(capacities, allowance, start, strategy);
@@ -35,10 +36,14 @@ public final class FluidPass {
                 moved += accepted;
                 if (accepted > 0) next = (index + 1) % size;
             } catch (RuntimeException fault) {
-                return new Result(moved, next, index, fault);
+                return new Result(moved, next, index, offer, fault);
             }
         }
-        return new Result(moved, next, -1, null);
+        return new Result(moved, next, -1, 0, null);
+    }
+
+    public static int allowance(int moduleLimit, int routerRemaining) {
+        return Math.max(0, Math.min(moduleLimit, routerRemaining));
     }
 
     private static int checked(int actual, int offer) {

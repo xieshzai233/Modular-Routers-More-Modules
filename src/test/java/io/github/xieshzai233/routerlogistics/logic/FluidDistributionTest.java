@@ -9,6 +9,20 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 
 class FluidDistributionTest {
+    @Test void aFailedSimulationDoesNotWriteOrBlockAnotherTarget() {
+        var healthy = new AtomicInteger();
+        var result = FluidPass.distribute(List.of(
+                new FluidPass.Target(1, amount -> { throw new IllegalStateException("Unavailable"); },
+                        amount -> { throw new AssertionError("Failed probe must not write"); }),
+                new FluidPass.Target(1, amount -> amount, healthy::addAndGet)),
+                FluidPass.allowance(100, 40), 0, Allocation.FluidStrategy.ROUND_ROBIN);
+        assertEquals(40, result.moved());
+        assertEquals(40, healthy.get());
+        assertEquals(0, result.uncertainOffer());
+        assertNull(result.fault());
+        assertEquals(0, FluidPass.allowance(100, 0));
+    }
+
     @Test void partialInsertionCountsOnlyConfirmedVolume() {
         var tank = new AtomicInteger();
         var target = new FluidPass.Target(1, amount -> amount, amount -> tank.addAndGet(Math.min(19, amount)));
@@ -32,6 +46,7 @@ class FluidDistributionTest {
                 new FluidPass.Target(1, amount -> amount, amount -> untouched.addAndGet(amount))),
                 90, 0, Allocation.FluidStrategy.WEIGHTED);
         assertEquals(1, result.uncertainTarget());
+        assertEquals(30, result.uncertainOffer());
         assertEquals(30, result.moved());
         assertEquals(30, first.get());
         assertEquals(23, uncertain.get());

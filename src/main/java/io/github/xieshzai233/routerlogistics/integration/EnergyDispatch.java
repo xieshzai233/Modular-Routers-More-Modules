@@ -5,6 +5,7 @@ import java.util.Comparator;
 import java.util.List;
 
 import io.github.xieshzai233.routerlogistics.logic.Allocation;
+import io.github.xieshzai233.routerlogistics.logic.TransferProbe;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 
 /** Supplies energy from the router's existing FE storage, without replacing normal energy modules. */
@@ -26,7 +27,9 @@ public final class EnergyDispatch {
         if (targets.isEmpty() || limit <= 0) return new Result(0, cursor, 0, -1, null);
         int size = targets.size();
         int start = Math.floorMod(cursor, size);
-        int budget = requireValid(source.extractEnergy(limit, true), limit);
+        int budget = TransferProbe.read("energy extraction simulation",
+                () -> requireValid(source.extractEnergy(limit, true), limit), 0);
+        if (budget == 0) return new Result(0, start, 0, -1, null);
         List<Allocation.EnergyTarget> limits = new ArrayList<>(size);
         List<Integer> order = new ArrayList<>(size);
         for (int offset = 0; offset < size; offset++) {
@@ -39,9 +42,11 @@ public final class EnergyDispatch {
                 limits.add(new Allocation.EnergyTarget(target.priority(), target.quota(), target.minimum(), 0, 0));
                 continue;
             }
-            int demand = Math.max(0, Math.min(target.demandLevel(), sink.getMaxEnergyStored()) - Math.max(0, sink.getEnergyStored()));
+            int demand = TransferProbe.read("energy demand read",
+                    () -> Math.max(0, Math.min(target.demandLevel(), sink.getMaxEnergyStored()) - Math.max(0, sink.getEnergyStored())), 0);
             int offer = Math.min(budget, Math.min(demand, target.quota()));
-            int acceptance = offer == 0 ? 0 : requireValid(sink.receiveEnergy(offer, true), offer);
+            int acceptance = offer == 0 ? 0 : TransferProbe.read("energy receive simulation",
+                    () -> requireValid(sink.receiveEnergy(offer, true), offer), 0);
             limits.add(new Allocation.EnergyTarget(target.priority(), target.quota(), target.minimum(), demand, acceptance));
         }
         int[] plan = Allocation.energy(limits, budget, start);

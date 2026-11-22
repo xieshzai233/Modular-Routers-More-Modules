@@ -26,19 +26,11 @@ final class ChemicalTransfer {
         if (limit <= 0 || source == null || buffer.isRadioactive()) {
             return unchanged(buffer);
         }
-        int tanks;
-        try {
-            tanks = source.getChemicalTanks();
-        } catch (RuntimeException e) {
-            return fault(buffer, "Source tank lookup failed", ChemicalStack.EMPTY, e);
-        }
+        int tanks = TransferProbe.read("chemical tank count", source::getChemicalTanks, 0);
         for (int tank = 0; tank < tanks; tank++) {
-            ChemicalStack offered;
-            try {
-                offered = source.extractChemical(tank, limit, Action.SIMULATE);
-            } catch (RuntimeException e) {
-                return fault(buffer, "Source extraction simulation failed", ChemicalStack.EMPTY, e);
-            }
+            int slot = tank;
+            ChemicalStack offered = TransferProbe.read("chemical extraction simulation",
+                    () -> source.extractChemical(slot, limit, Action.SIMULATE), null);
             if (!allowed(offered, filter) || !sameOrEmpty(buffer, offered) || offered.getAmount() > limit) {
                 continue;
             }
@@ -77,15 +69,12 @@ final class ChemicalTransfer {
             return unchanged(buffer);
         }
         ChemicalStack offer = buffer.copyWithAmount(Math.min(budget, buffer.getAmount()));
-        ChemicalStack simulated;
-        try {
-            simulated = destination.insertChemical(offer.copy(), Action.SIMULATE);
-        } catch (RuntimeException e) {
-            return fault(buffer, "Destination simulation failed", ChemicalStack.EMPTY, e);
-        }
-        if (!validRemainder(offer, simulated)) {
-            return fault(buffer, "Invalid simulated insertion remainder", ChemicalStack.EMPTY, null);
-        }
+        ChemicalStack simulated = TransferProbe.read("chemical insertion simulation", () -> {
+            var remainder = destination.insertChemical(offer.copy(), Action.SIMULATE);
+            if (!validRemainder(offer, remainder)) throw new IllegalStateException("Invalid simulated chemical remainder");
+            return remainder;
+        }, null);
+        if (simulated == null) return unchanged(buffer);
         long accepted = offer.getAmount() - simulated.getAmount();
         if (accepted == 0) {
             return unchanged(buffer);

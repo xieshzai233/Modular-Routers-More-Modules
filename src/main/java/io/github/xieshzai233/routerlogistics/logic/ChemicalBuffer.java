@@ -51,12 +51,21 @@ public final class ChemicalBuffer {
     public static ChemicalBuffer load(HolderLookup.Provider registries, CompoundTag tag) {
         ChemicalBuffer result = new ChemicalBuffer();
         result.fault = tag.contains("fault") ? tag.getString("fault") : null;
+        if (isLegacyProbeFault(result.fault) && !tag.contains("quarantine")) result.fault = null;
         result.contents = readStack(registries, tag, "contents", result);
         result.quarantined = readStack(registries, tag, "quarantine", result);
         if (result.fault == null && (!result.quarantined.isEmpty() || result.contents.isRadioactive())) {
             result.fault = "Unexpected chemical in persisted buffer";
         }
         return result;
+    }
+
+    static boolean isLegacyProbeFault(String message) {
+        return message != null && switch (message) {
+            case "Source tank lookup failed", "Source extraction simulation failed", "Destination simulation failed",
+                 "Invalid simulated insertion remainder" -> true;
+            default -> false;
+        };
     }
 
     private CompoundTag unreadable = new CompoundTag();

@@ -8,6 +8,9 @@ import io.github.xieshzai233.routerlogistics.RouterLogistics;
 import io.github.xieshzai233.routerlogistics.logic.Allocation;
 import io.github.xieshzai233.routerlogistics.logic.ControlSequence;
 import io.github.xieshzai233.routerlogistics.logic.InventoryCondition;
+import io.github.xieshzai233.routerlogistics.logic.FluidPass;
+import io.github.xieshzai233.routerlogistics.logic.TransferProbe;
+import me.desht.modularrouters.logic.settings.TransferDirection;
 import me.desht.modularrouters.block.tile.ModularRouterBlockEntity;
 import me.desht.modularrouters.client.util.TintColor;
 import me.desht.modularrouters.core.ModItems;
@@ -44,12 +47,12 @@ public final class LogisticsModule extends SenderModule2 {
         var pos = context.getClickedPos();
         var face = context.getClickedFace();
         if (!level.isLoaded(pos)) return false;
-        return switch (kind) {
+        return TransferProbe.read("logistics target binding", () -> switch (kind) {
             case CONDITION, TIMER -> level.getCapability(Capabilities.ItemHandler.BLOCK, pos, face) != null
                     || level.getCapability(Capabilities.FluidHandler.BLOCK, pos, face) != null;
             case ENERGY -> level.getCapability(Capabilities.EnergyStorage.BLOCK, pos, face) != null;
             case FLUID -> level.getCapability(Capabilities.FluidHandler.BLOCK, pos, face) != null;
-        };
+        }, false);
     }
 
     static List<ModuleTarget> orderedTargets(java.util.Collection<ModuleTarget> targets) {
@@ -153,7 +156,15 @@ public final class LogisticsModule extends SenderModule2 {
             if (source == null) return false;
             int held = Math.max(0, state.getInt("held_energy"));
             if (held > 0) {
-                int returned = source.receiveEnergy(held, false);
+                int returned;
+                try {
+                    returned = source.receiveEnergy(held, false);
+                    if (returned < 0 || returned > held) throw new IllegalStateException("Invalid retained FE refund amount");
+                } catch (RuntimeException fault) {
+                    lock(router, state, fault);
+                    save(router, state);
+                    return false;
+                }
                 state.putInt("held_energy", held - returned);
                 save(router, state);
                 return returned > 0;
@@ -163,7 +174,7 @@ public final class LogisticsModule extends SenderModule2 {
             for (var target : orderedTargets()) {
                 var settings = config.getCompound("targets").getCompound(targetKey(target));
                 int quota = bound(settings, "quota", budget);
-                sinks.add(new EnergyDispatch.Target(available(router, level, target) ? target.getEnergyHandler().orElse(null) : null,
+                sinks.add(new EnergyDispatch.Target(available(router, level, target) ? TransferProbe.read("energy target capability", () -> target.getEnergyHandler().orElse(null), null) : null,
                         settings.getInt("priority"), quota, Math.min(quota, bound(settings, "minimum", 0)),
                         settings.contains("demand") ? Math.max(0, settings.getInt("demand")) : Integer.MAX_VALUE));
             }
@@ -176,7 +187,9 @@ public final class LogisticsModule extends SenderModule2 {
         }
 
         private boolean distributeFluid(ModularRouterBlockEntity router, ServerLevel level, CompoundTag config, CompoundTag state) {
-            int limit = bound(config, "transfer_limit", 250);
+            var direction = TransferDirection.FROM_ROUTER;
+            int limit = FluidPass.allowance(bound(config, "transfer_limit", 250),
+                    router.getCurrentFluidTransferAllowance(direction));
             if (limit == 0) return false;
             var rawEscrow = state.getCompound("held_fluid");
             var escrow = net.neoforged.neoforge.fluids.FluidStack.parseOptional(level.registryAccess(), rawEscrow);
@@ -188,17 +201,22 @@ public final class LogisticsModule extends SenderModule2 {
             var targets = new ArrayList<FluidDistribution.Target>();
             for (var target : orderedTargets()) {
                 int weight = Math.max(1, bound(config.getCompound("targets").getCompound(targetKey(target)), "weight", 1));
-                targets.add(new FluidDistribution.Target(available(router, level, target) ? target.getFluidHandler().orElse(null) : null, weight));
+                targets.add(new FluidDistribution.Target(available(router, level, target) ? TransferProbe.read("fluid target capability", () -> target.getFluidHandler().orElse(null), null) : null, weight));
             }
             if (escrow.isEmpty()) {
-                var source = router.getBufferCapability(Capabilities.FluidHandler.ITEM);
+                var source = TransferProbe.read("fluid source capability",
+                        () -> router.getBufferCapability(Capabilities.FluidHandler.ITEM), null);
                 if (source == null) return false;
                 var action = net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.SIMULATE;
-                var offered = source.drain(limit, action);
-                if (offered.isEmpty() || !getFilter().testFluid(offered.getFluid())) return false;
-                if (targets.stream().noneMatch(t -> t.handler() != null && t.handler().fill(offered.copy(), action) > 0)) return false;
+                var offered = TransferProbe.read("fluid drain simulation", () -> source.drain(limit, action), null);
+                if (offered == null || offered.isEmpty() || offered.getAmount() > limit || !allowsFluid(offered)) return false;
+                if (targets.stream().noneMatch(t -> t.handler() != null && TransferProbe.read("fluid fill preflight", () -> {
+                    int accepted = t.handler().fill(offered.copy(), action);
+                    return accepted > 0 && accepted <= offered.getAmount();
+                }, false))) return false;
                 try {
-                    escrow = source.drain(offered.copy(), net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+                    escrow = java.util.Objects.requireNonNull(source.drain(offered.copy(),
+                            net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE), "Null fluid drain");
                 } catch (RuntimeException fault) {
                     lock(router, state, fault);
                     save(router, state);
@@ -224,12 +242,21 @@ public final class LogisticsModule extends SenderModule2 {
                 case 2 -> Allocation.FluidStrategy.AVAILABLE_CAPACITY;
                 default -> Allocation.FluidStrategy.ROUND_ROBIN;
             };
+            // The stored remainder can outlive the filter configuration that admitted it.
+            if (!allowsFluid(escrow)) return false;
             var result = FluidDistribution.distribute(escrow, targets, limit, state.getInt("cursor"), strategy);
+            // An ambiguous fill may have accepted its full offer; reserve that allowance as well.
+            int charged = result.moved() + result.uncertainOffer();
+            if (charged > 0) router.transferredFluid(charged, direction);
             state.put("held_fluid", result.remaining().saveOptional(level.registryAccess()));
             state.putInt("cursor", result.nextTarget());
             if (result.mustLock()) lock(router, state, result.fault());
             save(router, state);
             return result.moved() > 0;
+        }
+
+        private boolean allowsFluid(net.neoforged.neoforge.fluids.FluidStack stack) {
+            return TransferProbe.read("fluid module filter", () -> getFilter().testFluid(stack.getFluid()), false);
         }
 
         private void lock(ModularRouterBlockEntity router, CompoundTag state, RuntimeException fault) {

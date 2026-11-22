@@ -103,13 +103,17 @@ public final class ChemicalMode implements RouterModeProvider {
         ServerLevel world = origin.getServer().getLevel(target.gPos.dimension());
         if (world == null || world == origin && target.gPos.pos().equals(router.getBlockPos())
                 || !world.isLoaded(target.gPos.pos())) return null;
-        return target.getCapability(CHEMICAL).orElse(null);
+        return TransferProbe.read("bound chemical capability", () -> target.getCapability(CHEMICAL).orElse(null), null);
     }
 
     private static IChemicalHandler sender(ModularRouterBlockEntity router, CompiledModule module) {
-        if (!(module instanceof me.desht.modularrouters.logic.compiled.CompiledSenderModule1)) {
+        if (!usesLineScan(module.getClass())) {
             return resolve(router, ModuleTargeting.getTarget(module));
         }
+        return TransferProbe.read("Sender Mk1 chemical scan", () -> scanAdjacentLine(router, module), null);
+    }
+
+    private static IChemicalHandler scanAdjacentLine(ModularRouterBlockEntity router, CompiledModule module) {
         var target = ModuleTargeting.getTarget(module);
         var direction = module.getAbsoluteFacing();
         if (!(router.getLevel() instanceof ServerLevel world) || target == null || direction == null) return null;
@@ -125,9 +129,14 @@ public final class ChemicalMode implements RouterModeProvider {
         return null;
     }
 
+    static boolean usesLineScan(Class<?> compiledType) {
+        return compiledType == me.desht.modularrouters.logic.compiled.CompiledSenderModule1.class;
+    }
+
     @Override public boolean relaxTargetValidation(Item item, UseOnContext context) {
-        return context.getLevel().isLoaded(context.getClickedPos())
-                && context.getLevel().getCapability(CHEMICAL, context.getClickedPos(), context.getClickedFace()) != null;
+        return context.getLevel().isLoaded(context.getClickedPos()) && TransferProbe.read("chemical target binding",
+                () -> context.getLevel().getCapability(CHEMICAL, context.getClickedPos(), context.getClickedFace()) != null,
+                false);
     }
 
     @Override public boolean executeModuleLogic(ModularRouterBlockEntity router, ModuleKind kind, CompiledModule module) {

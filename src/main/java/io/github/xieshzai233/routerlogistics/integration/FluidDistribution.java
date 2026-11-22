@@ -18,7 +18,7 @@ public final class FluidDistribution {
     }
 
     public record Result(FluidStack remaining, int moved, int nextTarget, int uncertainTarget,
-                         RuntimeException fault) {
+                         int uncertainOffer, RuntimeException fault) {
         /** The caller must lock the buffer until the ambiguous external insertion is reconciled. */
         public boolean mustLock() { return uncertainTarget >= 0; }
     }
@@ -32,7 +32,7 @@ public final class FluidDistribution {
                 offered -> fill(target, buffer, offered, IFluidHandler.FluidAction.EXECUTE))).toList();
         var result = FluidPass.distribute(ports, Math.min(amount, budget), cursor, strategy);
         return new Result(buffer.copyWithAmount(amount - result.moved()), result.moved(), result.nextTarget(),
-                result.uncertainTarget(), result.fault());
+                result.uncertainTarget(), result.uncertainOffer(), result.fault());
     }
 
     private static int fill(Target target, FluidStack buffer, int amount, IFluidHandler.FluidAction action) {
