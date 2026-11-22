@@ -5,22 +5,13 @@ import java.util.Set;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
-import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
-import com.yuuhamu.routerupgradecore.api.ModuleKind;
-import io.github.xieshzai233.routerlogistics.logic.ChemicalMode;
-import io.github.xieshzai233.routerlogistics.logic.ModuleChemicalFilter;
-import me.desht.modularrouters.block.tile.ModularRouterBlockEntity;
-import mekanism.api.MekanismAPI;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.arguments.ResourceLocationArgument;
-import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.component.CustomData;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
@@ -50,16 +41,6 @@ public final class LogisticsCommands {
                         .then(Commands.argument("option", StringArgumentType.word())
                                 .then(Commands.argument("value", IntegerArgumentType.integer(-MAX, MAX))
                                         .executes(context -> set(context, IntegerArgumentType.getInteger(context, "index")))))));
-        root.then(Commands.literal("module_filter")
-                .then(Commands.literal("clear").executes(c -> configureHeldFilter(c, null, "")))
-                .then(heldFilter("whitelist", false)).then(heldFilter("blacklist", true)));
-        var router = Commands.argument("router", BlockPosArgument.blockPos())
-                .then(chemical("whitelist", null, false)).then(chemical("blacklist", null, true));
-        for (var kind : ModuleKind.values()) {
-            router.then(Commands.literal(kind.name().toLowerCase(java.util.Locale.ROOT))
-                    .then(chemical("whitelist", kind, false)).then(chemical("blacklist", kind, true)));
-        }
-        root.then(Commands.literal("chemical").then(router));
         event.getDispatcher().register(root);
     }
 
@@ -86,11 +67,7 @@ public final class LogisticsCommands {
             } else {
                 option(source, "pull (1) / push (0)", "/routerlogistics set pull ");
             }
-        } else {
-            option(source, "module whitelist", "/routerlogistics module_filter whitelist ");
-            option(source, "module blacklist", "/routerlogistics module_filter blacklist ");
-            option(source, "clear module filter", "/routerlogistics module_filter clear");
-            option(source, "router filter", "/routerlogistics chemical ");
+
         }
         return 1;
     }
@@ -100,56 +77,6 @@ public final class LogisticsCommands {
                 .withColor(net.minecraft.ChatFormatting.AQUA)
                 .withClickEvent(new net.minecraft.network.chat.ClickEvent(
                         net.minecraft.network.chat.ClickEvent.Action.SUGGEST_COMMAND, suggestion))), false);
-    }
-
-    private static LiteralArgumentBuilder<CommandSourceStack> heldFilter(String mode, boolean blacklist) {
-        return Commands.literal(mode).executes(c -> configureHeldFilter(c, blacklist, ""))
-                .then(Commands.argument("chemicals", StringArgumentType.greedyString())
-                        .executes(c -> configureHeldFilter(c, blacklist, StringArgumentType.getString(c, "chemicals"))));
-    }
-
-    private static int configureHeldFilter(CommandContext<CommandSourceStack> context, Boolean blacklist,
-                                           String values) throws CommandSyntaxException {
-        var source = context.getSource();
-        var player = source.getPlayerOrException();
-        var chemicals = new java.util.LinkedHashSet<ResourceLocation>();
-        if (!values.isBlank()) {
-            for (String value : values.strip().split("[\\s,]+")) {
-                var id = ResourceLocation.tryParse(value);
-                if (id == null || id.equals(MekanismAPI.EMPTY_CHEMICAL_NAME)
-                        || !MekanismAPI.CHEMICAL_REGISTRY.containsKey(id)) throw INVALID.create();
-                chemicals.add(id);
-                if (chemicals.size() > ModuleChemicalFilter.MAX_CHEMICALS) throw INVALID.create();
-            }
-        }
-        if (!ModuleChemicalFilter.configure(player.getMainHandItem(), blacklist, chemicals)) throw INVALID.create();
-        source.sendSuccess(() -> Component.translatable("commands.routerlogistics.updated"), false);
-        return 1;
-    }
-
-    private static LiteralArgumentBuilder<CommandSourceStack> chemical(String mode, ModuleKind kind, boolean blacklist) {
-        return Commands.literal(mode)
-                .then(Commands.literal("clear").executes(c -> configureChemical(c, kind, blacklist, null, false)))
-                .then(Commands.literal("add").then(Commands.argument("chemical", ResourceLocationArgument.id())
-                        .suggests((context, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggestResource(
-                                MekanismAPI.CHEMICAL_REGISTRY.keySet(), builder))
-                        .executes(c -> configureChemical(c, kind, blacklist, ResourceLocationArgument.getId(c, "chemical"), true))))
-                .then(Commands.literal("remove").then(Commands.argument("chemical", ResourceLocationArgument.id())
-                        .executes(c -> configureChemical(c, kind, blacklist, ResourceLocationArgument.getId(c, "chemical"), false))));
-    }
-
-    private static int configureChemical(CommandContext<CommandSourceStack> c, ModuleKind kind, boolean blacklist,
-                                         ResourceLocation id, boolean add) throws CommandSyntaxException {
-        var source = c.getSource();
-        var player = source.getPlayerOrException();
-        var pos = BlockPosArgument.getLoadedBlockPos(c, "router");
-        if (player.level() != source.getLevel() || pos.distToCenterSqr(player.getX(), player.getY(), player.getZ()) > 64
-                || !(source.getLevel().getBlockEntity(pos) instanceof ModularRouterBlockEntity router)
-                || !router.isPermitted(player) || (add && (id.equals(MekanismAPI.EMPTY_CHEMICAL_NAME)
-                || !MekanismAPI.CHEMICAL_REGISTRY.containsKey(id)))
-                || !ChemicalMode.configureFilter(router, kind, blacklist, id, add)) throw INVALID.create();
-        source.sendSuccess(() -> Component.translatable("commands.routerlogistics.updated"), false);
-        return 1;
     }
 
     private static int listTargets(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {

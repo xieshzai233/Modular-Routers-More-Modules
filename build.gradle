@@ -25,7 +25,6 @@ repositories {
 dependencies {
     implementation 'net.neoforged:neoforge:21.1.248'
     implementation 'maven.modrinth:modular-routers:6qMDJ0mn'
-    implementation 'maven.modrinth:router-upgrade-core:xgqFH3rH'
     implementation 'mekanism:Mekanism:1.21.1-10.7.19.85'
     testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.11.4'

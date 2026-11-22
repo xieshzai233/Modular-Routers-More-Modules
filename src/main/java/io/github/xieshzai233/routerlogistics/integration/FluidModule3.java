@@ -53,8 +53,13 @@ public final class FluidModule3 extends ModuleItem implements ITargetedModule, I
     }
 
     private static final class Compiled extends CompiledFluidModule {
+        private static final String LOCK = "routerlogistics_fluid_mk3_fault";
+        private final ItemStack moduleStack;
         private ModuleTarget pinned;
-        Compiled(ModularRouterBlockEntity router, ItemStack stack) { super(router, stack); }
+        Compiled(ModularRouterBlockEntity router, ItemStack stack) {
+            super(router, stack);
+            moduleStack = stack;
+        }
         @Override public ModuleTarget getTarget() { return pinned == null ? super.getTarget() : pinned; }
 
         @Override public boolean execute(ModularRouterBlockEntity router) {
@@ -76,15 +81,18 @@ public final class FluidModule3 extends ModuleItem implements ITargetedModule, I
                 return super.execute(router);
             } catch (RuntimeException fault) {
                 io.github.xieshzai233.routerlogistics.RouterLogistics.LOGGER.error("Fluid Mk3 stopped at {}", router.getBlockPos(), fault);
-                // Stop retrying this compiled instance after an unknown write outcome.
-                stopped = true;
+                net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
+                        moduleStack, data -> data.putBoolean(LOCK, true));
+                router.setChanged();
                 return false;
             } finally {
                 pinned = null;
             }
         }
 
-        private boolean stopped;
-        @Override public boolean shouldExecute() { return !stopped && super.shouldExecute(); }
+        @Override public boolean shouldExecute() {
+            return !moduleStack.getOrDefault(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
+                    net.minecraft.world.item.component.CustomData.EMPTY).copyTag().getBoolean(LOCK) && super.shouldExecute();
+        }
     }
 }

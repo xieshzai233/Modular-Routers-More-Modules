@@ -30,13 +30,6 @@ ordering="AFTER"
 side="BOTH"
 
 [[dependencies.routerlogistics]]
-modId="routerupgradecore"
-type="required"
-versionRange="[1.0.0]"
-ordering="AFTER"
-side="BOTH"
-
-[[dependencies.routerlogistics]]
 modId="mekanism"
 type="required"
 versionRange="[10.7.19]"
