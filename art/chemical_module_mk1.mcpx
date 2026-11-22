@@ -6,32 +6,36 @@ height = 16
 
 [palette]
 . = #00000000
-h = #FFF8D3FF
-l = #E8C768FF
-b = #9F7A45FF
-s = #5D5F52FF
-d = #3D4644FF
-c = #5CC8B7FF
-t = #2E827CFF
+d = #263B49FF
+s = #4D6271FF
+m = #879EA5FF
+h = #CCDCDCFF
+w = #ECF8EBFF
+a = #93F3D1FF
+b = #4CC9ADFF
+c = #287C79FF
+g = #EFCA79FF
+v = #7C67A1FF
+j = #BAA6EAFF
 
 [layer base]
 visible = true
 opacity = 1.000
 
 [grid]
-....dd......dd..
-...dlll....llld.
-...dlcc....ccsd.
-...dcccccccccsd.
-...dcccccccccsd.
-...dtttttttttsd.
-...dttbbbbbbtsd.
-...dttbbbbbbtsd.
-...dtttttttttsd.
-...dssssssssssd.
-....dddddddddd..
 ................
 ................
+................
+................
+.....dmd........
+....dsmsd.......
+....dhacd.......
+....dhbcd.d.....
+....dwbbddgd....
+....dhbcd.d.....
+....dmbcd.......
+....dsmsd.g.....
+.....ddd........
 ................
 ................
 ................

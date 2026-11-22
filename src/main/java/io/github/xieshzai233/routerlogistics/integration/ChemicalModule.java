@@ -29,7 +29,7 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 
 /** Dedicated chemical modules use MR's ordinary module lifecycle, not mode replacement. */
-public class ChemicalModule extends ModuleItem {
+public class ChemicalModule extends ModuleItem implements ChemicalModuleOptions {
     public enum Variant { ADJACENT, REMOTE, CROSS_DIMENSION, DISTRIBUTION }
     private static final String STATE = "routerlogistics_chemical_state";
     private static final int UNIT_RATE = 250;
@@ -48,6 +48,7 @@ public class ChemicalModule extends ModuleItem {
 
     public static ChemicalModule adjacent() { return new Adjacent(); }
     public Variant variant() { return variant; }
+    @Override public boolean isDistribution() { return variant == Variant.DISTRIBUTION; }
     @Override public TintColor getItemTint() { return TintColor.WHITE; }
     @Override public int getEnergyCost(ItemStack stack) { return 0; }
 

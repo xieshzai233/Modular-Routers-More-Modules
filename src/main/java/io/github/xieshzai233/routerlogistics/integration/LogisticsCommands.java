@@ -59,8 +59,8 @@ public final class LogisticsCommands {
                 option(source, "targets", "/routerlogistics targets");
                 option(source, "target …", "/routerlogistics target ");
             }
-        } else if (stack.getItem() instanceof ChemicalModule chemical) {
-            if (chemical.variant() == ChemicalModule.Variant.DISTRIBUTION) {
+        } else if (stack.getItem() instanceof ChemicalModuleOptions chemical) {
+            if (chemical.isDistribution()) {
                 option(source, "strategy", "/routerlogistics set strategy ");
                 option(source, "targets", "/routerlogistics targets");
                 option(source, "target weight", "/routerlogistics target ");
@@ -82,7 +82,7 @@ public final class LogisticsCommands {
     private static int listTargets(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         var source = context.getSource();
         var stack = source.getPlayerOrException().getMainHandItem();
-        if (!(stack.getItem() instanceof LogisticsModule) && !(stack.getItem() instanceof ChemicalModule.Bound)) {
+        if (!(stack.getItem() instanceof LogisticsModule) && !(stack.getItem() instanceof ChemicalModuleOptions && stack.getItem() instanceof me.desht.modularrouters.item.module.ITargetedModule)) {
             throw INVALID.create();
         }
         var targets = LogisticsModule.orderedTargets(me.desht.modularrouters.item.module.ITargetedModule.getTargets(stack, false));
@@ -109,7 +109,7 @@ public final class LogisticsCommands {
             case LogisticsModule module -> index == 0 ? OPTIONS.get(module.kind()).contains(key)
                     : module.kind() == LogisticsModule.Kind.ENERGY ? ENERGY_OPTIONS.contains(key)
                     : module.kind() == LogisticsModule.Kind.FLUID && key.equals("weight");
-            case ChemicalModule chemical -> chemical.variant() == ChemicalModule.Variant.DISTRIBUTION
+            case ChemicalModuleOptions chemical -> chemical.isDistribution()
                     ? index == 0 && key.equals("strategy") || index > 0 && key.equals("weight")
                     : index == 0 && key.equals("pull");
             default -> false;

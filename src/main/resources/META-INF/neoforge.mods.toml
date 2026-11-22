@@ -6,7 +6,7 @@ license="MIT"
 modId="routerlogistics"
 version="${file.jarVersion}"
 displayName="Router Logistics"
-description='''Adds Mekanism chemical routing and logistics controls to Modular Routers.'''
+description='''Adds logistics controls and optional Mekanism chemical routing to Modular Routers.'''
 
 [[dependencies.routerlogistics]]
 modId="minecraft"
@@ -31,7 +31,7 @@ side="BOTH"
 
 [[dependencies.routerlogistics]]
 modId="mekanism"
-type="required"
+type="optional"
 versionRange="[10.7.19]"
 ordering="AFTER"
 side="BOTH"
