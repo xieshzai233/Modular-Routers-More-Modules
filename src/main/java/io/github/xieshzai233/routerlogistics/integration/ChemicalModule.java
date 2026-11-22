@@ -43,11 +43,7 @@ public class ChemicalModule extends ModuleItem {
     public static final class Adjacent extends ChemicalModule {
         public Adjacent() { super(Variant.ADJACENT); }
         @Override public boolean isDirectional() { return true; }
-        @Override public boolean isValidTarget(UseOnContext context) {
-            return context.getLevel().isLoaded(context.getClickedPos()) && TransferProbe.read("chemical adjacent target",
-                    () -> context.getLevel().getCapability(ChemicalTankSlot.BLOCK, context.getClickedPos(),
-                            context.getClickedFace()) != null, false);
-        }
+
     }
 
     public static ChemicalModule adjacent() { return new Adjacent(); }

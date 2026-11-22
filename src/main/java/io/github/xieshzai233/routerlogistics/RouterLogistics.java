@@ -6,6 +6,8 @@ import java.util.function.Supplier;
 import com.mojang.logging.LogUtils;
 import com.yuuhamu.routerupgradecore.api.RouterUpgradeCore;
 import io.github.xieshzai233.routerlogistics.integration.LogisticsModule;
+import io.github.xieshzai233.routerlogistics.integration.ChemicalModule;
+import io.github.xieshzai233.routerlogistics.integration.FluidModule3;
 import io.github.xieshzai233.routerlogistics.integration.ChemicalBufferProtection;
 import io.github.xieshzai233.routerlogistics.integration.LogisticsCommands;
 import net.neoforged.neoforge.common.NeoForge;
