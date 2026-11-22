@@ -1,10 +1,9 @@
 package io.github.xieshzai233.routerlogistics.integration;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 
 import io.github.xieshzai233.routerlogistics.logic.Allocation;
+import io.github.xieshzai233.routerlogistics.logic.FluidPass;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 
@@ -27,36 +26,16 @@ public final class FluidDistribution {
     /** Caller must prevent re-entry and exclude targets that resolve to the source buffer itself. */
     public static Result distribute(FluidStack buffer, List<Target> targets, int budget, int cursor,
                                     Allocation.FluidStrategy strategy) {
-        Objects.requireNonNull(strategy);
         int amount = buffer.getAmount();
-        int allowance = Math.min(amount, budget);
-        int size = targets.size();
-        if (allowance <= 0 || size == 0) return new Result(buffer.copy(), 0, cursor, -1, null);
-        int start = Math.floorMod(cursor, size);
-        List<Allocation.FluidTarget> capacities = new ArrayList<>(size);
-        for (Target target : targets) {
-            int accepted = target.handler() == null ? 0
-                    : target.handler().fill(buffer.copyWithAmount(allowance), IFluidHandler.FluidAction.SIMULATE);
-            if (accepted < 0 || accepted > allowance) throw new IllegalStateException("Invalid simulated fill amount");
-            capacities.add(new Allocation.FluidTarget(target.weight(), accepted));
-        }
-        int[] plan = Allocation.fluid(capacities, allowance, start, strategy);
-        int moved = 0;
-        int next = start;
-        for (int offset = 0; offset < size; offset++) {
-            int index = (int) (((long) start + offset) % size);
-            int offer = plan[index];
-            if (offer == 0) continue;
-            try {
-                int accepted = targets.get(index).handler().fill(buffer.copyWithAmount(offer), IFluidHandler.FluidAction.EXECUTE);
-                if (accepted < 0 || accepted > offer) throw new IllegalStateException("Invalid actual fill amount");
-                moved += accepted;
-                if (accepted > 0) next = (index + 1) % size;
-            } catch (RuntimeException fault) {
-                // Preserve confirmed debits only. An unconfirmed offer must not be sent a second time.
-                return new Result(buffer.copyWithAmount(amount - moved), moved, next, index, fault);
-            }
-        }
-        return new Result(buffer.copyWithAmount(amount - moved), moved, next, -1, null);
+        var ports = targets.stream().map(target -> new FluidPass.Target(target.weight(),
+                offered -> fill(target, buffer, offered, IFluidHandler.FluidAction.SIMULATE),
+                offered -> fill(target, buffer, offered, IFluidHandler.FluidAction.EXECUTE))).toList();
+        var result = FluidPass.distribute(ports, Math.min(amount, budget), cursor, strategy);
+        return new Result(buffer.copyWithAmount(amount - result.moved()), result.moved(), result.nextTarget(),
+                result.uncertainTarget(), result.fault());
+    }
+
+    private static int fill(Target target, FluidStack buffer, int amount, IFluidHandler.FluidAction action) {
+        return target.handler() == null ? 0 : target.handler().fill(buffer.copyWithAmount(amount), action);
     }
 }
