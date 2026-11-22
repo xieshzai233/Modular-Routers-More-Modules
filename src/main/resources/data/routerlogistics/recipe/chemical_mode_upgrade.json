@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "modularrouters:blank_upgrade"
+    },
+    {
+      "item": "minecraft:glass"
+    },
+    {
+      "item": "minecraft:copper_ingot"
+    }
+  ],
+  "result": {
+    "id": "routerlogistics:chemical_mode_upgrade",
+    "count": 1
+  }
+}

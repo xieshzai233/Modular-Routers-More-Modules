@@ -1,0 +1,15 @@
+{
+  "item.routerlogistics.chemical_mode_upgrade": "Chemical Mode Upgrade",
+  "item.routerlogistics.remote_condition_module": "Remote Condition Module",
+  "item.routerlogistics.timing_module": "Timing Module",
+  "item.routerlogistics.energy_dispatch_module": "Energy Dispatch Module",
+  "item.routerlogistics.fluid_distribution_module": "Fluid Distribution Module",
+  "gui.routerlogistics.chemical_amount": "Chemical: %s / %s mB",
+  "itemGroup.routerlogistics": "Router Logistics",
+  "commands.routerlogistics.invalid": "Invalid setting, held item, or inaccessible router.",
+  "commands.routerlogistics.updated": "Router Logistics settings updated.",
+  "gui.routerlogistics.drain_before_break": "Drain the chemical buffer before breaking this router. Reinstall the chemical upgrade if it was removed.",
+  "gui.routerlogistics.module_filter_allow": "Chemical Allow List",
+  "gui.routerlogistics.module_filter_deny": "Chemical Deny List",
+  "commands.routerlogistics.options": "Router Logistics — select an option to fill in a command."
+}

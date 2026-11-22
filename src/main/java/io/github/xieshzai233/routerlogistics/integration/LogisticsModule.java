@@ -1,0 +1,249 @@
+package io.github.xieshzai233.routerlogistics.integration;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
+import io.github.xieshzai233.routerlogistics.RouterLogistics;
+import io.github.xieshzai233.routerlogistics.logic.Allocation;
+import io.github.xieshzai233.routerlogistics.logic.ControlSequence;
+import io.github.xieshzai233.routerlogistics.logic.InventoryCondition;
+import me.desht.modularrouters.block.tile.ModularRouterBlockEntity;
+import me.desht.modularrouters.client.util.TintColor;
+import me.desht.modularrouters.core.ModItems;
+import me.desht.modularrouters.item.module.SenderModule2;
+import me.desht.modularrouters.logic.ModuleTarget;
+import me.desht.modularrouters.logic.compiled.CompiledModule;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.context.UseOnContext;
+import net.neoforged.neoforge.capabilities.Capabilities;
+
+/** Reuses the base module item, filter, binding, termination and server execution. */
+public final class LogisticsModule extends SenderModule2 {
+    public enum Kind { CONDITION, TIMER, ENERGY, FLUID }
+    static final String CONFIG = "routerlogistics_config";
+    public Kind kind() { return kind; }
+    private static final String STATE = "routerlogistics_state";
+    private final Kind kind;
+
+    public LogisticsModule(Kind kind) {
+        super(ModItems.moduleProps(), (router, stack) -> new Logic(router, stack, kind));
+        this.kind = kind;
+    }
+
+    @Override public TintColor getItemTint() { return TintColor.WHITE; }
+    @Override public int getEnergyCost(ItemStack stack) { return 0; }
+    @Override public int getMaxTargets() { return kind == Kind.CONDITION || kind == Kind.TIMER ? 1 : 8; }
+
+    @Override public boolean isValidTarget(UseOnContext context) {
+        var level = context.getLevel();
+        var pos = context.getClickedPos();
+        var face = context.getClickedFace();
+        if (!level.isLoaded(pos)) return false;
+        return switch (kind) {
+            case CONDITION, TIMER -> level.getCapability(Capabilities.ItemHandler.BLOCK, pos, face) != null
+                    || level.getCapability(Capabilities.FluidHandler.BLOCK, pos, face) != null;
+            case ENERGY -> level.getCapability(Capabilities.EnergyStorage.BLOCK, pos, face) != null;
+            case FLUID -> level.getCapability(Capabilities.FluidHandler.BLOCK, pos, face) != null;
+        };
+    }
+
+    static List<ModuleTarget> orderedTargets(java.util.Collection<ModuleTarget> targets) {
+        return targets.stream().sorted(Comparator.comparingLong((ModuleTarget target) -> target.gPos.pos().asLong())
+                .thenComparingInt(target -> target.face == null ? -1 : target.face.ordinal())).toList();
+    }
+
+    static String targetKey(ModuleTarget target) {
+        return target.gPos.dimension().location() + "/" + target.gPos.pos().asLong()
+                + "/" + (target.face == null ? "none" : target.face.getName());
+    }
+
+    private static final class Logic extends CompiledModule {
+        private final ItemStack moduleStack;
+        private final Kind kind;
+        private long lastTick = -1;
+
+        Logic(ModularRouterBlockEntity router, ItemStack stack, Kind kind) {
+            super(router, stack);
+            this.moduleStack = stack;
+            this.kind = kind;
+        }
+
+        @Override public boolean shouldExecute() { return kind == Kind.TIMER || kind == Kind.CONDITION || super.shouldExecute(); }
+
+        @Override public void onCompiled(ModularRouterBlockEntity router) {
+            super.onCompiled(router);
+            if (kind == Kind.TIMER) router.setAllowRedstoneEmission(true);
+        }
+
+        @Override public void cleanup(ModularRouterBlockEntity router) {
+            super.cleanup(router);
+            if (kind == Kind.TIMER) router.setAllowRedstoneEmission(false);
+        }
+
+        @Override public boolean execute(ModularRouterBlockEntity router) {
+            if (!(router.getLevel() instanceof ServerLevel level)) return false;
+            var tag = moduleStack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+            CompoundTag config = tag.getCompound(CONFIG);
+            CompoundTag state = tag.getCompound(STATE);
+            if (state.getBoolean("locked")) return false;
+            return switch (kind) {
+                case CONDITION -> evaluateCondition(level, getTarget(), config) == InventoryCondition.Outcome.MATCH;
+                case TIMER -> timer(router, level, config, state);
+                case ENERGY -> distributeEnergy(router, level, config, state);
+                case FLUID -> distributeFluid(router, level, config, state);
+            };
+        }
+
+        private InventoryCondition.Outcome evaluateCondition(ServerLevel level, ModuleTarget target, CompoundTag config) {
+            var observation = config.getBoolean("measure_fluid")
+                    ? RemoteInventory.fluids(level, target, stack -> getFilter().isEmpty() || getFilter().testFluid(stack.getFluid()))
+                    : RemoteInventory.items(level, target, stack -> getFilter().isEmpty() || getFilter().test(stack));
+            var comparison = config.getBoolean("below") ? InventoryCondition.Comparison.BELOW : InventoryCondition.Comparison.AT_LEAST;
+            long threshold = config.contains("threshold") ? Math.max(0, config.getLong("threshold")) : 1;
+            return new InventoryCondition(comparison, threshold).evaluate(observation);
+        }
+
+        private boolean timer(ModularRouterBlockEntity router, ServerLevel level, CompoundTag config, CompoundTag state) {
+            long now = level.getGameTime();
+            long elapsed = lastTick < 0 ? 0 : Math.min(Math.max(1, router.getTickRate()), Math.max(0, now - lastTick));
+            lastTick = now;
+            var timings = new ControlSequence.Timings(bound(config, "delay", 20), bound(config, "cooldown", 20));
+            long revision = config.getLong("revision");
+            var branch = state.getInt("pending");
+            var previous = new ControlSequence.State(state.getLong("revision"), switch (branch) {
+                case 1 -> ControlSequence.Branch.ON_MATCH;
+                case 2 -> ControlSequence.Branch.ON_NO_MATCH;
+                default -> null;
+            }, Math.max(0, state.getLong("remaining_ticks")));
+            var target = getTarget();
+            boolean boundTarget = !me.desht.modularrouters.item.module.ITargetedModule.getTargets(moduleStack, false).isEmpty();
+            var observed = target != null ? evaluateCondition(level, target, config)
+                    : boundTarget ? InventoryCondition.Outcome.UNAVAILABLE : InventoryCondition.Outcome.MATCH;
+            var tick = ControlSequence.evaluate(previous, revision, timings, elapsed, observed);
+            boolean ready = tick.status() == ControlSequence.Status.READY;
+            var next = ready ? ControlSequence.complete(tick, timings) : tick.state();
+            state.putLong("revision", next.revision());
+            state.putLong("remaining_ticks", next.remainingTicks());
+            state.putInt("pending", next.pending() == null ? 0 : next.pending() == ControlSequence.Branch.ON_MATCH ? 1 : 2);
+            save(router, state);
+            if (ready) {
+                var side = tick.readyBranch() == ControlSequence.Branch.ON_MATCH
+                        ? me.desht.modularrouters.logic.settings.RelativeDirection.LEFT
+                        : me.desht.modularrouters.logic.settings.RelativeDirection.RIGHT;
+                router.emitRedstone(side, 15, me.desht.modularrouters.item.module.DetectorModule.SignalType.WEAK);
+            }
+            return ready && tick.readyBranch() == ControlSequence.Branch.ON_MATCH;
+        }
+
+        private List<ModuleTarget> orderedTargets() {
+            return LogisticsModule.orderedTargets(getTargets());
+        }
+
+        private boolean available(ModularRouterBlockEntity router, ServerLevel level, ModuleTarget target) {
+            return target.isSameWorld(level) && !target.gPos.pos().equals(router.getBlockPos()) && level.isLoaded(target.gPos.pos());
+        }
+
+        private boolean distributeEnergy(ModularRouterBlockEntity router, ServerLevel level, CompoundTag config, CompoundTag state) {
+            var source = router.getEnergyStorage();
+            if (source == null) return false;
+            int held = Math.max(0, state.getInt("held_energy"));
+            if (held > 0) {
+                int returned = source.receiveEnergy(held, false);
+                state.putInt("held_energy", held - returned);
+                save(router, state);
+                return returned > 0;
+            }
+            var sinks = new ArrayList<EnergyDispatch.Target>();
+            int budget = Math.max(0, router.getEnergyXferRate());
+            for (var target : orderedTargets()) {
+                var settings = config.getCompound("targets").getCompound(targetKey(target));
+                int quota = bound(settings, "quota", budget);
+                sinks.add(new EnergyDispatch.Target(available(router, level, target) ? target.getEnergyHandler().orElse(null) : null,
+                        settings.getInt("priority"), quota, Math.min(quota, bound(settings, "minimum", 0)),
+                        settings.contains("demand") ? Math.max(0, settings.getInt("demand")) : Integer.MAX_VALUE));
+            }
+            var result = EnergyDispatch.send(source, sinks, budget, state.getInt("cursor"));
+            state.putInt("cursor", result.nextTarget());
+            state.putInt("held_energy", result.retained());
+            if (result.uncertainTarget() >= 0) lock(router, state, result.fault());
+            save(router, state);
+            return result.delivered() > 0;
+        }
+
+        private boolean distributeFluid(ModularRouterBlockEntity router, ServerLevel level, CompoundTag config, CompoundTag state) {
+            int limit = bound(config, "transfer_limit", 250);
+            if (limit == 0) return false;
+            var rawEscrow = state.getCompound("held_fluid");
+            var escrow = net.neoforged.neoforge.fluids.FluidStack.parseOptional(level.registryAccess(), rawEscrow);
+            if (!rawEscrow.isEmpty() && escrow.isEmpty()) {
+                lock(router, state, new IllegalStateException("Unreadable stored fluid"));
+                save(router, state);
+                return false;
+            }
+            var targets = new ArrayList<FluidDistribution.Target>();
+            for (var target : orderedTargets()) {
+                int weight = Math.max(1, bound(config.getCompound("targets").getCompound(targetKey(target)), "weight", 1));
+                targets.add(new FluidDistribution.Target(available(router, level, target) ? target.getFluidHandler().orElse(null) : null, weight));
+            }
+            if (escrow.isEmpty()) {
+                var source = router.getBufferCapability(Capabilities.FluidHandler.ITEM);
+                if (source == null) return false;
+                var action = net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.SIMULATE;
+                var offered = source.drain(limit, action);
+                if (offered.isEmpty() || !getFilter().testFluid(offered.getFluid())) return false;
+                if (targets.stream().noneMatch(t -> t.handler() != null && t.handler().fill(offered.copy(), action) > 0)) return false;
+                try {
+                    escrow = source.drain(offered.copy(), net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+                } catch (RuntimeException fault) {
+                    lock(router, state, fault);
+                    save(router, state);
+                    return false;
+                }
+                if (escrow.isEmpty()) return false;
+                state.put("held_fluid", escrow.saveOptional(level.registryAccess()));
+                try {
+                    router.setBufferItemStack(source.getContainer());
+                    if (escrow.getAmount() > offered.getAmount()
+                            || !net.neoforged.neoforge.fluids.FluidStack.isSameFluidSameComponents(escrow, offered)) {
+                        throw new IllegalStateException("Source returned a different fluid or too much");
+                    }
+                } catch (RuntimeException fault) {
+                    lock(router, state, fault);
+                    save(router, state);
+                    return false;
+                }
+                save(router, state);
+            }
+            var strategy = switch (config.getInt("strategy")) {
+                case 1 -> Allocation.FluidStrategy.WEIGHTED;
+                case 2 -> Allocation.FluidStrategy.AVAILABLE_CAPACITY;
+                default -> Allocation.FluidStrategy.ROUND_ROBIN;
+            };
+            var result = FluidDistribution.distribute(escrow, targets, limit, state.getInt("cursor"), strategy);
+            state.put("held_fluid", result.remaining().saveOptional(level.registryAccess()));
+            state.putInt("cursor", result.nextTarget());
+            if (result.mustLock()) lock(router, state, result.fault());
+            save(router, state);
+            return result.moved() > 0;
+        }
+
+        private void lock(ModularRouterBlockEntity router, CompoundTag state, RuntimeException fault) {
+            state.putBoolean("locked", true);
+            RouterLogistics.LOGGER.error("Logistics module locked at {} after an ambiguous transfer", router.getBlockPos(), fault);
+        }
+
+        private void save(ModularRouterBlockEntity router, CompoundTag state) {
+            CustomData.update(DataComponents.CUSTOM_DATA, moduleStack, data -> data.put(STATE, state.copy()));
+            router.setChanged();
+        }
+
+        private static int bound(CompoundTag config, String key, int fallback) {
+            return config.contains(key) ? Math.max(0, Math.min(1_000_000, config.getInt(key))) : fallback;
+        }
+    }
+}

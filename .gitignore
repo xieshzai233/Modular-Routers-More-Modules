@@ -1,0 +1,10 @@
+.gradle/
+build/
+run/
+runs/
+.idea/
+*.iml
+art/archive-v1/
+art/review-mr/
+art/review-mr-v3/
+art/item-contact-sheet.png
