@@ -11,10 +11,8 @@ import io.github.xieshzai233.routerlogistics.integration.LogisticsModule;
 import io.github.xieshzai233.routerlogistics.integration.MekanismIntegration;
 import net.neoforged.fml.ModList;
 import io.github.xieshzai233.routerlogistics.integration.FluidModule3;
-import io.github.xieshzai233.routerlogistics.integration.LogisticsCommands;
 import io.github.xieshzai233.routerlogistics.integration.LogisticsNetwork;
 import me.desht.modularrouters.container.ModuleMenu;
-import net.neoforged.neoforge.common.NeoForge;
 import io.github.xieshzai233.routerlogistics.integration.LogisticsModule.Kind;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.inventory.MenuType;
@@ -74,6 +72,5 @@ public final class RouterLogistics {
         ITEMS.register(modBus);
         TABS.register(modBus);
         MENUS.register(modBus);
-        NeoForge.EVENT_BUS.addListener(LogisticsCommands::register);
     }
 }

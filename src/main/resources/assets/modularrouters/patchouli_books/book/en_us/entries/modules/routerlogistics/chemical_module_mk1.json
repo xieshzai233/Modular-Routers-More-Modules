@@ -7,11 +7,11 @@
   "pages": [
     {
       "type": "text",
-      "text": "Transfers Mekanism chemicals through the configured face to or from an adjacent block. Put one compatible chemical tank in the router buffer."
+      "text": "Transfers Mekanism chemicals through the configured face to or from an adjacent block. Put one compatible chemical tank in the router buffer. Every setting can be changed in this module's own screen."
     },
     {
       "type": "text",
-      "text": "While holding the module, use $(thing)/routerlogistics set pull 1/$ to pull into the buffer tank, or set pull 0 to send out. Use tanks containing the desired chemical as filter samples. Radioactive chemicals are refused. If a transfer result is unclear the module pauses briefly, then retries with a growing delay; /routerlogistics unlock clears it immediately."
+      "text": "Use tanks containing the desired chemical as filter samples. Radioactive chemicals are refused."
     },
     {
       "type": "crafting",

@@ -6,11 +6,11 @@
   "pages": [
     {
       "type": "text",
-      "text": "把缓存容器中的普通流体分配给最多 8 个绑定目标。所有目标共用路由器的输出额度。"
+      "text": "把缓存容器中的普通流体分配给最多 8 个绑定目标。 所有目标共用路由器的输出额度。 所有设置都在本模块的界面里调整。"
     },
     {
       "type": "text",
-      "text": "手持模块，输入 $(thing)/routerlogistics set strategy 0/$ 选择轮询，1 为按权重，2 为按可接收容量。$(thing)set transfer_limit/$ 设定每轮上限，默认 250 mB。用 $(thing)/routerlogistics targets/$ 查看目标编号。 若一次传输结果不明，模块会短暂暂停，随后按逐渐拉长的间隔重试；/routerlogistics unlock 可立即清除。"
+      "text": "$(thing)set transfer_limit/$ 设定每轮上限，默认 250 mB。"
     },
     {
       "type": "crafting",

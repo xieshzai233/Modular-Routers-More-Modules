@@ -6,11 +6,11 @@
   "pages": [
     {
       "type": "text",
-      "text": "This standalone module checks an optional bound inventory and emits a weak redstone signal: left for a match, right for a non-match. An unavailable target is not treated as a non-match."
+      "text": "This standalone module checks an optional bound inventory and emits a weak redstone signal: left for a match, right for a non-match. An unavailable target is not treated as a non-match. Every setting can be changed in this module's own screen."
     },
     {
       "type": "text",
-      "text": "While holding the module, use $(thing)/routerlogistics set delay <ticks>/$ and $(thing)/routerlogistics set cooldown <ticks>/$. Both default to 20 game ticks. Set threshold, below and measure_fluid as for the Remote Condition Module."
+      "text": "Both default to 20 game ticks. Set threshold, below and measure_fluid as for the Remote Condition Module."
     },
     {
       "type": "crafting",

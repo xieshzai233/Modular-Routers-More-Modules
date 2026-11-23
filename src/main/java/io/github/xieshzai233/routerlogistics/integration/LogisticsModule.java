@@ -90,6 +90,7 @@ public final class LogisticsModule extends SenderModule2 {
 
         @Override public void onCompiled(ModularRouterBlockEntity router) {
             super.onCompiled(router);
+            SettingsStore.clearFaults(moduleStack);
             if (kind == Kind.TIMER) router.setAllowRedstoneEmission(true);
         }
 

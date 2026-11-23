@@ -63,6 +63,11 @@ public final class FluidModule3 extends ModuleItem implements ITargetedModule, I
         }
         @Override public ModuleTarget getTarget() { return pinned == null ? super.getTarget() : pinned; }
 
+        @Override public void onCompiled(ModularRouterBlockEntity router) {
+            super.onCompiled(router);
+            SettingsStore.clearFaults(moduleStack);
+        }
+
         private boolean timingReady(ServerLevel level, net.minecraft.nbt.CompoundTag config) {
             if (getAugmentCount(RouterLogistics.TIMING_AUGMENT::get) <= 0) return true;
             var data = moduleStack.getOrDefault(net.minecraft.core.component.DataComponents.CUSTOM_DATA,

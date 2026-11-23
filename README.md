@@ -58,7 +58,7 @@ Mekanism 不装时，普通物品、流体、能量和控制功能照常可用�
 1. 把**一个**兼容的化学品储罐放进路由器缓存槽。
 2. 装上化学品模块 Mk1/Mk2/Mk3 或化学品分配模块。
 3. Mk2/Mk3/分配需要先潜行右击目标罐，绑定它的某一面。
-4. 右键模块打开界面，方向、冷却、批量等都能在界面里改；`/routerlogistics set` 命令仍然可用，便于脚本和排错。
+4. 右键模块打开界面，方向、冷却、批量等都在界面右侧。
 5. 想只搬某种化学品，就把装有该化学品的罐子放进模块的过滤格；放射性化学品一律拒绝。
 
 ### 流体
@@ -69,33 +69,11 @@ Mekanism 不装时，普通物品、流体、能量和控制功能照常可用�
 
 分配类模块先用潜行右击逐个绑定目标，再用手持模块执行：
 
-```
-/routerlogistics targets                 查看目标编号
-/routerlogistics set strategy 0          0 轮询 / 1 权重 / 2 按可接收量
-/routerlogistics target 2 weight 3       设置第 2 个目标的权重
-```
+在模块界面的「策略」一行里选轮询、权重或按可接收量；逐目标权重在翻页后的目标页里调。
 
 ### 条件与计时
 
-```
-/routerlogistics set delay 20            计时模块：20 刻后第一次触发
-/routerlogistics set cooldown 40         成功一次后等待 40 刻（也用于计时拓展）
-/routerlogistics set transfer_limit 250  分配模块：每轮最多搬运多少
-/routerlogistics set strategy 1          0 轮询 / 1 权重 / 2 按可接收量
-/routerlogistics set pull 1              0 输出到目标，1 从目标拉回路由器
-```
-
-分配模块和流体模块 Mk3 的「方向」也在模块界面里切换：界面第一行是方向按钮，点一下就在输入/输出之间切换。
-
-## 命令一览
-
-| 命令 | 说明 |
-|---|---|
-| `/routerlogistics` | 列出手持模块可配置的选项 |
-| `/routerlogistics set <选项> <值>` | 修改手持模块的设置 |
-| `/routerlogistics targets` | 列出已绑定目标及编号 |
-| `/routerlogistics target <编号> <选项> <值>` | 修改单个目标的设置 |
-| `/routerlogistics unlock` | 立即清除模块的暂停/重试状态 |
+所有设置都在模块界面里：右键模块，右侧一列就是方向、冷却、单次上限、策略和逐目标权重；目标多时用翻页。
 
 ## 游戏内说明书
 
@@ -105,7 +83,7 @@ Mekanism 不装时，普通物品、流体、能量和控制功能照常可用�
 
 **装不上拓展？** 拓展只支持流体模块 Mk3、四种化学品模块和流体分配模块，原版模块上装不了。
 
-**模块突然不工作了？** 如果上次传输结果不明（例如第三方容器写入后抛错），模块会先短暂暂停，再按 5 秒、20 秒、1 分钟…… 的间隔自动重试，避免在不确定状态下反复写入。想立刻恢复就手持它执行 `/routerlogistics unlock`。
+**模块突然不工作了？** 如果第三方容器在写入后抛错，模块会短暂暂停并按 5 秒、20 秒、1 分钟…… 的间隔自动重试；修改任意设置或重新装入模块会立即清除暂停。
 
 **化学品模块没反应？** 确认缓存槽里是**单件**兼容储罐、过滤格里的样本罐装有目标化学品、目标区块已加载，并且没有装反拉取/推出方向。
 
@@ -129,6 +107,6 @@ Router Logistics extends [Modular Routers](https://modrinth.com/mod/modular-rout
 - Requires Minecraft 1.21.1, NeoForge 21.1.248+, Modular Routers 13.2.7.
 - Mekanism 10.7.19+ is optional and only enables the chemical items; Patchouli is optional and only adds in-game documentation.
 - Chemicals live in a single compatible tank placed in the router buffer — there is no hidden chemical cache.
-- `/routerlogistics` configures the held module; `/routerlogistics unlock` clears a module locked by an ambiguous transfer.
+- All settings live in the module screen; there are no commands.
 
 Licensed MIT. Includes assets from Modular Routers (Des Herriott) and Mekanism (CyanideX), both MIT.

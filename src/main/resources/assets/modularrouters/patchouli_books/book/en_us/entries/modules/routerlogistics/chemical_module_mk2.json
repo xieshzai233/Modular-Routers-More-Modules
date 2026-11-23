@@ -7,11 +7,11 @@
   "pages": [
     {
       "type": "text",
-      "text": "Transfers Mekanism chemicals between the buffer tank and one bound block face in the same dimension. It has a base range of 24 blocks."
+      "text": "Transfers Mekanism chemicals between the buffer tank and one bound block face in the same dimension. It has a base range of 24 blocks. Every setting can be changed in this module's own screen."
     },
     {
       "type": "text",
-      "text": "Sneak-right-click a compatible tank to bind its side. Put one compatible chemical tank in the buffer, and use $(thing)/routerlogistics set pull 1/$ to pull or set pull 0 to send. Filters use filled sample tanks; radioactive chemicals are refused. If a transfer result is unclear the module pauses briefly, then retries with a growing delay; /routerlogistics unlock clears it immediately."
+      "text": "Sneak-right-click a compatible tank to bind its side. Filters use filled sample tanks; radioactive chemicals are refused."
     },
     {
       "type": "crafting",
