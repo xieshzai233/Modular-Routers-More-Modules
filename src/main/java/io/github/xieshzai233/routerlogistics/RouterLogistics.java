@@ -13,6 +13,7 @@ import net.neoforged.fml.ModList;
 import io.github.xieshzai233.routerlogistics.integration.FluidModule3;
 import io.github.xieshzai233.routerlogistics.integration.LogisticsCommands;
 import io.github.xieshzai233.routerlogistics.integration.LogisticsNetwork;
+import me.desht.modularrouters.container.ModuleMenu;
 import net.neoforged.neoforge.common.NeoForge;
 import io.github.xieshzai233.routerlogistics.integration.LogisticsModule.Kind;
 import net.minecraft.core.registries.Registries;
@@ -36,7 +37,11 @@ public final class RouterLogistics {
     private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, ID);
     /** Same menu as a stock module; only the client screen differs, so filter and augment slots keep working. */
     public static final Supplier<MenuType<ModuleMenu>> LOGISTICS_MENU = MENUS.register("logistics_module",
-            () -> IMenuTypeExtension.create((id, inv, buf) -> new ModuleMenu(LOGISTICS_MENU.get(), id, inv, buf)));
+            () -> IMenuTypeExtension.create((id, inv, buf) -> new ModuleMenu(registeredMenuType(), id, inv, buf)));
+
+    private static MenuType<ModuleMenu> registeredMenuType() {
+        return LOGISTICS_MENU.get();
+    }
     private static final Supplier<FluidModule3> FLUID_MK3 = ITEMS.register("fluid_module_mk3", FluidModule3::new);
     public static final Supplier<LogisticsAugments.RemoteCondition> REMOTE_CONDITION_AUGMENT = ITEMS.register("remote_inventory_augment", LogisticsAugments.RemoteCondition::new);
     public static final Supplier<LogisticsAugments.DualThreshold> DUAL_THRESHOLD_AUGMENT = ITEMS.register("dual_threshold_augment", LogisticsAugments.DualThreshold::new);

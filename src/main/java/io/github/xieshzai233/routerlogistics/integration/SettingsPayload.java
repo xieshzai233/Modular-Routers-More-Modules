@@ -71,7 +71,7 @@ public record SettingsPayload(MFLocator locator, CompoundTag data) implements Cu
         }
         SettingsStore.bumpRevision(config);
         SettingsStore.saveConfig(stack, config);
-        message.locator().getRouter(player).ifPresent(router ->
+        message.locator().getRouter(player.level()).ifPresent(router ->
                 router.recompileNeeded(ModularRouterBlockEntity.RecompileFlag.MODULES));
     }
 }
