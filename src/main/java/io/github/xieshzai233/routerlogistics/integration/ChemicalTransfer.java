@@ -32,7 +32,7 @@ final class ChemicalTransfer {
                 long fillable = candidate.getAmount() - dest.insertChemical(candidate.copy(), Action.SIMULATE).getAmount();
                 if (fillable <= 0) return Result.idle();
                 var offered = candidate.copyWithAmount(Math.min(fillable, candidate.getAmount()));
-                var drained = source.extractChemical(slot, offered, Action.EXECUTE);
+                var drained = source.extractChemical(slot, offered.getAmount(), Action.EXECUTE);
                 if (drained.isEmpty()) continue;
                 if (drained.getAmount() > offered.getAmount() || !ChemicalStack.isSameChemical(drained, offered)) {
                     restore(source, drained);
