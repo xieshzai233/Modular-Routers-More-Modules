@@ -96,16 +96,15 @@ public final class LogisticsModule extends SenderModule2 {
             CompoundTag config = tag.getCompound(CONFIG);
             CompoundTag state = tag.getCompound(STATE);
             if (state.getBoolean("locked")) return false;
-            // A distribution module gates each bound target separately, so one empty target cannot stop the rest.
-            if (kind != Kind.FLUID && !conditionGate(router, level, config, state)) return false;
-            if (!timingGate(level, state)) return false;
+            // Augments only apply to the fluid distribution host; older saves may still carry them elsewhere.
+            if (kind == Kind.FLUID && !timingGate(level, state)) return false;
             boolean moved = switch (kind) {
                 case CONDITION -> evaluateCondition(level, getTarget(), config) == InventoryCondition.Outcome.MATCH;
                 case TIMER -> timer(router, level, config, state);
                 case ENERGY -> distributeEnergy(router, level, config, state);
                 case FLUID -> distributeFluid(router, level, config, state);
             };
-            if (moved && hasAugment(RouterLogistics.TIMING_AUGMENT::get)) {
+            if (moved && kind == Kind.FLUID && hasAugment(RouterLogistics.TIMING_AUGMENT::get)) {
                 state.putLong("timing_cooldown_until", level.getGameTime() + TIMING_COOLDOWN_TICKS);
                 save(router, state);
             }
@@ -114,32 +113,6 @@ public final class LogisticsModule extends SenderModule2 {
 
         private boolean hasAugment(Supplier<net.minecraft.world.item.Item> augment) {
             return getAugmentCount(augment) > 0;
-        }
-
-        private boolean conditionGate(ModularRouterBlockEntity router, ServerLevel level, CompoundTag config, CompoundTag state) {
-            if (!hasAugment(RouterLogistics.REMOTE_CONDITION_AUGMENT::get)) return true;
-            ModuleTarget target = getTarget();
-            if (target == null || !available(router, level, target)) return false;
-            var observation = config.getBoolean("measure_fluid")
-                    ? RemoteInventory.fluids(level, target, stack -> getFilter().isEmpty() || getFilter().testFluid(stack.getFluid()))
-                    : RemoteInventory.items(level, target, stack -> getFilter().isEmpty() || getFilter().test(stack));
-            if (observation.isEmpty()) return false;
-            boolean dual = hasAugment(RouterLogistics.DUAL_THRESHOLD_AUGMENT::get);
-            if (!dual) {
-                var comparison = config.getBoolean("below") ? InventoryCondition.Comparison.BELOW : InventoryCondition.Comparison.AT_LEAST;
-                long threshold = config.contains("threshold") ? Math.max(0, config.getLong("threshold")) : 1;
-                return new InventoryCondition(comparison, threshold).evaluate(observation) == InventoryCondition.Outcome.MATCH;
-            }
-            long low = Math.max(0, config.getLong("low_threshold"));
-            long high = Math.max(0, config.getLong("high_threshold"));
-            if (high <= low) return false;
-            long amount = observation.getAsLong();
-            boolean enabled = state.getBoolean("threshold_enabled");
-            if (amount < low) enabled = true;
-            else if (amount >= high) enabled = false;
-            state.putBoolean("threshold_enabled", enabled);
-            save(router, state);
-            return enabled;
         }
 
         private boolean timingGate(ServerLevel level, CompoundTag state) {
@@ -167,10 +140,11 @@ public final class LogisticsModule extends SenderModule2 {
             String key = "threshold_" + targetKey(target);
             long amount = observation.getAsLong();
             boolean enabled = state.getBoolean(key);
-            if (amount < low) enabled = true;
-            else if (amount >= high) enabled = false;
-            state.putBoolean(key, enabled);
-            return enabled;
+            boolean next = enabled;
+            if (amount < low) next = true;
+            else if (amount >= high) next = false;
+            if (next != enabled) state.putBoolean(key, next);
+            return next;
         }
 
         private InventoryCondition.Outcome evaluateCondition(ServerLevel level, ModuleTarget target, CompoundTag config) {
@@ -271,13 +245,17 @@ public final class LogisticsModule extends SenderModule2 {
                 return false;
             }
             var targets = new ArrayList<FluidDistribution.Target>();
+            boolean conditionsChanged = false;
             for (var target : orderedTargets()) {
                 int weight = Math.max(1, bound(config.getCompound("targets").getCompound(targetKey(target)), "weight", 1));
+                String key = "threshold_" + targetKey(target);
+                boolean before = state.getBoolean(key);
                 boolean allowed = available(router, level, target) && targetCondition(level, target, config, state, true);
+                conditionsChanged |= state.getBoolean(key) != before;
                 targets.add(new FluidDistribution.Target(allowed
                         ? TransferProbe.read("fluid target capability", () -> target.getFluidHandler().orElse(null), null) : null, weight));
             }
-            save(router, state);
+            if (conditionsChanged) save(router, state);
             if (escrow.isEmpty()) {
                 var source = TransferProbe.read("fluid source capability",
                         () -> router.getBufferCapability(Capabilities.FluidHandler.ITEM), null);

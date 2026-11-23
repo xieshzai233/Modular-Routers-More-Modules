@@ -14,11 +14,13 @@ import me.desht.modularrouters.core.ModItems;
 import me.desht.modularrouters.item.module.IRangedModule;
 import me.desht.modularrouters.item.module.ITargetedModule;
 import me.desht.modularrouters.item.module.ModuleItem;
+import me.desht.modularrouters.logic.ModuleTarget;
 import me.desht.modularrouters.logic.compiled.CompiledModule;
 import me.desht.modularrouters.logic.settings.RelativeDirection;
 import mekanism.api.Action;
 import mekanism.api.chemical.ChemicalStack;
 import mekanism.api.chemical.IChemicalHandler;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
@@ -104,7 +106,7 @@ public class ChemicalModule extends ModuleItem implements ChemicalModuleOptions 
         @Override protected boolean shouldStoreRawFilterItems() { return true; }
 
         @Override public boolean execute(ModularRouterBlockEntity router) {
-            if (!(router.getLevel() instanceof ServerLevel) || executing) return false;
+            if (!(router.getLevel() instanceof ServerLevel level) || executing) return false;
             var data = moduleStack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
             if (data.getBoolean(LOCK) || data.getBoolean(STATE)) return false;
             var installed = router.getBufferItemStack();
@@ -113,7 +115,8 @@ public class ChemicalModule extends ModuleItem implements ChemicalModuleOptions 
                     .copyTag().getCompound(LogisticsModule.CONFIG);
             var state = moduleStack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY)
                     .copyTag().getCompound(STATE);
-            if (!conditionGate(router, config, state)) return false;
+            ModuleTarget bound = variant == Variant.ADJACENT ? adjacentTarget(router, level) : getTarget();
+            if (!conditionGate(router, bound, config, state)) return false;
             if (!timingGate(router, state)) return false;
             var samples = getFilter().getRawStacks().stream().map(ChemicalModule::chemicalFrom)
                     .filter(java.util.Objects::nonNull).toList();
@@ -132,7 +135,7 @@ public class ChemicalModule extends ModuleItem implements ChemicalModuleOptions 
                     if (moved > 0) ChemicalBudget.commit(router, (int) Math.min(Integer.MAX_VALUE, moved), upgrades);
                     return finish(router, moved > 0);
                 }
-                var remote = ChemicalTargets.resolve(router, getTarget(), variant == Variant.CROSS_DIMENSION);
+                var remote = ChemicalTargets.resolve(router, bound, variant == Variant.CROSS_DIMENSION);
                 long moved = apply(router, installed, TankChemicalTransfer.move(installed, remote,
                         config.getBoolean("pull"), limit, filter));
                 if (moved > 0) ChemicalBudget.commit(router, (int) Math.min(Integer.MAX_VALUE, moved), upgrades);
@@ -142,10 +145,18 @@ public class ChemicalModule extends ModuleItem implements ChemicalModuleOptions 
             }
         }
 
-        private boolean conditionGate(ModularRouterBlockEntity router, CompoundTag config, CompoundTag state) {
+        /** The adjacent variant has no stored target, so it resolves the block the module faces. */
+        private ModuleTarget adjacentTarget(ModularRouterBlockEntity router, ServerLevel level) {
+            var facing = getAbsoluteFacing();
+            var pos = router.getBlockPos().relative(facing);
+            return new ModuleTarget(GlobalPos.of(level.dimension(), pos), facing.getOpposite(),
+                    level.getBlockState(pos).getBlock().getDescriptionId());
+        }
+
+        private boolean conditionGate(ModularRouterBlockEntity router, ModuleTarget target,
+                                      CompoundTag config, CompoundTag state) {
             if (variant == Variant.DISTRIBUTION) return true;
             if (getAugmentCount(RouterLogistics.REMOTE_CONDITION_AUGMENT::get) <= 0) return true;
-            var target = getTarget();
             var remote = ChemicalTargets.resolve(router, target, variant == Variant.CROSS_DIMENSION);
             if (remote == null) return false;
             long amount = 0;
@@ -165,12 +176,15 @@ public class ChemicalModule extends ModuleItem implements ChemicalModuleOptions 
             long high = Math.max(0, config.getLong("high_threshold"));
             if (high <= low) return false;
             boolean enabled = state.getBoolean("threshold_enabled");
-            if (amount < low) enabled = true;
-            else if (amount >= high) enabled = false;
-            state.putBoolean("threshold_enabled", enabled);
-            CustomData.update(DataComponents.CUSTOM_DATA, moduleStack, data -> data.put(STATE, state.copy()));
-            router.setChanged();
-            return enabled;
+            boolean next = enabled;
+            if (amount < low) next = true;
+            else if (amount >= high) next = false;
+            if (next != enabled) {
+                state.putBoolean("threshold_enabled", next);
+                CustomData.update(DataComponents.CUSTOM_DATA, moduleStack, data -> data.put(STATE, state.copy()));
+                router.setChanged();
+            }
+            return next;
         }
 
         private boolean timingGate(ModularRouterBlockEntity router, CompoundTag state) {
@@ -259,12 +273,15 @@ public class ChemicalModule extends ModuleItem implements ChemicalModuleOptions 
             String key = "threshold_" + LogisticsModule.targetKey(target);
             CompoundTag state = moduleStack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getCompound(STATE);
             boolean enabled = state.getBoolean(key);
-            if (amount < low) enabled = true;
-            else if (amount >= high) enabled = false;
-            state.putBoolean(key, enabled);
-            CustomData.update(DataComponents.CUSTOM_DATA, moduleStack, data -> data.put(STATE, state.copy()));
-            router.setChanged();
-            return enabled;
+            boolean next = enabled;
+            if (amount < low) next = true;
+            else if (amount >= high) next = false;
+            if (next != enabled) {
+                state.putBoolean(key, next);
+                CustomData.update(DataComponents.CUSTOM_DATA, moduleStack, data -> data.put(STATE, state.copy()));
+                router.setChanged();
+            }
+            return next;
         }
 
         private long apply(ModularRouterBlockEntity router, ItemStack before, TankChemicalTransfer.Result result) {

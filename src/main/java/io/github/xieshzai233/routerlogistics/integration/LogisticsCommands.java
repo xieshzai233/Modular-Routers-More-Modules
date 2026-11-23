@@ -24,7 +24,8 @@ public final class LogisticsCommands {
             LogisticsModule.Kind.CONDITION, Set.of("threshold", "below", "measure_fluid", "low_threshold", "high_threshold"),
             LogisticsModule.Kind.TIMER, Set.of("threshold", "below", "measure_fluid", "delay", "cooldown", "low_threshold", "high_threshold"),
             LogisticsModule.Kind.ENERGY, Set.of(),
-            LogisticsModule.Kind.FLUID, Set.of("transfer_limit", "strategy"));
+            LogisticsModule.Kind.FLUID, Set.of("transfer_limit", "strategy", "threshold", "below",
+                    "low_threshold", "high_threshold"));
     private static final Set<String> ENERGY_OPTIONS = Set.of("priority", "quota", "minimum", "demand");
     private static final Set<String> FLUID_MK3_OPTIONS = Set.of("threshold", "below", "low_threshold", "high_threshold");
 
@@ -59,6 +60,12 @@ public final class LogisticsCommands {
             if (module.kind() == LogisticsModule.Kind.ENERGY || module.kind() == LogisticsModule.Kind.FLUID) {
                 option(source, "targets", "/routerlogistics targets");
                 option(source, "target …", "/routerlogistics target ");
+            }
+            if (module.kind() == LogisticsModule.Kind.FLUID) {
+                option(source, "threshold", "/routerlogistics set threshold ");
+                option(source, "below", "/routerlogistics set below ");
+                option(source, "low_threshold", "/routerlogistics set low_threshold ");
+                option(source, "high_threshold", "/routerlogistics set high_threshold ");
             }
         } else if (stack.getItem() instanceof FluidModule3) {
             var config = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getCompound(LogisticsModule.CONFIG);
