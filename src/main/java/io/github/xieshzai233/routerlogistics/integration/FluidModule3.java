@@ -63,42 +63,21 @@ public final class FluidModule3 extends ModuleItem implements ITargetedModule, I
         }
         @Override public ModuleTarget getTarget() { return pinned == null ? super.getTarget() : pinned; }
 
-        private boolean timingReady(ServerLevel level) {
+        private boolean timingReady(ServerLevel level, net.minecraft.nbt.CompoundTag config) {
             if (getAugmentCount(RouterLogistics.TIMING_AUGMENT::get) <= 0) return true;
             var data = moduleStack.getOrDefault(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
                     net.minecraft.world.item.component.CustomData.EMPTY).copyTag();
             return level.getGameTime() >= data.getLong("routerlogistics_timing_cooldown");
         }
 
-        private boolean conditionReady(ServerLevel origin, ModuleTarget target) {
-            if (getAugmentCount(RouterLogistics.REMOTE_CONDITION_AUGMENT::get) <= 0) return true;
-            // Mk3 targets may live in another dimension, so read through the target's own level.
-            var targetLevel = origin.getServer().getLevel(target.gPos.dimension());
-            if (targetLevel == null || !targetLevel.isLoaded(target.gPos.pos())) return false;
-            var data = moduleStack.getOrDefault(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
-                    net.minecraft.world.item.component.CustomData.EMPTY).copyTag();
-            var config = data.getCompound(LogisticsModule.CONFIG);
-            var amount = RemoteInventory.fluids(targetLevel, target, stack -> getFilter().isEmpty() || getFilter().testFluid(stack.getFluid()));
-            if (amount.isEmpty()) return false;
-            long threshold = Math.max(0, config.getLong("threshold"));
-            boolean below = config.getBoolean("below");
-            if (getAugmentCount(RouterLogistics.DUAL_THRESHOLD_AUGMENT::get) <= 0) return below ? amount.getAsLong() < threshold : amount.getAsLong() >= threshold;
-            long low = Math.max(0, config.getLong("low_threshold"));
-            long high = Math.max(0, config.getLong("high_threshold"));
-            if (high <= low) return false;
-            boolean enabled = data.getBoolean("routerlogistics_threshold_enabled");
-            if (amount.getAsLong() < low) enabled = true;
-            else if (amount.getAsLong() >= high) enabled = false;
-            final boolean result = enabled;
-            net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
-                    moduleStack, tag -> tag.putBoolean("routerlogistics_threshold_enabled", result));
-            return enabled;
+        private static net.minecraft.nbt.CompoundTag config(ItemStack stack) {
+            return SettingsStore.config(stack);
         }
 
         @Override public boolean execute(ModularRouterBlockEntity router) {
             var target = super.getTarget();
             if (pinned != null || !(router.getLevel() instanceof ServerLevel origin) || target == null) return false;
-            if (!timingReady(origin) || !conditionReady(origin, target)) return false;
+            if (!timingReady(origin, config(moduleStack))) return false;
             if (SettingsStore.blocked(moduleStack, null, origin.getGameTime())) return false;
             var blacklist = ModularRouters.getDimensionBlacklist();
             if (blacklist.test(origin.dimension().location()) || blacklist.test(target.gPos.dimension().location())) return false;
@@ -117,7 +96,8 @@ public final class FluidModule3 extends ModuleItem implements ITargetedModule, I
                 if (moved) SettingsStore.storeQuarantine(moduleStack, null, Quarantine.CLEAR);
                 if (moved && getAugmentCount(RouterLogistics.TIMING_AUGMENT::get) > 0) {
                     net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
-                            moduleStack, data -> data.putLong("routerlogistics_timing_cooldown", origin.getGameTime() + 20));
+                            moduleStack, data -> data.putLong("routerlogistics_timing_cooldown",
+                            origin.getGameTime() + SettingsStore.read(config(moduleStack), "cooldown", 20)));
                 }
                 return moved;
             } catch (RuntimeException fault) {

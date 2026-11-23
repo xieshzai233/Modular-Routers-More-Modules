@@ -9,26 +9,6 @@ import me.desht.modularrouters.item.module.ModuleItem;
 public final class LogisticsAugments {
     private LogisticsAugments() {}
 
-    public static final class RemoteCondition extends AugmentItem {
-        @Override public Component getExtraInfo(int count, ItemStack stack) {
-            return Component.translatable("item.routerlogistics.remote_inventory_augment.info");
-        }
-
-        @Override public int getMaxAugments(ModuleItem module) {
-            return supports(module) ? 1 : 0;
-        }
-    }
-
-    public static final class DualThreshold extends AugmentItem {
-        @Override public Component getExtraInfo(int count, ItemStack stack) {
-            return Component.translatable("item.routerlogistics.dual_threshold_augment.info");
-        }
-
-        @Override public int getMaxAugments(ModuleItem module) {
-            return supports(module) ? 1 : 0;
-        }
-    }
-
     public static final class Timing extends AugmentItem {
         @Override public Component getExtraInfo(int count, ItemStack stack) {
             return Component.translatable("item.routerlogistics.timing_augment.info");

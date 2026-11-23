@@ -17,7 +17,7 @@ public final class LogisticsUpgrades {
         }
 
         @Override public TintColor getItemTint() { return TintColor.WHITE; }
-        @Override public int getInstalledStackLimit() { return 4; }
+        @Override public int getInstalledStackLimit() { return 35; }
         @Override public boolean isCompatibleWith(UpgradeItem other) { return true; }
     }
 }

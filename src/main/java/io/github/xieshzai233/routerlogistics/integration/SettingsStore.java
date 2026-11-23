@@ -61,6 +61,11 @@ public final class SettingsStore {
         return tag.getBoolean(key);
     }
 
+    /** "below" used to be a boolean; it is a 0/1 choice now, so accept both encodings. */
+    public static boolean readBelow(CompoundTag tag) {
+        return tag.getInt("below") == 1 || tag.getBoolean("below");
+    }
+
     public static void write(CompoundTag tag, SettingSpec.Field field, int value) {
         int clamped = field.clamp(value);
         if (field.type() == SettingSpec.Type.BOOL) tag.putBoolean(field.key(), clamped != 0);

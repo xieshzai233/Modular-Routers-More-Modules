@@ -4,6 +4,9 @@ import io.github.xieshzai233.routerlogistics.RouterLogistics;
 import io.github.xieshzai233.routerlogistics.logic.SettingSpec;
 import me.desht.modularrouters.block.tile.ModularRouterBlockEntity;
 import me.desht.modularrouters.container.ModuleMenu;
+import me.desht.modularrouters.core.ModDataComponents;
+import me.desht.modularrouters.logic.compiled.CompiledFluidModule;
+import me.desht.modularrouters.logic.settings.TransferDirection;
 import me.desht.modularrouters.util.MFLocator;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -71,6 +74,14 @@ public record SettingsPayload(MFLocator locator, CompoundTag data) implements Cu
         }
         SettingsStore.bumpRevision(config);
         SettingsStore.saveConfig(stack, config);
+        if (incoming.contains("direction") && stack.getItem() instanceof FluidModule3) {
+            var current = stack.getOrDefault(ModDataComponents.FLUID_SETTINGS.get(),
+                    CompiledFluidModule.FluidModuleSettings.DEFAULT);
+            var direction = incoming.getInt("direction") == 1
+                    ? TransferDirection.FROM_ROUTER : TransferDirection.TO_ROUTER;
+            stack.set(ModDataComponents.FLUID_SETTINGS.get(), new CompiledFluidModule.FluidModuleSettings(
+                    current.maxTransfer(), direction, current.forceEmpty(), current.regulateAbsolute()));
+        }
         message.locator().getRouter(player.level()).ifPresent(router ->
                 router.recompileNeeded(ModularRouterBlockEntity.RecompileFlag.MODULES));
     }
