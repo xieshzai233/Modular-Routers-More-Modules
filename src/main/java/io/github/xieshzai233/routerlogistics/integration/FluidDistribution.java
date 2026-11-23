@@ -18,24 +18,34 @@ public final class FluidDistribution {
     }
 
     public record Result(FluidStack remaining, int moved, int nextTarget, int uncertainTarget,
-                         int uncertainOffer, RuntimeException fault) {
+                         int uncertainOffer, RuntimeException fault, List<Integer> confirmedTargets) {
         /** The caller must journal the ambiguous offer outside the usable balance. */
         public boolean mustLock() { return uncertainTarget >= 0; }
     }
 
     static int plannedAmount(FluidStack sample, List<Target> targets, int cursor, Allocation.FluidStrategy strategy) {
-        return FluidPass.plannedAmount(ports(sample, targets), sample.getAmount(), cursor, strategy);
+        return plannedAmount(sample, targets, cursor, strategy, null);
+    }
+
+    static int plannedAmount(FluidStack sample, List<Target> targets, int cursor,
+                             Allocation.FluidStrategy strategy, long[] carry) {
+        return FluidPass.plannedAmount(ports(sample, targets), sample.getAmount(), cursor, strategy, carry);
     }
 
     /** Caller must prevent re-entry and exclude targets that resolve to the source buffer itself. */
     public static Result distribute(FluidStack buffer, List<Target> targets, int budget, int cursor,
                                     Allocation.FluidStrategy strategy) {
+        return distribute(buffer, targets, budget, cursor, strategy, null);
+    }
+
+    static Result distribute(FluidStack buffer, List<Target> targets, int budget, int cursor,
+                             Allocation.FluidStrategy strategy, long[] carry) {
         int amount = buffer.getAmount();
-        var result = FluidPass.distribute(ports(buffer, targets), Math.min(amount, budget), cursor, strategy);
+        var result = FluidPass.distribute(ports(buffer, targets), Math.min(amount, budget), cursor, strategy, carry);
         // An ambiguous fill may already have been accepted: exclude it from the usable balance; the caller journals it.
         int retained = Math.max(0, amount - result.moved() - result.uncertainOffer());
         return new Result(buffer.copyWithAmount(retained), result.moved(), result.nextTarget(),
-                result.uncertainTarget(), result.uncertainOffer(), result.fault());
+                result.uncertainTarget(), result.uncertainOffer(), result.fault(), result.confirmedTargets());
     }
 
     private static List<FluidPass.Target> ports(FluidStack sample, List<Target> targets) {

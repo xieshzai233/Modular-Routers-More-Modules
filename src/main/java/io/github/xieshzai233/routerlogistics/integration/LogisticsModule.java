@@ -29,6 +29,7 @@ import me.desht.modularrouters.logic.compiled.CompiledModule;
 import me.desht.modularrouters.logic.settings.TransferDirection;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -251,6 +252,33 @@ public final class LogisticsModule extends SenderModule2 {
             return target.isSameWorld(level) && !target.gPos.pos().equals(router.getBlockPos()) && level.isLoaded(target.gPos.pos());
         }
 
+        private static final String FAIRNESS = "allocation_fairness";
+
+        private String fairSignature(Allocation.FluidStrategy strategy, List<ModuleTarget> targets,
+                                    List<FluidDistribution.Target> ports) {
+            var value = new StringBuilder(strategy.name());
+            for (int i = 0; i < targets.size(); i++) {
+                value.append('|').append(targetKey(targets.get(i))).append('=').append(ports.get(i).weight());
+            }
+            return value.toString();
+        }
+
+        private long[] fairnessCarry(CompoundTag state, List<ModuleTarget> targets) {
+            var stored = state.getCompound(FAIRNESS);
+            long[] carry = new long[targets.size()];
+            for (int i = 0; i < targets.size(); i++) carry[i] = stored.getLong(targetKey(targets.get(i)));
+            return carry;
+        }
+
+        private void storeFairness(CompoundTag state, List<ModuleTarget> targets, long[] carry) {
+            var stored = new CompoundTag();
+            for (int i = 0; i < targets.size(); i++) {
+                if (carry[i] != 0) stored.putLong(targetKey(targets.get(i)), carry[i]);
+            }
+            if (stored.isEmpty()) state.remove(FAIRNESS);
+            else state.put(FAIRNESS, stored);
+        }
+
         private boolean distributeFluid(ModularRouterBlockEntity router, ServerLevel level, CompoundTag config, CompoundTag state) {
             var direction = TransferDirection.FROM_ROUTER;
             int limit = FluidPass.allowance(bound(config, "transfer_limit", 250),
@@ -272,17 +300,23 @@ public final class LogisticsModule extends SenderModule2 {
             var source = FluidTransfer.buffer(router, item);
             var strategy = strategy(config);
             String cursorKey = strategy == Allocation.FluidStrategy.ROUND_ROBIN ? "cursor" : "fair_cursor";
+            String fairnessSignature = fairSignature(strategy, bound, targets);
+            if (!fairnessSignature.equals(state.getString("fairness_signature"))) {
+                state.remove(FAIRNESS);
+                state.putString("fairness_signature", fairnessSignature);
+            }
             int cursor = state.getInt(cursorKey);
+            long[] carry = fairnessCarry(state, bound);
             var offered = FluidTransfer.sample(source, limit, this::allowsFluid,
-                    batch -> FluidDistribution.plannedAmount(batch, targets, cursor, strategy));
+                    batch -> FluidDistribution.plannedAmount(batch, targets, cursor, strategy, carry));
             if (offered.isEmpty() || !FluidRemainder.canRun(moduleStack.getCount())) return false;
 
+            var origin = TransferJournal.origin(router);
             // Make a single active module unstackable without invalidating existing multi-item stacks on load.
             if (moduleStack.getMaxStackSize() != 1) {
                 moduleStack.set(DataComponents.MAX_STACK_SIZE, 1);
                 router.setChanged();
             }
-            var origin = TransferJournal.origin(router);
             var lookup = level.registryAccess();
             FluidStack escrow = null;
             try {
@@ -293,25 +327,37 @@ public final class LogisticsModule extends SenderModule2 {
                 }
             } catch (RuntimeException fault) {
                 var entry = TransferJournal.fault(router, state, origin, null, null, direction, "fluid", Stage.DRAIN_UNKNOWN,
-                        offered.saveOptional(lookup), offered.getAmount(), fault);
+                        () -> offered.saveOptional(lookup), offered.getAmount(), fault);
                 entry.putString("candidate_targets", bound.stream().map(LogisticsModule::targetKey).collect(java.util.stream.Collectors.joining(", ")));
-                entry.put("request", offered.saveOptional(lookup));
-                if (escrow != null) entry.put("observed_drain", escrow.saveOptional(lookup));
+                entry.putLong("requested", offered.getAmount());
+                if (escrow != null) {
+                    entry.putString("observed_fluid", BuiltInRegistries.FLUID.getKey(escrow.getFluid()).toString());
+                    entry.putInt("observed_amount", escrow.getAmount());
+                }
                 entry.putLong("delivered", 0);
                 return false;
             }
             FluidRemainder.store(state, escrow.saveOptional(level.registryAccess()));
-            var result = FluidDistribution.distribute(escrow, targets, limit, cursor, strategy);
+            var result = FluidDistribution.distribute(escrow, targets, limit, cursor, strategy, carry);
             FluidRemainder.store(state, result.remaining().saveOptional(level.registryAccess()));
             state.putInt(cursorKey, result.nextTarget());
+            if (result.moved() > 0) storeFairness(state, bound, carry);
+            for (int index : result.confirmedTargets()) {
+                if (index >= 0 && index < bound.size()) {
+                    SettingsStore.storeQuarantine(state, targetKey(bound.get(index)), Quarantine.CLEAR);
+                }
+            }
             int charge = result.moved() + result.uncertainOffer();
             if (charge > 0) router.transferredFluid(charge, direction);
+            final var drained = escrow;
             if (result.mustLock()) {
                 String key = targetKey(bound.get(result.uncertainTarget()));
                 var entry = TransferJournal.fault(router, state, origin, key, key, direction, "fluid", Stage.DELIVERY_UNKNOWN,
-                        escrow.copyWithAmount(result.uncertainOffer()).saveOptional(lookup), result.uncertainOffer(), result.fault());
-                entry.put("request", offered.saveOptional(lookup));
-                entry.put("observed_drain", escrow.saveOptional(lookup));
+                        () -> drained.copyWithAmount(result.uncertainOffer()).saveOptional(lookup), result.uncertainOffer(), result.fault());
+                entry.putString("request_fluid", BuiltInRegistries.FLUID.getKey(offered.getFluid()).toString());
+                entry.putInt("request_amount", offered.getAmount());
+                entry.putString("drained_fluid", BuiltInRegistries.FLUID.getKey(escrow.getFluid()).toString());
+                entry.putInt("drained_amount", escrow.getAmount());
                 entry.putLong("extracted", escrow.getAmount());
                 entry.putLong("delivered", result.moved());
                 entry.putLong("refunded", 0);
@@ -332,16 +378,21 @@ public final class LogisticsModule extends SenderModule2 {
                     () -> router.getBufferCapability(Capabilities.FluidHandler.ITEM), null);
             if (item == null) return;
             var buffer = FluidTransfer.buffer(router, item);
-            var origin = TransferJournal.origin(router);
+            CompoundTag[] origin = new CompoundTag[1];
             var result = FluidPass.refund(balance.getAmount(),
                     amount -> buffer.fill(balance.copyWithAmount(amount), IFluidHandler.FluidAction.SIMULATE),
-                    amount -> buffer.fill(balance.copyWithAmount(amount), IFluidHandler.FluidAction.EXECUTE));
+                    amount -> buffer.fill(balance.copyWithAmount(amount), IFluidHandler.FluidAction.EXECUTE),
+                    () -> {
+                        origin[0] = TransferJournal.origin(router);
+                    });
             FluidRemainder.store(state, balance.copyWithAmount(result.remaining()).saveOptional(lookup));
-            if (result.fault() != null) {
-                var offer = balance.copyWithAmount(result.uncertainOffer()).saveOptional(lookup);
-                var entry = TransferJournal.fault(router, state, origin, null, null, TransferDirection.FROM_ROUTER, "fluid", Stage.REFUND_UNKNOWN,
-                        offer, result.uncertainOffer(), result.fault());
-                entry.put("request", offer.copy());
+            if (result.fault() != null && result.uncertainOffer() > 0) {
+                var entry = TransferJournal.fault(router, state, origin[0], null, null, TransferDirection.FROM_ROUTER, "fluid", Stage.REFUND_UNKNOWN,
+                        () -> balance.copyWithAmount(result.uncertainOffer()).saveOptional(lookup), result.uncertainOffer(), result.fault());
+                entry.putLong("requested", result.uncertainOffer());
+            } else if (result.fault() != null) {
+                SettingsStore.markFault(state, null, level.getGameTime(), Quarantine.Reason.WRITE_THREW);
+                RouterLogistics.LOGGER.error("Fluid refund stopped before mutation because bounded evidence could not be captured at {}", router.getBlockPos());
             }
         }
 

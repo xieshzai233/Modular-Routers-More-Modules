@@ -46,7 +46,13 @@ final class ChemicalTransfer {
     static TransferSettlement.Result<ChemicalStack> move(IChemicalHandler source, IChemicalHandler dest,
                                                          Candidate candidate, int max) {
         var offered = candidate.sample().copyWithAmount(Math.min(max, candidate.sample().getAmount()));
-        int capacity = capacity(dest, offered);
+        return move(source, dest, candidate, max, capacity(dest, offered));
+    }
+
+    static TransferSettlement.Result<ChemicalStack> move(IChemicalHandler source, IChemicalHandler dest,
+                                                         Candidate candidate, int max, int plannedCapacity) {
+        var offered = candidate.sample().copyWithAmount(Math.min(max, candidate.sample().getAmount()));
+        int capacity = (int) Math.max(0, Math.min(plannedCapacity, offered.getAmount()));
         if (capacity == 0) return new TransferSettlement.Result<>(0, 0, 0, null, null);
         return TransferSettlement.move(offered.copyWithAmount(capacity), ChemicalStack::getAmount,
                 ChemicalStack::isSameChemical,

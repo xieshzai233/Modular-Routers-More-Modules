@@ -83,5 +83,6 @@
   "gui.routerlogistics.journal.observed_drain": "Source reported: %s × %s",
   "gui.routerlogistics.journal.confirmed": "Confirmed delivery: %s · Confirmed refund: %s",
   "gui.routerlogistics.journal.buffer_fingerprint": "Buffer snapshot: %s",
-  "gui.routerlogistics.journal.legacy_origin": "Legacy entry: original router/container was not recorded."
+  "gui.routerlogistics.journal.legacy_origin": "Legacy entry: original router/container was not recorded.",
+  "gui.routerlogistics.settings_conflict": "Some settings changed elsewhere. Reopen the module to refresh; nonconflicting edits were kept."
 }

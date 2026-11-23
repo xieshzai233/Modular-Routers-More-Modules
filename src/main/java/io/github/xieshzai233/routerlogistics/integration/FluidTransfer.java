@@ -76,7 +76,7 @@ final class FluidTransfer {
             var pending = result.pending();
             var lookup = router.nonNullLevel().registryAccess();
             var entry = TransferJournal.fault(router, state, origin, pauseKey, target, direction, "fluid", pending.stage(),
-                    pending.sample().saveOptional(lookup), pending.amount(), result.fault());
+                    () -> pending.sample().saveOptional(lookup), pending.amount(), result.fault());
             TransferJournal.account(entry, result, stack -> stack.saveOptional(lookup));
         }
         return (int) result.delivered();

@@ -172,14 +172,17 @@ public class ChemicalModule extends ModuleItem implements ChemicalModuleOptions 
 
         private int transfer(ModularRouterBlockEntity router, CompoundTag state, ChemicalBudget.Pass pass, IChemicalHandler source, IChemicalHandler dest,
                              String key, TransferDirection direction, ChemicalTransfer.Candidate candidate, int limit) {
+            int simulatedCapacity = ChemicalTransfer.capacity(dest,
+                    candidate.sample().copyWithAmount(Math.min(limit, candidate.sample().getAmount())));
+            if (simulatedCapacity <= 0) return 0;
             var origin = TransferJournal.origin(router);
-            var result = ChemicalTransfer.move(source, dest, candidate, limit);
+            var result = ChemicalTransfer.move(source, dest, candidate, limit, simulatedCapacity);
             pass.charge((int) result.quotaCharge());
             if (result.pending() != null) {
                 var pending = result.pending();
                 var lookup = router.nonNullLevel().registryAccess();
                 var entry = TransferJournal.fault(router, state, origin, key, key, direction, "chemical", pending.stage(),
-                        pending.sample().save(lookup), pending.amount(), result.fault());
+                        () -> pending.sample().saveOptional(lookup), pending.amount(), result.fault());
                 TransferJournal.account(entry, result, stack -> stack.saveOptional(lookup));
                 router.setChanged();
             } else if (result.extracted() > 0) {
@@ -201,6 +204,24 @@ public class ChemicalModule extends ModuleItem implements ChemicalModuleOptions 
             return 0;
         }
 
+        private static final String FAIRNESS = "allocation_fairness";
+
+        private long[] fairnessCarry(CompoundTag state, List<ModuleTarget> targets) {
+            var stored = state.getCompound(FAIRNESS);
+            long[] carry = new long[targets.size()];
+            for (int i = 0; i < targets.size(); i++) carry[i] = stored.getLong(LogisticsModule.targetKey(targets.get(i)));
+            return carry;
+        }
+
+        private void storeFairness(CompoundTag state, List<ModuleTarget> targets, long[] carry) {
+            var stored = new CompoundTag();
+            for (int i = 0; i < targets.size(); i++) {
+                if (carry[i] != 0) stored.putLong(LogisticsModule.targetKey(targets.get(i)), carry[i]);
+            }
+            if (stored.isEmpty()) state.remove(FAIRNESS);
+            else state.put(FAIRNESS, stored);
+        }
+
         private int distribute(ModularRouterBlockEntity router, CompoundTag state, ChemicalBudget.Pass pass, IChemicalHandler tank,
                                Predicate<ChemicalStack> filter, CompoundTag config, int limit) {
             var targets = LogisticsModule.orderedTargets(getTargets());
@@ -218,14 +239,24 @@ public class ChemicalModule extends ModuleItem implements ChemicalModuleOptions 
                 case 2 -> Allocation.FluidStrategy.AVAILABLE_CAPACITY;
                 default -> Allocation.FluidStrategy.ROUND_ROBIN;
             };
+            String fairnessSignature = strategy.name();
+            for (int i = 0; i < targets.size(); i++) {
+                fairnessSignature += "|" + LogisticsModule.targetKey(targets.get(i)) + "=" + weights.get(i);
+            }
+            if (!fairnessSignature.equals(state.getString("fairness_signature"))) {
+                state.remove(FAIRNESS);
+                state.putString("fairness_signature", fairnessSignature);
+            }
             String cursorKey = strategy == Allocation.FluidStrategy.ROUND_ROBIN ? "cursor" : "fair_cursor";
             int start = Math.floorMod(state.getInt(cursorKey), targets.size());
+            long[] initialCarry = fairnessCarry(state, targets);
             for (var candidate : ChemicalTransfer.candidates(tank, limit, filter, state.getInt("chemical_slot_cursor"))) {
+                long[] carry = initialCarry.clone();
                 var capacities = new ArrayList<Allocation.FluidTarget>();
                 for (int i = 0; i < remotes.size(); i++) {
                     capacities.add(new Allocation.FluidTarget(weights.get(i), ChemicalTransfer.capacity(remotes.get(i), candidate.sample())));
                 }
-                int[] plan = Allocation.fluid(capacities, (int) candidate.sample().getAmount(), start, strategy);
+                int[] plan = Allocation.fluidFair(capacities, (int) candidate.sample().getAmount(), start, strategy, carry);
                 int moved = 0;
                 int next = start;
                 for (int offset = 0; offset < targets.size(); offset++) {
@@ -237,12 +268,16 @@ public class ChemicalModule extends ModuleItem implements ChemicalModuleOptions 
                     if (part > 0) next = (index + 1) % targets.size();
                     if (SettingsStore.quarantine(state, key).blocked(now)) {
                         state.putInt("chemical_slot_cursor", candidate.slot() + 1);
-                        if (moved > 0) state.putInt(cursorKey, Allocation.nextFluidCursor(strategy, start, next, moved, targets.size()));
+                        if (moved > 0) {
+                            state.putInt(cursorKey, Allocation.nextFluidCursor(strategy, start, next, moved, targets.size()));
+                            storeFairness(state, targets, carry);
+                        }
                         return moved;
                     }
                 }
                 if (moved > 0) {
                     state.putInt(cursorKey, Allocation.nextFluidCursor(strategy, start, next, moved, targets.size()));
+                    storeFairness(state, targets, carry);
                     state.putInt("chemical_slot_cursor", candidate.slot() + 1);
                     return moved;
                 }

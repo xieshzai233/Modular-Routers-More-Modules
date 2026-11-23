@@ -78,6 +78,52 @@ public final class SettingsStore {
         return config.getCompound(TARGETS).getCompound(key);
     }
 
+    public static boolean applyPatch(CompoundTag config, CompoundTag patch, SettingSpec.Profile profile) {
+        return applyPatch(config, patch, profile, null, ignored -> true).changed();
+    }
+
+    record PatchResult(boolean changed, boolean conflict) {
+        PatchResult merge(PatchResult other) { return new PatchResult(changed || other.changed, conflict || other.conflict); }
+    }
+
+    static PatchResult applyPatch(CompoundTag config, CompoundTag patch, SettingSpec.Profile profile,
+                                  CompoundTag expected, java.util.function.Predicate<String> validTarget) {
+        var result = applyFields(config, patch, expected, SettingSpec.global(profile));
+        var targets = patch.getCompound(TARGETS);
+        for (String key : targets.getAllKeys()) {
+            if (!validTarget.test(key)) {
+                result = result.merge(new PatchResult(false, true));
+                continue;
+            }
+            var current = targetTag(config, key);
+            var targetResult = applyFields(current, targets.getCompound(key),
+                    expected == null ? null : targetTag(expected, key), SettingSpec.target(profile));
+            if (targetResult.changed()) storeTargetTag(config, key, current);
+            result = result.merge(targetResult);
+        }
+        return result;
+    }
+
+    private static PatchResult applyFields(CompoundTag current, CompoundTag patch, CompoundTag expected,
+                                           java.util.List<SettingSpec.Field> fields) {
+        boolean changed = false, conflict = false;
+        for (var field : fields) {
+            String key = field.key();
+            if (!patch.contains(key, net.minecraft.nbt.Tag.TAG_ANY_NUMERIC)) continue;
+            int value = field.clamp(patch.getInt(key));
+            int actual = read(current, field);
+            if (value == actual) continue;
+            if (expected != null && (!expected.contains(key, net.minecraft.nbt.Tag.TAG_ANY_NUMERIC)
+                    || expected.getInt(key) != actual)) {
+                conflict = true;
+                continue;
+            }
+            write(current, field, value);
+            changed = true;
+        }
+        return new PatchResult(changed, conflict);
+    }
+
     public static void storeTargetTag(CompoundTag config, String key, CompoundTag settings) {
         CompoundTag byTarget = config.getCompound(TARGETS);
         byTarget.put(key, settings);

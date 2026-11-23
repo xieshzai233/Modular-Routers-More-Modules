@@ -30,10 +30,22 @@ class ResourceCoverageTest {
             String id = entry.getKey();
             String model = text("assets/routerlogistics/models/item/" + id + ".json");
             assertTrue(model.contains("routerlogistics:item/"), id);
-            assertTrue(text("data/routerlogistics/recipe/" + id + ".json").contains("routerlogistics:" + id), id);
+            String recipe = text("data/routerlogistics/recipe/" + id + ".json");
+            if (List.of("chemical_module_mk2", "chemical_module_mk3", "chemical_distribution_module").contains(id)) {
+                assertTrue(recipe.contains("\"type\": \"routerlogistics:chemical_tier\""), id);
+            } else assertTrue(recipe.contains("routerlogistics:" + id), id);
             for (String lang : List.of("en_us", "zh_cn")) {
                 assertTrue(text("assets/routerlogistics/lang/" + lang + ".json").contains("item.routerlogistics." + id), id);
             }
+        }
+    }
+
+    @Test void stateSensitiveRecipesUseGuardedSerializers() throws Exception {
+        assertTrue(text("data/modularrouters/recipe/reset_module.json")
+                .contains("\"type\": \"routerlogistics:safe_module_reset\""));
+        for (String id : List.of("chemical_module_mk2", "chemical_module_mk3", "chemical_distribution_module")) {
+            assertTrue(text("data/routerlogistics/recipe/" + id + ".json")
+                    .contains("\"type\": \"routerlogistics:chemical_tier\""), id);
         }
     }
 

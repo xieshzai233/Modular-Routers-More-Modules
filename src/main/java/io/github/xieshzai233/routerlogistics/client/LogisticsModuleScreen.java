@@ -6,8 +6,9 @@ import java.util.List;
 import org.apache.commons.lang3.Range;
 import org.lwjgl.glfw.GLFW;
 
-import io.github.xieshzai233.routerlogistics.integration.LogisticsModule;
+import io.github.xieshzai233.routerlogistics.integration.FluidModule3;
 import io.github.xieshzai233.routerlogistics.integration.JournalPayload;
+import io.github.xieshzai233.routerlogistics.integration.LogisticsModule;
 import io.github.xieshzai233.routerlogistics.integration.SettingsPayload;
 import io.github.xieshzai233.routerlogistics.integration.SettingsStore;
 import io.github.xieshzai233.routerlogistics.logic.SettingSpec;
@@ -17,6 +18,9 @@ import me.desht.modularrouters.client.gui.module.ModuleScreen;
 import me.desht.modularrouters.client.util.ClientUtil;
 import me.desht.modularrouters.client.gui.widgets.textfield.IntegerTextField;
 import me.desht.modularrouters.container.ModuleMenu;
+import me.desht.modularrouters.core.ModDataComponents;
+import me.desht.modularrouters.logic.compiled.CompiledFluidModule;
+import me.desht.modularrouters.logic.settings.TransferDirection;
 import me.desht.modularrouters.item.module.ITargetedModule;
 import me.desht.modularrouters.logic.ModuleTarget;
 import net.minecraft.client.gui.GuiGraphics;
@@ -58,6 +62,9 @@ public class LogisticsModuleScreen extends ModuleScreen {
     }
 
     private CompoundTag draft = new CompoundTag();
+    private CompoundTag pendingChanges = new CompoundTag();
+    private CompoundTag expectedChanges = new CompoundTag();
+    private boolean draftInitialized;
     private SettingSpec.Profile profile;
     private boolean directional;
     private final List<Row> rows = new ArrayList<>();
@@ -77,13 +84,22 @@ public class LogisticsModuleScreen extends ModuleScreen {
     @Override
     public void init() {
         super.init();
-        draft = SettingsStore.config(moduleItemStack).copy();
+        if (!draftInitialized) {
+            draft = SettingsStore.config(moduleItemStack).copy();
+            pendingChanges = new CompoundTag();
+            directional = moduleItemStack.getItem() instanceof FluidModule3;
+            if (directional) {
+                var settings = moduleItemStack.getOrDefault(ModDataComponents.FLUID_SETTINGS.get(),
+                        CompiledFluidModule.FluidModuleSettings.DEFAULT);
+                draft.putInt(DIRECTION, SettingSpec.fluidDirectionChoice(
+                        settings.direction() == TransferDirection.FROM_ROUTER));
+            }
+            draftInitialized = true;
+        }
         profile = SettingsStore.profile(moduleItemStack.getItem());
-        directional = moduleItemStack.getItem() instanceof io.github.xieshzai233.routerlogistics.integration.FluidModule3;
         widgets.clear();
         journalButtons.clear();
         pager = null;
-        page = 0;
         rebuildPages();
     }
 
@@ -219,7 +235,9 @@ public class LogisticsModuleScreen extends ModuleScreen {
                         Tooltip.create(Component.translatable("gui.routerlogistics.hint.direction")),
                         () -> {
                             int next = draft.getInt(DIRECTION) == 0 ? 1 : 0;
+                            if (!pendingChanges.contains(DIRECTION)) expectedChanges.putInt(DIRECTION, draft.getInt(DIRECTION));
                             draft.putInt(DIRECTION, next);
+                            pendingChanges.putInt(DIRECTION, next);
                             schedule();
                         });
                 button.setDynamicLabel(() -> Component.translatable("gui.routerlogistics.direction." + draft.getInt(DIRECTION)));
@@ -269,12 +287,22 @@ public class LogisticsModuleScreen extends ModuleScreen {
 
     private void write(Row row, int value) {
         if (row.targetKey() == null) {
+            if (!pendingChanges.contains(row.field().key())) expectedChanges.putInt(row.field().key(), SettingsStore.read(draft, row.field()));
             SettingsStore.write(draft, row.field(), value);
+            SettingsStore.write(pendingChanges, row.field(), value);
             return;
         }
         CompoundTag target = SettingsStore.targetTag(draft, row.targetKey());
+        CompoundTag changedTarget = SettingsStore.targetTag(pendingChanges, row.targetKey());
+        if (!changedTarget.contains(row.field().key())) {
+            var expected = SettingsStore.targetTag(expectedChanges, row.targetKey());
+            expected.putInt(row.field().key(), SettingsStore.read(target, row.field()));
+            SettingsStore.storeTargetTag(expectedChanges, row.targetKey(), expected);
+        }
         SettingsStore.write(target, row.field(), value);
         SettingsStore.storeTargetTag(draft, row.targetKey(), target);
+        SettingsStore.write(changedTarget, row.field(), value);
+        SettingsStore.storeTargetTag(pendingChanges, row.targetKey(), changedTarget);
     }
 
     private void schedule() {
@@ -282,8 +310,12 @@ public class LogisticsModuleScreen extends ModuleScreen {
     }
 
     private void send() {
-        if (profile == null) return;
-        PacketDistributor.sendToServer(new SettingsPayload(menu.getLocator(), draft.copy()));
+        if (profile == null || pendingChanges.isEmpty()) return;
+        var changes = pendingChanges.copy();
+        changes.put("expected", expectedChanges);
+        expectedChanges = new CompoundTag();
+        pendingChanges = new CompoundTag();
+        PacketDistributor.sendToServer(new SettingsPayload(menu.getLocator(), changes));
     }
 
     @Override

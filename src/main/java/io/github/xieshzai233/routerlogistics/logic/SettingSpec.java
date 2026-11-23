@@ -63,6 +63,8 @@ public final class SettingSpec {
         return pull ? List.of() : target(profile);
     }
 
+    public static int fluidDirectionChoice(boolean fromRouter) { return fromRouter ? 1 : 0; }
+
     /** Value the runtime actually uses when the key is absent; the GUI must show the same number. */
     public static int defaultValue(Field field) {
         return switch (field.key()) {

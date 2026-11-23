@@ -64,7 +64,7 @@
   "gui.routerlogistics.journal.pending": "待对账",
   "gui.routerlogistics.journal.history": "归档历史",
   "gui.routerlogistics.journal.archive": "归档",
-  "gui.routerlogistics.journal.confirm_button": "确认归档",
+  "gui.routerlogistics.journal.confirm_button": "确认",
   "gui.routerlogistics.journal.pending_hint": "点击查看下一笔待对账记录，悬停查看详情。",
   "gui.routerlogistics.journal.history_hint": "点击查看下一笔归档记录。",
   "gui.routerlogistics.journal.archive_hint": "核对两端库存后点两次归档；不会发货或退款。",
@@ -83,5 +83,6 @@
   "gui.routerlogistics.journal.observed_drain": "源端实报：%s × %s",
   "gui.routerlogistics.journal.confirmed": "确认交付：%s · 确认退款：%s",
   "gui.routerlogistics.journal.buffer_fingerprint": "缓存快照指纹：%s",
-  "gui.routerlogistics.journal.legacy_origin": "旧版记录：未记录原路由器或缓存身份。"
+  "gui.routerlogistics.journal.legacy_origin": "旧版记录：未记录原路由器或缓存身份。",
+  "gui.routerlogistics.settings_conflict": "部分设置已被他人修改。请重新打开模块刷新；不冲突的修改已保留。"
 }

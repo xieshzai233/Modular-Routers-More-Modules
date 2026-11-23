@@ -12,6 +12,7 @@ import io.github.xieshzai233.routerlogistics.integration.MekanismIntegration;
 import net.neoforged.fml.ModList;
 import io.github.xieshzai233.routerlogistics.integration.FluidModule3;
 import io.github.xieshzai233.routerlogistics.integration.LogisticsNetwork;
+import io.github.xieshzai233.routerlogistics.integration.RouterLogisticsRecipeTypes;
 import me.desht.modularrouters.container.ModuleMenu;
 import io.github.xieshzai233.routerlogistics.integration.LogisticsModule.Kind;
 import net.minecraft.core.registries.Registries;
@@ -72,5 +73,6 @@ public final class RouterLogistics {
         ITEMS.register(modBus);
         TABS.register(modBus);
         MENUS.register(modBus);
+        RouterLogisticsRecipeTypes.register(modBus);
     }
 }

@@ -1,7 +1,6 @@
 package io.github.xieshzai233.routerlogistics.integration;
 
 import io.github.xieshzai233.routerlogistics.RouterLogistics;
-import io.github.xieshzai233.routerlogistics.logic.SettingSpec;
 import me.desht.modularrouters.block.tile.ModularRouterBlockEntity;
 import me.desht.modularrouters.container.ModuleMenu;
 import me.desht.modularrouters.core.ModDataComponents;
@@ -48,41 +47,48 @@ public record SettingsPayload(MFLocator locator, CompoundTag data) implements Cu
     private static void apply(IPayloadContext context, SettingsPayload message) {
         var player = context.player();
         if (!(player.containerMenu instanceof ModuleMenu menu)) return;
-        if (!menu.getLocator().equals(message.locator())) return;
+        if (!menu.getLocator().equals(message.locator()) || !menu.stillValid(player)) return;
+        var router = menu.getRouter();
+        if (router != null && (router.getLevel() != player.level() || !router.isPermitted(player)
+                || player.distanceToSqr(router.getBlockPos().getX() + 0.5, router.getBlockPos().getY() + 0.5,
+                router.getBlockPos().getZ() + 0.5) > 64)) return;
         var stack = message.locator().getModuleStack(player);
         var profile = SettingsStore.profile(stack.getItem());
         if (profile == null) return;
         CompoundTag incoming = message.data();
         CompoundTag config = SettingsStore.config(stack);
 
-        for (SettingSpec.Field field : SettingSpec.global(profile)) {
-            if (incoming.contains(field.key())) SettingsStore.write(config, field, incoming.getInt(field.key()));
-        }
-        if (config.contains("low_threshold") && config.contains("high_threshold")
-                && !SettingSpec.validPair(config.getInt("low_threshold"), config.getInt("high_threshold"))) {
-            config.remove("low_threshold");
-            config.remove("high_threshold");
-        }
-        CompoundTag incomingTargets = incoming.getCompound(SettingsStore.TARGETS);
-        for (String key : incomingTargets.getAllKeys()) {
-            CompoundTag source = incomingTargets.getCompound(key);
-            CompoundTag destination = SettingsStore.targetTag(config, key);
-            for (SettingSpec.Field field : SettingSpec.target(profile)) {
-                if (source.contains(field.key())) SettingsStore.write(destination, field, source.getInt(field.key()));
+        var expected = incoming.getCompound("expected");
+        var targets = new java.util.HashSet<String>();
+        if (!incoming.getCompound(SettingsStore.TARGETS).isEmpty()) {
+            for (var target : me.desht.modularrouters.item.module.ITargetedModule.getTargets(stack, false)) {
+                targets.add(LogisticsModule.targetKey(target));
             }
-            if (!destination.isEmpty()) SettingsStore.storeTargetTag(config, key, destination);
         }
-        SettingsStore.bumpRevision(config);
-        SettingsStore.saveConfig(stack, config);
+        var result = SettingsStore.applyPatch(config, incoming, profile, expected, targets::contains);
+        boolean changed = result.changed(), conflict = result.conflict();
         if (incoming.contains("direction") && stack.getItem() instanceof FluidModule3) {
             var current = stack.getOrDefault(ModDataComponents.FLUID_SETTINGS.get(),
                     CompiledFluidModule.FluidModuleSettings.DEFAULT);
             var direction = incoming.getInt("direction") == 1
                     ? TransferDirection.FROM_ROUTER : TransferDirection.TO_ROUTER;
-            stack.set(ModDataComponents.FLUID_SETTINGS.get(), new CompiledFluidModule.FluidModuleSettings(
-                    current.maxTransfer(), direction, current.forceEmpty(), current.regulateAbsolute()));
+            if (current.direction() != direction && (!expected.contains("direction")
+                    || expected.getInt("direction") != (current.direction() == TransferDirection.FROM_ROUTER ? 1 : 0))) {
+                conflict = true;
+            } else if (current.direction() != direction) {
+                stack.set(ModDataComponents.FLUID_SETTINGS.get(), new CompiledFluidModule.FluidModuleSettings(
+                        current.maxTransfer(), direction, current.forceEmpty(), current.regulateAbsolute()));
+                changed = true;
+            }
         }
-        message.locator().getRouter(player.level()).ifPresent(router ->
-                router.recompileNeeded(ModularRouterBlockEntity.RecompileFlag.MODULES));
+        if (changed) {
+            SettingsStore.bumpRevision(config);
+            SettingsStore.saveConfig(stack, config);
+            if (router != null) {
+                router.setChanged();
+                router.recompileNeeded(ModularRouterBlockEntity.RecompileFlag.MODULES);
+            } else player.getInventory().setChanged();
+        }
+        if (conflict) player.displayClientMessage(net.minecraft.network.chat.Component.translatable("gui.routerlogistics.settings_conflict"), false);
     }
 }

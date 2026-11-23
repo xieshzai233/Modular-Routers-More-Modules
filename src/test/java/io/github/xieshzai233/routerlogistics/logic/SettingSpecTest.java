@@ -28,6 +28,11 @@ class SettingSpecTest {
         assertTrue(SettingSpec.valid(SettingSpec.Profile.FLUID_MK3, "cooldown", 40, false));
     }
 
+    @Test void fluidMk3DirectionChoiceMatchesTheComponentDirectionOnReopen() {
+        assertEquals(0, SettingSpec.fluidDirectionChoice(false));
+        assertEquals(1, SettingSpec.fluidDirectionChoice(true));
+    }
+
     @Test void dualThresholdsMustNotCross() {
         assertTrue(SettingSpec.validPair(1, 2));
         assertFalse(SettingSpec.validPair(2, 2));

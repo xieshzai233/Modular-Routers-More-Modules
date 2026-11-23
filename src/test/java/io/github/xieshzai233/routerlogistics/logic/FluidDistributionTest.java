@@ -84,6 +84,7 @@ class FluidDistributionTest {
         var result = FluidPass.distribute(List.of(target), 80, 0, Allocation.FluidStrategy.ROUND_ROBIN);
         assertEquals(19, result.moved());
         assertEquals(19, tank.get());
+        assertEquals(List.of(0), result.confirmedTargets());
         assertEquals(-1, result.uncertainTarget());
         assertNull(result.fault());
     }
@@ -101,6 +102,7 @@ class FluidDistributionTest {
                 new FluidPass.Target(1, amount -> amount, amount -> untouched.addAndGet(amount))),
                 90, 0, Allocation.FluidStrategy.WEIGHTED);
         assertEquals(1, result.uncertainTarget());
+        assertEquals(List.of(0), result.confirmedTargets());
         assertEquals(30, result.uncertainOffer());
         assertEquals(30, result.moved());
         int charge = result.moved() + result.uncertainOffer();

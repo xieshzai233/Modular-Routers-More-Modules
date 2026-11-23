@@ -60,37 +60,99 @@ public final class Allocation {
             }
             return allocation;
         }
-        // Each pass either fills an entire target or spends all but at most one unit per target,
-        // so bounding the passes keeps the work linear instead of proportional to the budget.
-        for (int pass = 0; pass <= targets.size() && budget > 0; pass++) {
-            List<Integer> active = new ArrayList<>(order);
-            active.removeIf(i -> allocation[i] >= targets.get(i).acceptance());
-            long totalWeight = 0;
-            for (int index : active) totalWeight += weight(targets.get(index), strategy);
-            if (totalWeight == 0) break;
-            long[] remainders = new long[targets.size()];
-            int spent = 0;
-            for (int index : active) {
-                long scaled = (long) budget * weight(targets.get(index), strategy);
-                int grant = Math.min((int) (scaled / totalWeight), targets.get(index).acceptance() - allocation[index]);
-                allocation[index] += grant;
-                spent += grant;
-                remainders[index] = scaled % totalWeight;
-            }
-            budget -= spent;
-            if (budget == 0) break;
-            List<Integer> byRemainder = new ArrayList<>(active);
-            byRemainder.sort(Comparator.comparingLong((Integer i) -> remainders[i]).reversed());
-            for (int index : byRemainder) {
-                if (budget == 0) break;
-                if (allocation[index] < targets.get(index).acceptance()) {
-                    allocation[index]++;
-                    budget--;
-                }
-            }
-        }
+        proportional(targets, budget, order, strategy, new long[targets.size()], allocation);
         return allocation;
     }
+
+    /** Proportional allocation with persisted integer service debt, O(targets²), independent of budget size. */
+    public static int[] fluidFair(List<FluidTarget> targets, int budget, int cursor, FluidStrategy strategy, long[] carry) {
+        if (strategy == FluidStrategy.ROUND_ROBIN) return fluid(targets, budget, cursor, strategy);
+        if (budget < 0 || carry.length != targets.size()) throw new IllegalArgumentException("Invalid fair-allocation input");
+        int[] allocation = new int[targets.size()];
+        proportional(targets, budget, order(targets.size(), cursor), strategy, carry, allocation);
+        return allocation;
+    }
+
+    private static void proportional(List<FluidTarget> targets, int budget, List<Integer> order,
+                                    FluidStrategy strategy, long[] carry, int[] allocation) {
+        int remaining = budget;
+        for (int pass = 0; pass <= targets.size() && remaining > 0; pass++) {
+            List<Integer> active = new ArrayList<>(order);
+            active.removeIf(i -> allocation[i] >= targets.get(i).acceptance());
+            if (active.isEmpty()) break;
+            normalizeCarry(carry, active);
+            long totalWeight = 0;
+            for (int index : active) totalWeight += weight(targets.get(index), strategy);
+            if (totalWeight <= 0) break;
+
+            long[] remainders = new long[targets.size()];
+            int[] grants = new int[targets.size()];
+            int baseSpent = 0;
+            boolean capacityShortfall = false;
+            for (int index : active) {
+                FluidTarget target = targets.get(index);
+                long scaled = (long) remaining * weight(target, strategy);
+                int ideal = (int) (scaled / totalWeight);
+                int room = target.acceptance() - allocation[index];
+                grants[index] = Math.min(ideal, room);
+                capacityShortfall |= ideal > room;
+                remainders[index] = scaled % totalWeight + carry[index];
+                baseSpent += grants[index];
+            }
+            int left = remaining - baseSpent;
+            var byRemainder = new ArrayList<>(active);
+            byRemainder.sort(Comparator.<Integer>comparingLong(i -> remainders[i]).reversed()
+                    .thenComparingInt(i -> rotationRank(order, i)));
+            boolean[] saturated = new boolean[targets.size()];
+            for (int index : active) {
+                int room = targets.get(index).acceptance() - allocation[index];
+                if (grants[index] >= room) saturated[index] = true;
+            }
+            // The ordinary largest-remainder tail is fewer than target count. If a port saturates,
+            // repeat the proportional pass over the remaining active ports instead of scanning mB.
+            for (int index : byRemainder) {
+                if (left == 0) break;
+                if (saturated[index]) continue;
+                grants[index]++;
+                left--;
+                if (grants[index] >= targets.get(index).acceptance() - allocation[index]) saturated[index] = true;
+            }
+            int spent = 0;
+            for (int index : active) {
+                int grant = grants[index];
+                allocation[index] += grant;
+                spent += grant;
+                long scaled = (long) remaining * weight(targets.get(index), strategy);
+                carry[index] = capacityShortfall || left > 0 ? 0 : carry[index] + scaled - (long) grant * totalWeight;
+            }
+            remaining -= spent;
+            if (spent == 0) break;
+            if (left > 0 && active.stream().noneMatch(i -> !saturated[i])) break;
+        }
+    }
+
+    private static int rotationRank(List<Integer> order, int index) {
+        int rank = order.indexOf(index);
+        return rank < 0 ? Integer.MAX_VALUE : rank;
+    }
+
+    private static void normalizeCarry(long[] carry, List<Integer> active) {
+        boolean[] included = new boolean[carry.length];
+        long sum = 0;
+        for (int index : active) { included[index] = true; carry[index] = Math.clamp(carry[index], -32_000_000_000L, 32_000_000_000L); sum += carry[index]; }
+        for (int i = 0; i < carry.length; i++) if (!included[i]) carry[i] = 0;
+        long mean = Math.floorDiv(sum, active.size());
+        for (int index : active) carry[index] -= mean;
+        long residual = 0;
+        for (int index : active) residual += carry[index];
+        int direction = residual > 0 ? -1 : 1;
+        long fixes = Math.abs(residual);
+        for (int i = 0; i < fixes; i++) {
+            int index = active.get(i % active.size());
+            carry[index] += direction;
+        }
+    }
+
 
     /** Rotation for remainder ties; execution order alone would stay on the same start when all ports write. */
     public static int nextFluidCursor(FluidStrategy strategy, int start, int afterLastWrite, int moved, int size) {

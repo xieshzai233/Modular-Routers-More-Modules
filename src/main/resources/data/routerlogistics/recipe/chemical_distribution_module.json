@@ -5,7 +5,7 @@
       "modid": "mekanism"
     }
   ],
-  "type": "minecraft:crafting_shapeless",
+  "type": "routerlogistics:chemical_tier",
   "category": "misc",
   "ingredients": [
     {
