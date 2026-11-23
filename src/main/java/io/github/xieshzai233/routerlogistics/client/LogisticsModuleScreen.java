@@ -38,7 +38,19 @@ public class LogisticsModuleScreen extends ModuleScreen {
     private static final int PAGER_W = 30;
     private static final String DIRECTION = "direction";
 
-    private record Row(int page, int y, SettingSpec.Field field, String targetKey) {}
+    private record TargetPage(int number, ModuleTarget target) {
+        String key() { return LogisticsModule.targetKey(target); }
+        String face() { return target.face == null ? "–" : target.face.getName(); }
+        Component details() {
+            var pos = target.gPos.pos();
+            return Component.translatable("gui.routerlogistics.target_details", number, pos.getX(), pos.getY(), pos.getZ(),
+                    face(), target.gPos.dimension().location().toString());
+        }
+    }
+
+    private record Row(int page, int y, SettingSpec.Field field, TargetPage target) {
+        String targetKey() { return target == null ? null : target.key(); }
+    }
 
     private CompoundTag draft = new CompoundTag();
     private SettingSpec.Profile profile;
@@ -80,7 +92,7 @@ public class LogisticsModuleScreen extends ModuleScreen {
         int page = 0;
         int row = 0;
         if (directional) {
-            rows.add(new Row(page, ROW_Y[row], null, DIRECTION));
+            rows.add(new Row(page, ROW_Y[row], null, null));
             if (++row == ROW_Y.length) { row = 0; page++; }
         }
         for (SettingSpec.Field field : SettingSpec.global(profile)) {
@@ -90,10 +102,11 @@ public class LogisticsModuleScreen extends ModuleScreen {
         if (row != 0) { row = 0; page++; }
         List<SettingSpec.Field> targetFields = SettingSpec.target(profile);
         if (!targetFields.isEmpty()) {
-            for (ModuleTarget target : ITargetedModule.getTargets(moduleItemStack, false)) {
-                String key = LogisticsModule.targetKey(target);
+            int index = 0;
+            for (ModuleTarget target : LogisticsModule.orderedTargets(ITargetedModule.getTargets(moduleItemStack, false))) {
+                var info = new TargetPage(++index, target);
                 for (SettingSpec.Field field : targetFields) {
-                    rows.add(new Row(page, ROW_Y[row], field, key));
+                    rows.add(new Row(page, ROW_Y[row], field, info));
                     if (++row == ROW_Y.length) { row = 0; page++; }
                 }
                 if (row != 0) { row = 0; page++; }
@@ -123,8 +136,10 @@ public class LogisticsModuleScreen extends ModuleScreen {
             if (row.field().type() == SettingSpec.Type.INT) {
                 IntegerTextField field = new IntegerTextField(font, leftPos + WIDGET_X, topPos + row.y(), WIDGET_W, FIELD_H,
                         Range.of(row.field().min(), row.field().max()));
-                field.setValue(SettingsStore.read(tag, row.field().key(), SettingSpec.defaultValue(row.field())));
-                field.setTooltip(Tooltip.create(Component.translatable("gui.routerlogistics.hint." + row.field().key())));
+                field.setValue(SettingsStore.read(tag, row.field()));
+                var hint = Component.translatable("gui.routerlogistics.hint." + row.field().key());
+                if (row.target() != null) hint.append("\n").append(row.target().details());
+                field.setTooltip(Tooltip.create(hint));
                 field.setResponder(text -> {
                     int value = text.isEmpty() ? 0 : Integer.parseInt(text);
                     write(row, value);
@@ -134,15 +149,15 @@ public class LogisticsModuleScreen extends ModuleScreen {
                 widgets.add(field);
             } else {
                 var button = new ChoiceButton(leftPos + WIDGET_X, topPos + row.y(), WIDGET_W, BUTTON_H,
-                        label(row.field(), SettingsStore.read(tag, row.field().key(), SettingSpec.defaultValue(row.field()))),
+                        label(row.field(), SettingsStore.read(tag, row.field())),
                         Tooltip.create(Component.translatable("gui.routerlogistics.hint." + row.field().key())),
                         () -> {
-                            int current = SettingsStore.read(rowTag(row), row.field().key(), SettingSpec.defaultValue(row.field()));
+                            int current = SettingsStore.read(rowTag(row), row.field());
                             int next = current + 1 > row.field().max() ? row.field().min() : current + 1;
                             write(row, next);
                             schedule();
                         });
-                button.setDynamicLabel(() -> label(row.field(), SettingsStore.read(rowTag(row), row.field().key(), SettingSpec.defaultValue(row.field()))));
+                button.setDynamicLabel(() -> label(row.field(), SettingsStore.read(rowTag(row), row.field())));
                 addRenderableWidget(button);
                 widgets.add(button);
             }
@@ -228,16 +243,18 @@ public class LogisticsModuleScreen extends ModuleScreen {
             String key = row.field() == null ? DIRECTION : row.field().key();
             graphics.drawString(font, Component.translatable("gui.routerlogistics.field." + key), LABEL_X, row.y() + 3, 0x404040, false);
         }
-        String header = pageTarget();
-        if (header != null) graphics.drawString(font, header, LABEL_X, 8, 0x404040, false);
+        var info = pageTarget();
+        if (info == null) return;
+        var pos = info.target().gPos.pos();
+        graphics.drawString(font, "#" + info.number() + " · " + info.face(), LABEL_X, 8, 0x404040, false);
+        graphics.drawString(font, "X " + pos.getX(), LABEL_X, 36, 0x404040, false);
+        graphics.drawString(font, "Y " + pos.getY(), LABEL_X, 48, 0x404040, false);
+        graphics.drawString(font, "Z " + pos.getZ(), LABEL_X, 60, 0x404040, false);
     }
 
-    private String pageTarget() {
+    private TargetPage pageTarget() {
         for (Row row : rows) {
-            if (row.page() != page || row.targetKey() == null) continue;
-            int split = row.targetKey().indexOf('/');
-            String dimension = split < 0 ? row.targetKey() : row.targetKey().substring(0, split);
-            return "目标 " + (rows.indexOf(row) + 1) + " · " + dimension;
+            if (row.page() == page && row.target() != null) return row.target();
         }
         return null;
     }

@@ -6,6 +6,7 @@ import java.util.function.Predicate;
 
 import io.github.xieshzai233.routerlogistics.RouterLogistics;
 import io.github.xieshzai233.routerlogistics.logic.Allocation;
+import io.github.xieshzai233.routerlogistics.logic.ChemicalRates;
 import io.github.xieshzai233.routerlogistics.logic.Quarantine;
 import io.github.xieshzai233.routerlogistics.logic.TransferProbe;
 import me.desht.modularrouters.ModularRouters;
@@ -18,6 +19,7 @@ import me.desht.modularrouters.item.module.ITargetedModule;
 import me.desht.modularrouters.item.module.ModuleItem;
 import me.desht.modularrouters.logic.ModuleTarget;
 import me.desht.modularrouters.logic.compiled.CompiledModule;
+import me.desht.modularrouters.logic.settings.TransferDirection;
 import mekanism.api.chemical.ChemicalStack;
 import mekanism.api.chemical.IChemicalHandler;
 import net.minecraft.core.GlobalPos;
@@ -106,7 +108,6 @@ public class ChemicalModule extends ModuleItem implements ChemicalModuleOptions 
     private static final class Logic extends CompiledModule {
         private final ItemStack moduleStack;
         private final Variant variant;
-        private int cursor;
         private boolean executing;
 
         Logic(ModularRouterBlockEntity router, ItemStack stack, Variant variant) {
@@ -117,135 +118,139 @@ public class ChemicalModule extends ModuleItem implements ChemicalModuleOptions 
 
         @Override protected boolean shouldStoreRawFilterItems() { return true; }
 
-        @Override public void onCompiled(ModularRouterBlockEntity router) {
-            super.onCompiled(router);
-            SettingsStore.clearFaults(moduleStack);
-        }
-
         @Override public boolean execute(ModularRouterBlockEntity router) {
             if (!(router.getLevel() instanceof ServerLevel level) || executing) return false;
-            var data = moduleStack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
             long now = level.getGameTime();
-            if (SettingsStore.blocked(moduleStack, null, now)) return false;
-            var installed = router.getBufferItemStack();
+            var state = SettingsStore.state(moduleStack);
+            var before = state.copy();
+            if (!TransferJournal.hasRoom(state) || SettingsStore.quarantine(state, null).blocked(now)) return false;
             var tank = ChemicalTankSlot.installed(router);
             if (tank == null) return false;
             var config = SettingsStore.config(moduleStack);
-            var state = data.getCompound(STATE);
-            if (getAugmentCount(RouterLogistics.TIMING_AUGMENT::get) > 0
-                    && now < state.getLong("timing_cooldown_until")) return false;
-            ModuleTarget bound = variant == Variant.ADJACENT ? adjacentTarget(router, level) : getTarget();
+            boolean useTiming = getAugmentCount(RouterLogistics.TIMING_AUGMENT::get) > 0;
+            var legacy = moduleStack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getCompound(STATE);
+            if (useTiming && now < Math.max(state.getLong("timing_cooldown_until"), legacy.getLong("timing_cooldown_until"))) return false;
             var samples = getFilter().getRawStacks().stream().map(ChemicalModule::chemicalFrom)
                     .filter(java.util.Objects::nonNull).toList();
             if (samples.size() != getFilter().getRawStacks().size()) return false;
-            Predicate<ChemicalStack> filter = stack -> !stack.isRadioactive()
-                    && samples.stream().anyMatch(sample -> ChemicalStack.isSameChemical(sample, stack)) == getFilter().isWhiteList();
+            Predicate<ChemicalStack> filter = stack -> !stack.isRadioactive() && (samples.isEmpty()
+                    || samples.stream().anyMatch(sample -> ChemicalStack.isSameChemical(sample, stack)) == getFilter().isWhiteList());
             int batchMultiplier = 1 << Math.min(3, getAugmentCount(RouterLogistics.CHEMICAL_TRANSFER_AUGMENT::get));
+            int base = (int) Math.min(ChemicalRates.MODULE_CAP, (long) UNIT_RATE * getItemsPerTick(router) * batchMultiplier);
             int upgrades = router.getUpgradeCount(RouterLogistics.CHEMICAL_TRANSFER_UPGRADE.get());
-            int limit = ChemicalBudget.allowance(router,
-                    Math.min(4_000, UNIT_RATE * getItemsPerTick(router) * batchMultiplier), upgrades);
+            int limit = ChemicalBudget.allowance(router, base, upgrades);
             if (limit <= 0) return false;
             boolean pull = config.getBoolean("pull");
             executing = true;
             try {
-                long moved;
+                int moved;
                 if (variant == Variant.DISTRIBUTION) {
-                    moved = pull ? gather(router, tank, filter, limit) : distribute(router, tank, filter, config, limit);
+                    moved = pull ? gather(router, state, tank, filter, limit) : distribute(router, state, tank, filter, config, limit);
                 } else {
-                    if (bound != null && SettingsStore.blocked(moduleStack, LogisticsModule.targetKey(bound), now)) return false;
+                    var bound = variant == Variant.ADJACENT ? adjacentTarget(router, level) : getTarget();
+                    if (bound == null) return false;
+                    String key = LogisticsModule.targetKey(bound);
+                    if (SettingsStore.quarantine(state, key).blocked(now)) return false;
                     var remote = ChemicalTargets.resolve(router, bound, variant == Variant.CROSS_DIMENSION);
                     if (remote == null) return false;
-                    moved = pull ? transfer(router, remote, tank, bound, limit, filter)
-                            : transfer(router, tank, remote, bound, limit, filter);
+                    moved = gatherOrSend(router, state, tank, remote, key, limit, filter, pull);
                 }
-                if (moved > 0) {
-                    // The tank lives in the buffer slot; mark the router so the new contents are saved.
-                    router.setChanged();
-                    ChemicalBudget.commit(router, (int) Math.min(Integer.MAX_VALUE, moved), upgrades);
-                    SettingsStore.storeQuarantine(moduleStack, null, Quarantine.CLEAR);
-                    if (getAugmentCount(RouterLogistics.TIMING_AUGMENT::get) > 0) {
-                        var live = moduleStack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY)
-                                .copyTag().getCompound(STATE);
-                        live.putLong("timing_cooldown_until", now + SettingsStore.read(config, "cooldown", TIMING_COOLDOWN_TICKS));
-                        CustomData.update(DataComponents.CUSTOM_DATA, moduleStack, tag -> tag.put(STATE, live.copy()));
-                        router.setChanged();
-                    }
-                }
-                return moved > 0;
+                if (moved == 0) return false;
+                ChemicalBudget.commit(router, base, moved, upgrades);
+                if (useTiming) state.putLong("timing_cooldown_until", now + SettingsStore.read(config, "cooldown", TIMING_COOLDOWN_TICKS));
+                return true;
             } finally {
+                if (!before.equals(state)) {
+                    SettingsStore.saveState(moduleStack, state);
+                    router.setChanged();
+                }
                 executing = false;
             }
         }
 
-        private long transfer(ModularRouterBlockEntity router, IChemicalHandler source, IChemicalHandler dest,
-                              ModuleTarget target, int limit, Predicate<ChemicalStack> filter) {
-            String key = target == null ? null : LogisticsModule.targetKey(target);
-            var result = ChemicalTransfer.move(source, dest, limit, filter);
-            if (result.fault() != null) {
-                SettingsStore.markFault(moduleStack, key, router.nonNullLevel().getGameTime(), Quarantine.Reason.WRITE_THREW);
+        private int transfer(ModularRouterBlockEntity router, CompoundTag state, IChemicalHandler source, IChemicalHandler dest,
+                             String key, TransferDirection direction, ChemicalTransfer.Candidate candidate, int limit) {
+            var result = ChemicalTransfer.move(source, dest, candidate, limit);
+            if (result.pending() != null) {
+                var pending = result.pending();
+                var lookup = router.nonNullLevel().registryAccess();
+                TransferJournal.fault(router, state, key, key, direction, "chemical", pending.stage(),
+                        pending.sample().save(lookup), pending.amount(), result.fault());
                 router.setChanged();
-                return result.moved().isEmpty() ? 0 : result.moved().getAmount();
+            } else if (result.extracted() > 0) {
+                router.setChanged();
+                if (result.delivered() > 0) SettingsStore.storeQuarantine(state, key, Quarantine.CLEAR);
             }
-            if (result.success() && key != null) SettingsStore.storeQuarantine(moduleStack, key, Quarantine.CLEAR);
-            return result.moved().isEmpty() ? 0 : result.moved().getAmount();
+            return (int) result.delivered();
         }
 
-        private long distribute(ModularRouterBlockEntity router, IChemicalHandler tank, Predicate<ChemicalStack> filter,
-                                CompoundTag config, int limit) {
+        private int gatherOrSend(ModularRouterBlockEntity router, CompoundTag state, IChemicalHandler tank, IChemicalHandler remote,
+                                 String key, int limit, Predicate<ChemicalStack> filter, boolean pull) {
+            var source = pull ? remote : tank;
+            var dest = pull ? tank : remote;
+            var direction = pull ? TransferDirection.TO_ROUTER : TransferDirection.FROM_ROUTER;
+            for (var candidate : ChemicalTransfer.candidates(source, limit, filter)) {
+                int moved = transfer(router, state, source, dest, key, direction, candidate, limit);
+                if (moved > 0 || SettingsStore.quarantine(state, key).blocked(router.nonNullLevel().getGameTime())) return moved;
+            }
+            return 0;
+        }
+
+        private int distribute(ModularRouterBlockEntity router, CompoundTag state, IChemicalHandler tank,
+                               Predicate<ChemicalStack> filter, CompoundTag config, int limit) {
             var targets = LogisticsModule.orderedTargets(getTargets());
             if (targets.isEmpty()) return 0;
-            var sample = ChemicalTransfer.sample(tank, limit, filter);
-            if (sample.isEmpty()) return 0;
             long now = router.nonNullLevel().getGameTime();
-            var capacities = new ArrayList<Allocation.FluidTarget>();
             var remotes = new ArrayList<IChemicalHandler>();
+            var weights = new ArrayList<Integer>();
             for (var target : targets) {
                 String key = LogisticsModule.targetKey(target);
-                var remote = ChemicalTargets.resolve(router, target, false);
-                remotes.add(remote);
-                int acceptance = remote == null || SettingsStore.blocked(moduleStack, key, now) ? 0
-                        : TransferProbe.read("chemical distribution simulation",
-                                () -> (int) Math.min(Integer.MAX_VALUE,
-                                        sample.getAmount() - remote.insertChemical(sample.copy(), mekanism.api.Action.SIMULATE).getAmount()), 0);
-                int weight = Math.max(1, config.getCompound("targets").getCompound(key).getInt("weight"));
-                capacities.add(new Allocation.FluidTarget(weight, acceptance));
+                remotes.add(SettingsStore.quarantine(state, key).blocked(now) ? null : ChemicalTargets.resolve(router, target, false));
+                weights.add(Math.max(1, SettingsStore.targetTag(config, key).getInt("weight")));
             }
             var strategy = switch (config.getInt("strategy")) {
                 case 1 -> Allocation.FluidStrategy.WEIGHTED;
                 case 2 -> Allocation.FluidStrategy.AVAILABLE_CAPACITY;
                 default -> Allocation.FluidStrategy.ROUND_ROBIN;
             };
-            int[] plan = Allocation.fluid(capacities, (int) Math.min(Integer.MAX_VALUE, sample.getAmount()), cursor, strategy);
-            long moved = 0;
-            int start = Math.floorMod(cursor, targets.size());
-            for (int offset = 0; offset < targets.size(); offset++) {
-                int index = (start + offset) % targets.size();
-                if (plan[index] == 0) continue;
-                var target = targets.get(index);
-                long part = transfer(router, tank, remotes.get(index), target, plan[index], filter);
-                moved += part;
-                if (part > 0) cursor = (index + 1) % targets.size();
-                else if (remotes.get(index) != null && SettingsStore.blocked(moduleStack, LogisticsModule.targetKey(target), now)) break;
+            int start = Math.floorMod(state.getInt("cursor"), targets.size());
+            for (var candidate : ChemicalTransfer.candidates(tank, limit, filter)) {
+                var capacities = new ArrayList<Allocation.FluidTarget>();
+                for (int i = 0; i < remotes.size(); i++) {
+                    capacities.add(new Allocation.FluidTarget(weights.get(i), ChemicalTransfer.capacity(remotes.get(i), candidate.sample())));
+                }
+                int[] plan = Allocation.fluid(capacities, (int) candidate.sample().getAmount(), start, strategy);
+                int moved = 0;
+                for (int offset = 0; offset < targets.size(); offset++) {
+                    int index = (start + offset) % targets.size();
+                    if (plan[index] == 0) continue;
+                    String key = LogisticsModule.targetKey(targets.get(index));
+                    int part = transfer(router, state, tank, remotes.get(index), key, TransferDirection.FROM_ROUTER, candidate, plan[index]);
+                    moved += part;
+                    if (part > 0) state.putInt("cursor", (index + 1) % targets.size());
+                    if (SettingsStore.quarantine(state, key).blocked(now)) return moved;
+                }
+                if (moved > 0) return moved;
             }
-            return moved;
+            return 0;
         }
 
-        private long gather(ModularRouterBlockEntity router, IChemicalHandler tank, Predicate<ChemicalStack> filter, int limit) {
+        private int gather(ModularRouterBlockEntity router, CompoundTag state, IChemicalHandler tank,
+                           Predicate<ChemicalStack> filter, int limit) {
             var targets = LogisticsModule.orderedTargets(getTargets());
             if (targets.isEmpty()) return 0;
             long now = router.nonNullLevel().getGameTime();
-            int start = Math.floorMod(cursor, targets.size());
+            int start = Math.floorMod(state.getInt("cursor"), targets.size());
             for (int offset = 0; offset < targets.size(); offset++) {
                 int index = (start + offset) % targets.size();
                 var target = targets.get(index);
-                if (SettingsStore.blocked(moduleStack, LogisticsModule.targetKey(target), now)) continue;
+                String key = LogisticsModule.targetKey(target);
+                if (SettingsStore.quarantine(state, key).blocked(now)) continue;
                 var remote = ChemicalTargets.resolve(router, target, false);
                 if (remote == null) continue;
-                long moved = transfer(router, remote, tank, target, limit, filter);
-                if (moved > 0) {
-                    cursor = (index + 1) % targets.size();
-                    return moved;
-                }
+                int moved = gatherOrSend(router, state, tank, remote, key, limit, filter, true);
+                if (moved > 0) state.putInt("cursor", (index + 1) % targets.size());
+                if (moved > 0 || SettingsStore.quarantine(state, key).blocked(now)) return moved;
             }
             return 0;
         }

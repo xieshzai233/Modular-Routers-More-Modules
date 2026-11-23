@@ -20,7 +20,7 @@ public final class SettingSpec {
 
     private static final Field BELOW = new Field("below", Type.CHOICE, 0, 1);
     private static final Field FLUID = new Field("measure_fluid", Type.BOOL, 0, 1);
-    private static final Field THRESHOLD = new Field("threshold", Type.INT, 0, 1_000_000);
+    public static final Field THRESHOLD = new Field("threshold", Type.INT, 0, 1_000_000);
     private static final Field LOW = new Field("low_threshold", Type.INT, 0, 1_000_000);
     private static final Field HIGH = new Field("high_threshold", Type.INT, 0, 1_000_000);
     private static final Field DELAY = new Field("delay", Type.INT, 0, 1_000_000);
@@ -59,7 +59,7 @@ public final class SettingSpec {
         return switch (field.key()) {
             case "transfer_limit" -> 250;
             case "delay", "cooldown" -> 20;
-            case "weight" -> 1;
+            case "weight", "threshold" -> 1;
             case "strategy", "pull", "below", "measure_fluid" -> 0;
             default -> field.min();
         };

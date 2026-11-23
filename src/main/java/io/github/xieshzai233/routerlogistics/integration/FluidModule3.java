@@ -1,7 +1,5 @@
 package io.github.xieshzai233.routerlogistics.integration;
 
-import java.util.Optional;
-
 import io.github.xieshzai233.routerlogistics.RouterLogistics;
 import io.github.xieshzai233.routerlogistics.logic.Quarantine;
 import io.github.xieshzai233.routerlogistics.logic.TransferProbe;
@@ -12,12 +10,11 @@ import me.desht.modularrouters.client.util.TintColor;
 import me.desht.modularrouters.config.ConfigHolder;
 import me.desht.modularrouters.container.ModuleMenu;
 import me.desht.modularrouters.core.ModItems;
-import me.desht.modularrouters.core.ModMenuTypes;
 import me.desht.modularrouters.item.module.ITargetedModule;
 import me.desht.modularrouters.item.module.ModuleItem;
 import me.desht.modularrouters.item.smartfilter.SmartFilterItem;
-import me.desht.modularrouters.logic.ModuleTarget;
 import me.desht.modularrouters.logic.compiled.CompiledFluidModule;
+import me.desht.modularrouters.logic.settings.TransferDirection;
 import me.desht.modularrouters.logic.filter.matchers.FluidMatcher;
 import me.desht.modularrouters.api.matching.IItemMatcher;
 import net.minecraft.resources.ResourceKey;
@@ -56,67 +53,69 @@ public final class FluidModule3 extends ModuleItem implements ITargetedModule, I
 
     private static final class Compiled extends CompiledFluidModule {
         private final ItemStack moduleStack;
-        private ModuleTarget pinned;
+        private boolean executing;
         Compiled(ModularRouterBlockEntity router, ItemStack stack) {
             super(router, stack);
             moduleStack = stack;
         }
-        @Override public ModuleTarget getTarget() { return pinned == null ? super.getTarget() : pinned; }
-
-        @Override public void onCompiled(ModularRouterBlockEntity router) {
-            super.onCompiled(router);
-            SettingsStore.clearFaults(moduleStack);
-        }
-
-        private boolean timingReady(ServerLevel level, net.minecraft.nbt.CompoundTag config) {
-            if (getAugmentCount(RouterLogistics.TIMING_AUGMENT::get) <= 0) return true;
-            var data = moduleStack.getOrDefault(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
-                    net.minecraft.world.item.component.CustomData.EMPTY).copyTag();
-            return level.getGameTime() >= data.getLong("routerlogistics_timing_cooldown");
-        }
-
-        private static net.minecraft.nbt.CompoundTag config(ItemStack stack) {
-            return SettingsStore.config(stack);
-        }
-
         @Override public boolean execute(ModularRouterBlockEntity router) {
-            var target = super.getTarget();
-            if (pinned != null || !(router.getLevel() instanceof ServerLevel origin) || target == null) return false;
-            if (!timingReady(origin, config(moduleStack))) return false;
-            if (SettingsStore.blocked(moduleStack, null, origin.getGameTime())) return false;
+            var target = getTarget();
+            if (executing || !(router.getLevel() instanceof ServerLevel origin) || target == null) return false;
+            long now = origin.getGameTime();
+            var state = SettingsStore.state(moduleStack);
+            boolean useTiming = getAugmentCount(RouterLogistics.TIMING_AUGMENT::get) > 0;
+            long legacyCooldown = moduleStack.getOrDefault(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
+                    net.minecraft.world.item.component.CustomData.EMPTY).copyTag().getLong("routerlogistics_timing_cooldown");
+            if (useTiming && now < Math.max(legacyCooldown, state.getLong("timing_cooldown_until"))) return false;
+            if (!TransferJournal.hasRoom(state) || SettingsStore.quarantine(state, null).blocked(now)) return false;
             var blacklist = ModularRouters.getDimensionBlacklist();
             if (blacklist.test(origin.dimension().location()) || blacklist.test(target.gPos.dimension().location())) return false;
             var remote = origin.getServer().getLevel(target.gPos.dimension());
             if (remote == null || !remote.isLoaded(target.gPos.pos())
                     || remote == origin && target.gPos.pos().equals(router.getBlockPos())) return false;
             var capability = TransferProbe.read("Fluid Mk3 bound capability", () -> target.getFluidHandler().orElse(null), null);
-            if (capability == null) return false;
-            // Pin the already-resolved handler for this call. The base execute method can never
-            // re-resolve to empty and fall back to reading or placing a local world fluid block.
-            pinned = new ModuleTarget(target.gPos, target.face, target.blockTranslationKey) {
-                @Override public Optional<IFluidHandler> getFluidHandler() { return Optional.of(capability); }
-            };
+            var item = TransferProbe.read("Fluid Mk3 buffer capability", router::getFluidHandler, null);
+            if (capability == null || item == null) return false;
+            var direction = getFluidDirection();
+            int limit = Math.min(getMaxTransfer(), router.getCurrentFluidTransferAllowance(direction));
+            if (limit <= 0 || !TransferProbe.read("Fluid Mk3 regulation", () -> regulationAllows(capability, direction), false)) return false;
+            var buffer = FluidTransfer.buffer(router, item);
+            var before = state.copy();
+            var key = LogisticsModule.targetKey(target);
+            executing = true;
             try {
-                boolean moved = super.execute(router);
-                if (moved) SettingsStore.storeQuarantine(moduleStack, null, Quarantine.CLEAR);
-                if (moved && getAugmentCount(RouterLogistics.TIMING_AUGMENT::get) > 0) {
-                    net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
-                            moduleStack, data -> data.putLong("routerlogistics_timing_cooldown",
-                            origin.getGameTime() + SettingsStore.read(config(moduleStack), "cooldown", 20)));
+                boolean pull = direction == TransferDirection.TO_ROUTER;
+                int moved = FluidTransfer.move(router, state, key, null, direction,
+                        pull ? capability : buffer, pull ? buffer : capability, limit,
+                        stack -> getFilter().testFluid(stack.getFluid()));
+                if (moved == 0) return false;
+                router.transferredFluid(moved, direction);
+                if (!SettingsStore.quarantine(state, null).blocked(now)) {
+                    SettingsStore.storeQuarantine(state, null, Quarantine.CLEAR);
                 }
-                return moved;
-            } catch (RuntimeException fault) {
-                io.github.xieshzai233.routerlogistics.RouterLogistics.LOGGER.warn("Fluid Mk3 paused at {}", router.getBlockPos(), fault);
-                SettingsStore.markFault(moduleStack, null, origin.getGameTime(), Quarantine.Reason.WRITE_THREW);
-                router.setChanged();
-                return false;
+                if (useTiming) state.putLong("timing_cooldown_until",
+                        now + SettingsStore.read(SettingsStore.config(moduleStack), "cooldown", 20));
+                return true;
             } finally {
-                pinned = null;
+                if (!before.equals(state)) {
+                    SettingsStore.saveState(moduleStack, state);
+                    router.setChanged();
+                }
+                executing = false;
             }
         }
 
-        @Override public boolean shouldExecute() {
-            return super.shouldExecute();
+        // Preserve the stock start/stop threshold for the bound tank in either direction.
+        private boolean regulationAllows(IFluidHandler remote, TransferDirection direction) {
+            int threshold = getRegulationAmount();
+            if (threshold <= 0) return true;
+            long amount = 0, capacity = 0;
+            for (int tank = 0; tank < remote.getTanks(); tank++) {
+                amount += remote.getFluidInTank(tank).getAmount();
+                if (!isRegulateAbsolute()) capacity += remote.getTankCapacity(tank);
+            }
+            long level = isRegulateAbsolute() ? amount : capacity <= 0 ? 0 : (long) (100.0 * amount / capacity);
+            return direction == TransferDirection.TO_ROUTER ? level > threshold : level < threshold;
         }
     }
 }

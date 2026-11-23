@@ -55,6 +55,10 @@ public final class SettingsStore {
         return tag.contains(key) ? tag.getInt(key) : fallback;
     }
 
+    public static int read(CompoundTag tag, SettingSpec.Field field) {
+        return field.clamp(read(tag, field.key(), SettingSpec.defaultValue(field)));
+    }
+
     public static boolean readBoolean(CompoundTag tag, String key) {
         return tag.getBoolean(key);
     }
@@ -87,7 +91,11 @@ public final class SettingsStore {
     }
 
     public static Quarantine quarantine(ItemStack stack, String targetKey) {
-        CompoundTag entry = state(stack).getCompound(quarantineKey(targetKey));
+        return quarantine(state(stack), targetKey);
+    }
+
+    static Quarantine quarantine(CompoundTag state, String targetKey) {
+        CompoundTag entry = state.getCompound(quarantineKey(targetKey));
         if (entry.isEmpty()) return Quarantine.CLEAR;
         int strikes = Math.max(0, Math.min(Quarantine.MAX_STRIKES, entry.getInt("strikes")));
         Quarantine.Reason reason;
@@ -103,6 +111,11 @@ public final class SettingsStore {
 
     public static void storeQuarantine(ItemStack stack, String targetKey, Quarantine quarantine) {
         CompoundTag state = state(stack);
+        storeQuarantine(state, targetKey, quarantine);
+        saveState(stack, state);
+    }
+
+    static void storeQuarantine(CompoundTag state, String targetKey, Quarantine quarantine) {
         String key = quarantineKey(targetKey);
         if (!quarantine.active()) {
             state.remove(key);
@@ -113,13 +126,16 @@ public final class SettingsStore {
             entry.putString("reason", quarantine.reason().name());
             state.put(key, entry);
         }
-        saveState(stack, state);
     }
 
     public static Quarantine markFault(ItemStack stack, String targetKey, long now, Quarantine.Reason reason) {
         Quarantine next = Quarantine.fault(quarantine(stack, targetKey), now, reason);
         storeQuarantine(stack, targetKey, next);
         return next;
+    }
+
+    static void markFault(CompoundTag state, String targetKey, long now, Quarantine.Reason reason) {
+        storeQuarantine(state, targetKey, Quarantine.fault(quarantine(state, targetKey), now, reason));
     }
 
     public static void clearFaults(ItemStack stack) {

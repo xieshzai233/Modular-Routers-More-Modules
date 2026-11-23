@@ -1,91 +1,61 @@
 package io.github.xieshzai233.routerlogistics.integration;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
 import java.util.function.Predicate;
 
+import io.github.xieshzai233.routerlogistics.logic.TransferProbe;
+import io.github.xieshzai233.routerlogistics.logic.TransferSettlement;
 import mekanism.api.Action;
 import mekanism.api.chemical.ChemicalStack;
 import mekanism.api.chemical.IChemicalHandler;
 
-/**
- * Direct handler-to-handler transfer, in the spirit of Mekanistic Routers (MIT, Matyrobbrt):
- * never stage a copy of the tank, so a partial insert is reported by the handler itself and
- * no ambiguous item state can be left behind.
- */
+/** Direct capability transport; never copy the router's entire chemical tank (Mekanistic Routers, MIT). */
 final class ChemicalTransfer {
     private ChemicalTransfer() {}
 
-    record Result(ChemicalStack moved, RuntimeException fault) {
-        static Result idle() { return new Result(ChemicalStack.EMPTY, null); }
-        boolean success() { return !moved.isEmpty(); }
-    }
+    record Candidate(int slot, ChemicalStack sample) {}
 
-    static Result move(IChemicalHandler source, IChemicalHandler dest, long max, Predicate<ChemicalStack> filter) {
-        if (source == null || dest == null || max <= 0) return Result.idle();
-        try {
-            for (int slot = 0; slot < source.getChemicalTanks(); slot++) {
-                // Pick the slot first, so a non-matching tank cannot block a matching one behind it.
-                var candidate = source.extractChemical(slot, max, Action.SIMULATE);
-                if (candidate.isEmpty() || candidate.getAmount() > max
-                        || candidate.isRadioactive() || !filter.test(candidate)) {
-                    continue;
-                }
-                long fillable = candidate.getAmount() - dest.insertChemical(candidate.copy(), Action.SIMULATE).getAmount();
-                if (fillable <= 0) return Result.idle();
-                var offered = candidate.copyWithAmount(Math.min(fillable, candidate.getAmount()));
-                var drained = source.extractChemical(slot, offered.getAmount(), Action.EXECUTE);
-                if (drained.isEmpty()) continue;
-                if (drained.getAmount() > offered.getAmount() || !ChemicalStack.isSameChemical(drained, offered)) {
-                    restore(source, drained);
-                    return new Result(ChemicalStack.EMPTY, new IllegalStateException("Source returned an unexpected chemical"));
-                }
-                ChemicalStack remainder;
-                try {
-                    remainder = dest.insertChemical(drained.copy(), Action.EXECUTE);
-                } catch (RuntimeException fault) {
-                    // The target may have accepted before throwing; charge the batch rather than resending it.
-                    return new Result(offered, fault);
-                }
-                long accepted = drained.getAmount() - remainder.getAmount();
-                if (accepted < 0 || remainder.getAmount() > drained.getAmount()) {
-                    restore(source, drained);
-                    return new Result(ChemicalStack.EMPTY, new IllegalStateException("Target reported an invalid remainder"));
-                }
-                if (!remainder.isEmpty()) {
-                    var unreturned = restore(source, remainder);
-                    if (!unreturned.isEmpty()) {
-                        return new Result(drained.copyWithAmount(accepted),
-                                new IllegalStateException("Target rejected part of the batch and the source refused the return"));
-                    }
-                }
-                return new Result(accepted == 0 ? ChemicalStack.EMPTY : drained.copyWithAmount(accepted), null);
-            }
-            return Result.idle();
-        } catch (RuntimeException fault) {
-            return new Result(ChemicalStack.EMPTY, fault);
+    static List<Candidate> candidates(IChemicalHandler source, int max, Predicate<ChemicalStack> filter) {
+        if (source == null || max <= 0) return List.of();
+        int tanks = TransferProbe.read("chemical tank count", source::getChemicalTanks, 0);
+        var candidates = new ArrayList<Candidate>();
+        for (int slot = 0; slot < tanks; slot++) {
+            int index = slot;
+            var candidate = TransferProbe.read("chemical extraction simulation", () -> {
+                var sample = source.extractChemical(index, max, Action.SIMULATE);
+                return sample == null || sample.isEmpty() || sample.getAmount() > max
+                        || sample.isRadioactive() || !filter.test(sample) ? null : sample.copy();
+            }, null);
+            if (candidate != null) candidates.add(new Candidate(slot, candidate));
         }
+        return candidates;
     }
 
-    /** A non-mutating look at the first tank slot that can supply a matching chemical. */
-    static ChemicalStack sample(IChemicalHandler tank, long max, Predicate<ChemicalStack> filter) {
-        if (tank == null) return ChemicalStack.EMPTY;
-        try {
-            for (int slot = 0; slot < tank.getChemicalTanks(); slot++) {
-                var candidate = tank.extractChemical(slot, max, Action.SIMULATE);
-                if (!candidate.isEmpty() && candidate.getAmount() <= max
-                        && !candidate.isRadioactive() && filter.test(candidate)) {
-                    return candidate;
-                }
-            }
-        } catch (RuntimeException ignored) {
-            return ChemicalStack.EMPTY;
+    static int capacity(IChemicalHandler dest, ChemicalStack candidate) {
+        if (dest == null) return 0;
+        return TransferProbe.read("chemical insertion simulation", () -> (int) insert(dest, candidate, Action.SIMULATE), 0);
+    }
+
+    static TransferSettlement.Result<ChemicalStack> move(IChemicalHandler source, IChemicalHandler dest,
+                                                         Candidate candidate, int max) {
+        var offered = candidate.sample().copyWithAmount(Math.min(max, candidate.sample().getAmount()));
+        int capacity = capacity(dest, offered);
+        if (capacity == 0) return new TransferSettlement.Result<>(0, 0, 0, null, null);
+        return TransferSettlement.move(offered.copyWithAmount(capacity), ChemicalStack::getAmount,
+                ChemicalStack::isSameChemical,
+                batch -> source.extractChemical(candidate.slot(), batch.getAmount(), Action.EXECUTE),
+                batch -> insert(dest, batch, Action.EXECUTE), batch -> insert(source, batch, Action.EXECUTE),
+                ChemicalStack::copyWithAmount);
+    }
+
+    private static long insert(IChemicalHandler handler, ChemicalStack sample, Action action) {
+        long offered = sample.getAmount();
+        var remainder = Objects.requireNonNull(handler.insertChemical(sample.copy(), action), "Null chemical remainder");
+        if (!remainder.isEmpty() && !ChemicalStack.isSameChemical(sample, remainder)) {
+            throw new IllegalStateException("Remainder contains a different chemical");
         }
-        return ChemicalStack.EMPTY;
-    }
-
-    /** Returns as much as the source accepts; the remainder is reported back to the caller. */
-    private static ChemicalStack restore(IChemicalHandler source, ChemicalStack stack) {
-        if (stack.isEmpty() || stack.isRadioactive()) return stack;
-        var remainder = source.insertChemical(stack.copy(), Action.EXECUTE);
-        return remainder == null ? stack : remainder;
+        return offered - TransferSettlement.checked(remainder.getAmount(), offered);
     }
 }

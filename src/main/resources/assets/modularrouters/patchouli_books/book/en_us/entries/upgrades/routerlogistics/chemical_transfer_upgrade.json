@@ -7,7 +7,7 @@
   "pages": [
     {
       "type": "text",
-      "text": "Install in the router’s upgrade slots. It is intended to provide a shared chemical allowance for chemical modules on the same router, rather than a separate allowance per target."
+      "text": "Install this upgrade in the router. Each upgrade adds 100 chemical units per game tick to a shared bonus. Modules retain their own base throughput, including their augments."
     },
     {
       "type": "text",

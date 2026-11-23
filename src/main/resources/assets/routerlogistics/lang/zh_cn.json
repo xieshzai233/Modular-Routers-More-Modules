@@ -14,8 +14,8 @@
   "item.routerlogistics.chemical_transfer_augment": "化学品传输拓展",
   "item.routerlogistics.chemical_transfer_upgrade": "化学品传输升级",
   "item.routerlogistics.timing_augment.info": "成功传输后进入 20 刻冷却；失败不会开启新一轮冷却。",
-  "item.routerlogistics.chemical_transfer_augment.info": "每件令宿主单次批量翻倍，最高 8 倍；仍受路由器化学品额度限制。",
-  "item.routerlogistics.chemical_transfer_upgrade.info": "为该路由器的所有化学品模块提供一份共享化学品额度。",
+  "item.routerlogistics.chemical_transfer_augment.info": "每件令宿主基础批量翻倍，最高 8 倍，仍受模块上限限制。",
+  "item.routerlogistics.chemical_transfer_upgrade.info": "每件给路由器增加每刻 100 单位的共享化学品额外额度，不降低基础速度。",
   "commands.routerlogistics.locked": "该模块因一次结果不明的传输被锁定。手持它执行 /routerlogistics unlock 可解除。",
   "commands.routerlogistics.unlocked": "模块已解锁。再次运行前请先检查目标。",
   "gui.routerlogistics.on": "开",
@@ -42,8 +42,8 @@
   "gui.routerlogistics.field.demand": "维持",
   "gui.routerlogistics.direction.0": "输入路由器",
   "gui.routerlogistics.direction.1": "从路由器输出",
-  "gui.routerlogistics.choice.below.0": "低于阈值",
-  "gui.routerlogistics.choice.below.1": "达到阈值",
+  "gui.routerlogistics.choice.below.0": "达到阈值",
+  "gui.routerlogistics.choice.below.1": "低于阈值",
   "gui.routerlogistics.choice.pull.0": "输出",
   "gui.routerlogistics.choice.pull.1": "输入",
   "gui.routerlogistics.field.direction": "方向",
@@ -56,5 +56,6 @@
   "gui.routerlogistics.hint.cooldown": "成功传输后等待多少刻再进行下一次。",
   "gui.routerlogistics.hint.transfer_limit": "每轮最多搬运多少；路由器的流体额度仍会限制它。",
   "gui.routerlogistics.hint.strategy": "一轮额度在多个绑定目标之间如何分配。",
-  "gui.routerlogistics.hint.weight": "权重策略下，该目标分到的份额。"
+  "gui.routerlogistics.hint.weight": "权重策略下，该目标分到的份额。",
+  "gui.routerlogistics.target_details": "目标 #%s：%s, %s, %s · 绑定面：%s · %s"
 }

@@ -19,7 +19,7 @@ public final class FluidDistribution {
 
     public record Result(FluidStack remaining, int moved, int nextTarget, int uncertainTarget,
                          int uncertainOffer, RuntimeException fault) {
-        /** The caller must lock the buffer until the ambiguous external insertion is reconciled. */
+        /** The caller must journal the ambiguous offer outside the usable balance. */
         public boolean mustLock() { return uncertainTarget >= 0; }
     }
 
@@ -31,7 +31,7 @@ public final class FluidDistribution {
                 offered -> fill(target, buffer, offered, IFluidHandler.FluidAction.SIMULATE),
                 offered -> fill(target, buffer, offered, IFluidHandler.FluidAction.EXECUTE))).toList();
         var result = FluidPass.distribute(ports, Math.min(amount, budget), cursor, strategy);
-        // An ambiguous fill may already have been accepted: drop it from the budget instead of resending it.
+        // An ambiguous fill may already have been accepted: exclude it from the usable balance; the caller journals it.
         int retained = Math.max(0, amount - result.moved() - result.uncertainOffer());
         return new Result(buffer.copyWithAmount(retained), result.moved(), result.nextTarget(),
                 result.uncertainTarget(), result.uncertainOffer(), result.fault());

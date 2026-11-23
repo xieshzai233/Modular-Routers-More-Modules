@@ -14,7 +14,7 @@
 | Mekanism | 10.7.19 或更高（可选） |
 | Patchouli | 可选，只影响游戏内说明书 |
 
-Mekanism 不装时，普通物品、流体、能量和控制功能照常可用，化学品模块及其配方不会出现。使用化学品前请保持客户端与服务端的 Mekanism 安装状态一致。
+Mekanism 不装时，普通流体和计时控制功能照常可用，化学品模块及其配方不会出现。使用化学品前请保持客户端与服务端的 Mekanism 安装状态一致。
 
 ## 安装
 
@@ -49,7 +49,7 @@ Mekanism 不装时，普通物品、流体、能量和控制功能照常可用�
 
 | 升级 | 作用 |
 |---|---|
-| 化学品传输升级 | 为该路由器所有化学品模块提供一份共享额度 |
+| 化学品传输升级 | 每件为该路由器增加 100 单位/刻的共享化学品额外额度，不降低任何模块的基础批量 |
 
 ## 快速上手
 
@@ -58,7 +58,7 @@ Mekanism 不装时，普通物品、流体、能量和控制功能照常可用�
 1. 把**一个**兼容的化学品储罐放进路由器缓存槽。
 2. 装上化学品模块 Mk1/Mk2/Mk3 或化学品分配模块。
 3. Mk2/Mk3/分配需要先潜行右击目标罐，绑定它的某一面。
-4. 右键模块打开界面，方向、冷却与单次上限都在界面右侧。
+4. 右键模块打开界面，可以在右侧调方向和冷却。化学品没有手填单次上限；基础批量由路由器速度和化学品传输拓展决定，化学品传输升级额外提速。
 5. 想只搬某种化学品，就把装有该化学品的罐子放进模块的过滤格；放射性化学品一律拒绝。
 
 ### 流体
@@ -67,13 +67,13 @@ Mekanism 不装时，普通物品、流体、能量和控制功能照常可用�
 
 ### 多目标分配
 
-分配类模块先用潜行右击逐个绑定目标，再用手持模块执行：
+分配类模块先用潜行右击逐个绑定目标，再装入路由器。
 
-在模块界面的「策略」一行里选轮询、权重或按可接收量；逐目标权重在翻页后的目标页里调。
+在模块界面的「策略」一行里选轮询、权重或按可接收量；逐目标权重在目标页里调，页面按序号、坐标和绑定面区分目标。
 
 ### 条件与计时
 
-所有设置都在模块界面里：右键模块，右侧一列就是方向、冷却、单次上限、策略和逐目标权重；目标多时用翻页。
+计时模块可选按物品或流体测量目标库存；流体模式可用水桶等装有流体的物品作过滤样本。未配置时，条件阈值为 1。单次上限属于流体分配设置，不是化学品设置。
 
 ## 游戏内说明书
 
@@ -83,7 +83,7 @@ Mekanism 不装时，普通物品、流体、能量和控制功能照常可用�
 
 **装不上拓展？** 拓展只支持流体模块 Mk3、四种化学品模块和流体分配模块，原版模块上装不了。
 
-**模块突然不工作了？** 如果第三方容器在写入后抛错，模块会短暂暂停并按 5 秒、20 秒、1 分钟…… 的间隔自动重试；修改任意设置或重新装入模块会立即清除暂停。
+**模块突然不工作了？** 第三方容器的执行结果不可信时，模块或目标会按 100、400、1200 刻等间隔退避。待对账记录随模块存档，不计作库存，既不会补发也不会自动退款。管理员可从日志和模块 `minecraft:custom_data` 下的 `routerlogistics_state.pending_transfers` 查到目标、方向、资源类型、数量和故障阶段。累计 32 笔未处理记录时停止新搬运，避免覆盖旧记录；请备份后检查两端库存并处理故障容器。此版本没有自动对账或恢复界面。
 
 **化学品模块没反应？** 确认缓存槽里是**单件**兼容储罐、过滤格里的样本罐装有目标化学品、目标区块已加载，并且没有装反拉取/推出方向。
 
@@ -102,11 +102,11 @@ Mekanism 不装时，普通物品、流体、能量和控制功能照常可用�
 
 ## English summary
 
-Router Logistics extends [Modular Routers](https://modrinth.com/mod/modular-routers) with Mekanism-style chemical transport, multi-target distribution for fluids and FE, and per-target condition and timing augments.
+Router Logistics extends [Modular Routers](https://modrinth.com/mod/modular-routers) with optional Mekanism chemical transport, multi-target distribution for fluids and chemicals, a cross-dimensional fluid module, a timer module, and timing augments.
 
 - Requires Minecraft 1.21.1, NeoForge 21.1.248+, Modular Routers 13.2.7.
 - Mekanism 10.7.19+ is optional and only enables the chemical items; Patchouli is optional and only adds in-game documentation.
-- Chemicals live in a single compatible tank placed in the router buffer — there is no hidden chemical cache.
+- Chemicals live in a single compatible tank placed in the router buffer — there is no usable hidden chemical cache. Unresolved transfers are recorded for manual reconciliation and never replayed.
 - All settings live in the module screen; there are no commands.
 
 Licensed MIT. Includes assets from Modular Routers (Des Herriott) and Mekanism (CyanideX), both MIT.
