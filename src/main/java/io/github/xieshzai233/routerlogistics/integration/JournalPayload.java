@@ -3,10 +3,8 @@ package io.github.xieshzai233.routerlogistics.integration;
 import java.util.WeakHashMap;
 
 import io.github.xieshzai233.routerlogistics.RouterLogistics;
-import io.github.xieshzai233.routerlogistics.client.LogisticsModuleScreen;
 import io.github.xieshzai233.routerlogistics.logic.SettingSpec;
 import me.desht.modularrouters.container.ModuleMenu;
-import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -15,6 +13,8 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.neoforged.fml.loading.FMLEnvironment;
+import net.neoforged.api.distmarker.Dist;
 
 /** The server owns selection and confirmation; clients never supply or edit journal records. */
 public record JournalPayload(int window, int action) implements CustomPacketPayload {
@@ -94,8 +94,16 @@ public record JournalPayload(int window, int action) implements CustomPacketPayl
     private static CompoundTag summary(CompoundTag entry) {
         var view = new CompoundTag();
         for (String key : new String[]{"target", "direction", "resource", "stage", "candidate_targets", "amount", "tick",
-                "extracted", "delivered", "refunded", "router", "archived_tick"}) {
+                "extracted", "delivered", "refunded", "archived_tick"}) {
             if (entry.contains(key)) view.put(key, entry.get(key).copy());
+        }
+        var origin = entry.getCompound("router");
+        if (!origin.isEmpty()) {
+            var location = new CompoundTag();
+            for (String key : new String[]{"dimension", "pos", "buffer_item", "buffer_count", "buffer_fingerprint"}) {
+                if (origin.contains(key)) location.put(key, origin.get(key).copy());
+            }
+            view.put("router", location);
         }
         for (String key : new String[]{"sample", "request", "observed_drain"}) {
             var source = entry.getCompound(key);
@@ -115,7 +123,9 @@ public record JournalPayload(int window, int action) implements CustomPacketPayl
         @Override public Type<Reply> type() { return TYPE; }
         public static void handle(Reply message, IPayloadContext context) {
             context.enqueueWork(() -> {
-                if (Minecraft.getInstance().screen instanceof LogisticsModuleScreen screen) screen.acceptJournal(message.view());
+                if (FMLEnvironment.dist == Dist.CLIENT) {
+                    io.github.xieshzai233.routerlogistics.client.JournalClient.receive(message.view());
+                }
             });
         }
     }

@@ -11,7 +11,7 @@
     },
     {
       "type": "text",
-      "text": ""
+      "text": "Push strategies distribute one selected chemical each pass; compatible source tanks rotate. Pulling uses round robin, ignoring push weights. An empty whitelist refuses all chemicals. The last screen page lets you review and acknowledge unresolved transfers after manually checking the inventories; acknowledgement never moves stock."
     },
     {
       "type": "crafting",

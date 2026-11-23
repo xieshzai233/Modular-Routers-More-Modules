@@ -54,6 +54,15 @@ public final class SettingSpec {
         };
     }
 
+    /** Presentation only: keep push settings stored, but never display inactive controls for pulling. */
+    public static List<Field> visibleGlobal(Profile profile, boolean pull) {
+        return global(profile).stream().filter(field -> !pull || !field.key().equals("strategy")).toList();
+    }
+
+    public static List<Field> visibleTargets(Profile profile, boolean pull) {
+        return pull ? List.of() : target(profile);
+    }
+
     /** Value the runtime actually uses when the key is absent; the GUI must show the same number. */
     public static int defaultValue(Field field) {
         return switch (field.key()) {

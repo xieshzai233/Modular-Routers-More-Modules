@@ -58,6 +58,9 @@ class TransferSettlementTest {
         assertEquals(TransferSettlement.Stage.DRAIN_UNKNOWN, result.pending().stage());
         var invalid = move(s -> new Batch("wrong resource", 251), s -> fail("invalid drain"), s -> fail("unsafe refund"));
         assertEquals(TransferSettlement.Stage.DRAIN_UNKNOWN, invalid.pending().stage());
+        assertEquals(REQUEST, invalid.request());
+        assertEquals(new Batch("wrong resource", 251), invalid.observedDrain());
+        assertEquals(0, invalid.quotaCharge());
     }
 
     @Test void partialDeliveryAndPartialRefundPreserveKnownBalance() {
@@ -66,6 +69,8 @@ class TransferSettlementTest {
         assertEquals(80, result.delivered());
         assertEquals(30, result.refunded());
         assertEquals(140, result.pending().amount());
+        assertEquals(140, result.pending().sample().amount());
+        assertEquals(80, result.quotaCharge());
         assertEquals(TransferSettlement.Stage.REFUND_REFUSED, result.pending().stage());
     }
 
@@ -75,6 +80,17 @@ class TransferSettlementTest {
         assertEquals(0, result.refunded());
         assertEquals(170, result.pending().amount());
         assertEquals(TransferSettlement.Stage.REFUND_UNKNOWN, result.pending().stage());
+    }
+
+    @Test void unknownDeliveryUsesTheSharedBonusWithoutBecomingSuccess() {
+        var first = move(Function.identity(), s -> { throw new IllegalStateException("target wrote before throwing"); },
+                s -> fail("must not refund"));
+        int base = 150;
+        int bonus = 100;
+        int used = ChemicalRates.bonusUsed(base, (int) first.quotaCharge());
+        assertEquals(0, first.delivered());
+        assertEquals(100, used);
+        assertEquals(base, ChemicalRates.allowance(base, bonus - used));
     }
 
     @Test void completeRefundAndCompleteDeliveryBothBalance() {

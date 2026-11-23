@@ -81,5 +81,7 @@
   "gui.routerlogistics.journal.target": "方向：%s · 远端：%s",
   "gui.routerlogistics.journal.request": "请求：%s × %s",
   "gui.routerlogistics.journal.observed_drain": "源端实报：%s × %s",
-  "gui.routerlogistics.journal.confirmed": "确认交付：%s · 确认退款：%s"
+  "gui.routerlogistics.journal.confirmed": "确认交付：%s · 确认退款：%s",
+  "gui.routerlogistics.journal.buffer_fingerprint": "缓存快照指纹：%s",
+  "gui.routerlogistics.journal.legacy_origin": "旧版记录：未记录原路由器或缓存身份。"
 }

@@ -11,6 +11,7 @@ import io.github.xieshzai233.routerlogistics.integration.JournalPayload;
 import io.github.xieshzai233.routerlogistics.integration.SettingsPayload;
 import io.github.xieshzai233.routerlogistics.integration.SettingsStore;
 import io.github.xieshzai233.routerlogistics.logic.SettingSpec;
+import io.github.xieshzai233.routerlogistics.logic.PendingEdit;
 import me.desht.modularrouters.client.ModularRoutersClient;
 import me.desht.modularrouters.client.gui.module.ModuleScreen;
 import me.desht.modularrouters.client.util.ClientUtil;
@@ -67,7 +68,7 @@ public class LogisticsModuleScreen extends ModuleScreen {
     private int journalPage = -1;
     private int pageCount = 1;
     private int page;
-    private int sendDelay;
+    private final PendingEdit pendingEdit = new PendingEdit();
 
     public LogisticsModuleScreen(ModuleMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -116,14 +117,13 @@ public class LogisticsModuleScreen extends ModuleScreen {
             if (++row == ROW_Y.length) { row = 0; page++; }
         }
         boolean pull = draft.getBoolean("pull");
-        for (SettingSpec.Field field : SettingSpec.global(profile)) {
-            if (pull && field.key().equals("strategy")) continue;
+        for (SettingSpec.Field field : SettingSpec.visibleGlobal(profile, pull)) {
             rows.add(new Row(page, ROW_Y[row], field, null));
             if (++row == ROW_Y.length) { row = 0; page++; }
         }
         if (row != 0) { row = 0; page++; }
-        List<SettingSpec.Field> targetFields = SettingSpec.target(profile);
-        if (!pull && !targetFields.isEmpty()) {
+        List<SettingSpec.Field> targetFields = SettingSpec.visibleTargets(profile, pull);
+        if (!targetFields.isEmpty()) {
             int index = 0;
             for (ModuleTarget target : LogisticsModule.orderedTargets(ITargetedModule.getTargets(moduleItemStack, false))) {
                 var info = new TargetPage(++index, target);
@@ -181,7 +181,8 @@ public class LogisticsModuleScreen extends ModuleScreen {
             if (!origin.isEmpty()) {
                 details.append("\n").append(journalText("origin", origin.getString("dimension"),
                         java.util.Arrays.toString(origin.getIntArray("pos")), origin.getString("buffer_item"), origin.getInt("buffer_count")));
-            }
+                if (origin.contains("buffer_fingerprint")) details.append("\n").append(journalText("buffer_fingerprint", origin.getString("buffer_fingerprint")));
+            } else details.append("\n").append(journalText("legacy_origin"));
             for (String key : List.of("request", "observed_drain")) {
                 var stack = entry.getCompound(key);
                 if (!stack.isEmpty()) details.append("\n").append(journalText(key, stack.getLong("amount"), stack.getString("id")));
@@ -277,7 +278,7 @@ public class LogisticsModuleScreen extends ModuleScreen {
     }
 
     private void schedule() {
-        sendDelay = 4;
+        pendingEdit.edited();
     }
 
     private void send() {
@@ -288,13 +289,11 @@ public class LogisticsModuleScreen extends ModuleScreen {
     @Override
     public void containerTick() {
         super.containerTick();
-        if (sendDelay > 0 && --sendDelay == 0) send();
+        pendingEdit.tick(this::send);
     }
 
     private void flushSettings() {
-        if (sendDelay == 0) return;
-        sendDelay = 0;
-        send();
+        pendingEdit.flush(this::send);
     }
 
     @Override public boolean mouseClicked(double x, double y, int button) {

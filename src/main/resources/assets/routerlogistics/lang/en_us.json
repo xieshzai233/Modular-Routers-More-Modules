@@ -81,5 +81,7 @@
   "gui.routerlogistics.journal.target": "Direction: %s · Remote: %s",
   "gui.routerlogistics.journal.request": "Requested: %s × %s",
   "gui.routerlogistics.journal.observed_drain": "Source reported: %s × %s",
-  "gui.routerlogistics.journal.confirmed": "Confirmed delivery: %s · Confirmed refund: %s"
+  "gui.routerlogistics.journal.confirmed": "Confirmed delivery: %s · Confirmed refund: %s",
+  "gui.routerlogistics.journal.buffer_fingerprint": "Buffer snapshot: %s",
+  "gui.routerlogistics.journal.legacy_origin": "Legacy entry: original router/container was not recorded."
 }

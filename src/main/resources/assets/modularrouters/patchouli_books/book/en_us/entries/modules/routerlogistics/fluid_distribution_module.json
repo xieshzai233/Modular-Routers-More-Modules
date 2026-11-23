@@ -10,7 +10,7 @@
     },
     {
       "type": "text",
-      "text": "$(thing)set transfer_limit/$ sets the per-pass cap; the default is 250 mB."
+      "text": "Use the Limit field to set the per-pass cap (default 250 mB). Push strategy and weights are push-only; pulling uses round robin. Install one module per slot. If a target rejects part of an executed batch, its tooltip shows the amount waiting to return: give the router buffer a compatible container with room."
     },
     {
       "type": "crafting",

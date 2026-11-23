@@ -6,7 +6,7 @@
   "pages": [
     {
       "type": "text",
-      "text": "Moves fluid in either direction between a fluid container in the router buffer and one bound tank, even across dimensions. Every setting can be changed in this module's own screen."
+      "text": "Moves fluid between the router buffer container and a bound tank, even across dimensions. The add-on screen provides direction, timing cooldown and journal review; stock maximum-transfer and regulation-unit settings are not exposed here."
     },
     {
       "type": "text",

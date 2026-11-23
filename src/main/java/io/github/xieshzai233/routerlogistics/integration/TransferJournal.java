@@ -73,6 +73,17 @@ final class TransferJournal {
         var stack = router.getBufferItemStack();
         origin.putString("buffer_item", BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
         origin.putInt("buffer_count", stack.getCount());
+        if (!stack.isEmpty()) {
+            var snapshot = stack.saveOptional(router.nonNullLevel().registryAccess());
+            origin.put("buffer_before", snapshot);
+            try {
+                var digest = java.security.MessageDigest.getInstance("SHA-256")
+                        .digest(snapshot.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                origin.putString("buffer_fingerprint", java.util.HexFormat.of().formatHex(digest));
+            } catch (java.security.NoSuchAlgorithmException impossible) {
+                throw new AssertionError(impossible);
+            }
+        }
         return origin;
     }
 

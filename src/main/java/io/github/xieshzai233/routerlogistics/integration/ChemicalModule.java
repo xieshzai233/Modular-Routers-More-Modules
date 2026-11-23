@@ -8,6 +8,7 @@ import io.github.xieshzai233.routerlogistics.RouterLogistics;
 import io.github.xieshzai233.routerlogistics.logic.Allocation;
 import io.github.xieshzai233.routerlogistics.logic.ChemicalRates;
 import io.github.xieshzai233.routerlogistics.logic.Quarantine;
+import io.github.xieshzai233.routerlogistics.logic.SampleFilter;
 import io.github.xieshzai233.routerlogistics.logic.TransferProbe;
 import me.desht.modularrouters.ModularRouters;
 import me.desht.modularrouters.block.tile.ModularRouterBlockEntity;
@@ -135,7 +136,7 @@ public class ChemicalModule extends ModuleItem implements ChemicalModuleOptions 
             if (samples.size() != getFilter().getRawStacks().size()) return false;
             boolean whitelist = getFilter().isWhiteList();
             Predicate<ChemicalStack> filter = stack -> !stack.isRadioactive()
-                    && samples.stream().anyMatch(sample -> ChemicalStack.isSameChemical(sample, stack)) == whitelist;
+                    && SampleFilter.allows(samples, whitelist, sample -> ChemicalStack.isSameChemical(sample, stack));
             int batchMultiplier = 1 << Math.min(3, getAugmentCount(RouterLogistics.CHEMICAL_TRANSFER_AUGMENT::get));
             int base = (int) Math.min(ChemicalRates.MODULE_CAP, (long) UNIT_RATE * getItemsPerTick(router) * batchMultiplier);
             int upgrades = router.getUpgradeCount(RouterLogistics.CHEMICAL_TRANSFER_UPGRADE.get());
