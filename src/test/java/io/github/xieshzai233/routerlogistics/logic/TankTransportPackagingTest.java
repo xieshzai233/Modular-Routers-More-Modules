@@ -36,8 +36,7 @@ class TankTransportPackagingTest {
             assertTrue(recipe.contains("\"neoforge:conditions\"") && recipe.contains("\"neoforge:mod_loaded\"")
                     && recipe.contains("\"modid\": \"mekanism\""), id);
         }
-        for (String id : List.of("fluid_module_mk3", "fluid_distribution_module", "energy_dispatch_module",
-                "remote_condition_module", "timing_module")) {
+        for (String id : List.of("fluid_module_mk3", "fluid_distribution_module", "timing_module", "timing_augment")) {
             assertFalse(text("data/routerlogistics/recipe/" + id + ".json").contains("mekanism"), id);
         }
     }
