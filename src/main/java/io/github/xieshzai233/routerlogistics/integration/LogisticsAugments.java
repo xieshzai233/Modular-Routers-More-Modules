@@ -32,6 +32,8 @@ public final class LogisticsAugments {
     }
 
     private static boolean supports(ModuleItem module) {
-        return module instanceof FluidModule3 || module.getClass().getName().contains("ChemicalModule") || module instanceof LogisticsModule;
+        return module instanceof FluidModule3
+                || module.getClass().getName().contains("ChemicalModule")
+                || module instanceof LogisticsModule logistics && logistics.kind() == LogisticsModule.Kind.FLUID;
     }
 }

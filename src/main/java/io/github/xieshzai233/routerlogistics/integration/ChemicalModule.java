@@ -120,15 +120,22 @@ public class ChemicalModule extends ModuleItem implements ChemicalModuleOptions 
             Predicate<ChemicalStack> filter = stack -> !stack.isRadioactive()
                     && samples.stream().anyMatch(sample -> ChemicalStack.isSameChemical(sample, stack)) == getFilter().isWhiteList();
             int batchMultiplier = 1 << Math.min(3, getAugmentCount(RouterLogistics.CHEMICAL_TRANSFER_AUGMENT::get));
-            int limit = Math.min(4_000, UNIT_RATE * getItemsPerTick(router) * batchMultiplier);
-            limit = ChemicalBudget.request(router, limit, router.getUpgradeCount(RouterLogistics.CHEMICAL_TRANSFER_UPGRADE.get()));
+            int upgrades = router.getUpgradeCount(RouterLogistics.CHEMICAL_TRANSFER_UPGRADE.get());
+            int limit = ChemicalBudget.allowance(router,
+                    Math.min(4_000, UNIT_RATE * getItemsPerTick(router) * batchMultiplier), upgrades);
             if (limit <= 0) return false;
             executing = true;
             try {
-                if (variant == Variant.DISTRIBUTION) return finish(router, distribute(router, installed, filter, config, limit));
+                if (variant == Variant.DISTRIBUTION) {
+                    long moved = distribute(router, installed, filter, config, limit);
+                    if (moved > 0) ChemicalBudget.commit(router, (int) Math.min(Integer.MAX_VALUE, moved), upgrades);
+                    return finish(router, moved > 0);
+                }
                 var remote = ChemicalTargets.resolve(router, getTarget(), variant == Variant.CROSS_DIMENSION);
-                return finish(router, apply(router, installed, TankChemicalTransfer.move(installed, remote,
-                        config.getBoolean("pull"), limit, filter)) > 0);
+                long moved = apply(router, installed, TankChemicalTransfer.move(installed, remote,
+                        config.getBoolean("pull"), limit, filter));
+                if (moved > 0) ChemicalBudget.commit(router, (int) Math.min(Integer.MAX_VALUE, moved), upgrades);
+                return finish(router, moved > 0);
             } finally {
                 executing = false;
             }
@@ -183,12 +190,12 @@ public class ChemicalModule extends ModuleItem implements ChemicalModuleOptions 
             return moved;
         }
 
-        private boolean distribute(ModularRouterBlockEntity router, ItemStack installed, Predicate<ChemicalStack> filter,
+        private long distribute(ModularRouterBlockEntity router, ItemStack installed, Predicate<ChemicalStack> filter,
                                    CompoundTag config, int limit) {
             var targets = LogisticsModule.orderedTargets(getTargets());
             var remotes = targets.stream().map(target -> ChemicalTargets.resolve(router, target, false)).toList();
             var tank = ChemicalTankSlot.onCopy(installed.copy());
-            if (tank == null || remotes.isEmpty()) return false;
+            if (tank == null || remotes.isEmpty()) return 0;
             var chemical = TransferProbe.read("chemical distribution source", () -> {
                 for (int slot = 0; slot < tank.getChemicalTanks(); slot++) {
                     var candidate = tank.extractChemical(slot, limit, Action.SIMULATE);
@@ -196,7 +203,7 @@ public class ChemicalModule extends ModuleItem implements ChemicalModuleOptions 
                 }
                 return null;
             }, null);
-            if (chemical == null) return false;
+            if (chemical == null) return 0;
             var capacities = new java.util.ArrayList<Allocation.FluidTarget>();
             for (int i = 0; i < targets.size(); i++) {
                 IChemicalHandler remote = remotes.get(i);
@@ -212,15 +219,16 @@ public class ChemicalModule extends ModuleItem implements ChemicalModuleOptions 
             };
             int[] plan = Allocation.fluid(capacities, (int) chemical.getAmount(), cursor, strategy);
             int start = Math.floorMod(cursor, remotes.size());
-            boolean moved = false;
+            long moved = 0;
             for (int offset = 0; offset < remotes.size(); offset++) {
                 int index = (start + offset) % remotes.size();
                 if (plan[index] == 0) continue;
                 var current = router.getBufferItemStack();
                 var result = TankChemicalTransfer.move(current, remotes.get(index), false, plan[index],
                         stack -> filter.test(stack) && ChemicalStack.isSameChemical(chemical, stack));
-                if (apply(router, current, result) > 0) {
-                    moved = true;
+                long part = apply(router, current, result);
+                if (part > 0) {
+                    moved += part;
                     cursor = (index + 1) % remotes.size();
                 }
                 if (result.fault() != null || result.replacement() != null && router.getBufferItemStack() == current) break;

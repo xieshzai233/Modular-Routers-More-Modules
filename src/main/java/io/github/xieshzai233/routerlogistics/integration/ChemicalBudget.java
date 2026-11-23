@@ -8,20 +8,35 @@ final class ChemicalBudget {
     private static final String KEY = "routerlogistics_chemical_budget";
     private static final String TICK = "tick";
     private static final String REMAINING = "remaining";
+    private static final int CAP = 4_000;
     private ChemicalBudget() {}
 
-    static int request(ModularRouterBlockEntity router, int requested, int upgradeCount) {
-        if (upgradeCount <= 0) return Math.max(0, requested);
+    /** How much of the request the router may spend this tick. Nothing is consumed yet. */
+    static int allowance(ModularRouterBlockEntity router, int requested, int upgradeCount) {
+        int wanted = Math.max(0, requested);
+        if (upgradeCount <= 0) return wanted;
         CompoundTag tag = router.getExtensionData().getCompound(KEY);
-        long now = router.nonNullLevel().getGameTime();
-        if (!tag.contains(TICK) || tag.getLong(TICK) != now) {
-            tag.putLong(TICK, now);
-            tag.putInt(REMAINING, Math.min(4_000, 1_000 * upgradeCount));
+        if (!spentThisTick(tag, router.nonNullLevel().getGameTime())) {
+            return Math.min(wanted, Math.min(CAP, 1_000 * upgradeCount));
         }
-        int allowed = Math.min(Math.max(0, requested), Math.max(0, tag.getInt(REMAINING)));
-        tag.putInt(REMAINING, tag.getInt(REMAINING) - allowed);
+        return Math.min(wanted, Math.max(0, tag.getInt(REMAINING)));
+    }
+
+    /** Charge only what actually moved, so a refused transfer does not starve other modules. */
+    static void commit(ModularRouterBlockEntity router, int used, int upgradeCount) {
+        if (upgradeCount <= 0 || used <= 0) return;
+        long now = router.nonNullLevel().getGameTime();
+        CompoundTag tag = router.getExtensionData().getCompound(KEY);
+        if (!spentThisTick(tag, now)) {
+            tag.putLong(TICK, now);
+            tag.putInt(REMAINING, Math.min(CAP, 1_000 * upgradeCount));
+        }
+        tag.putInt(REMAINING, Math.max(0, tag.getInt(REMAINING) - used));
         router.getExtensionData().put(KEY, tag);
         router.setChanged();
-        return allowed;
+    }
+
+    private static boolean spentThisTick(CompoundTag tag, long now) {
+        return tag.contains(TICK) && tag.getLong(TICK) == now;
     }
 }

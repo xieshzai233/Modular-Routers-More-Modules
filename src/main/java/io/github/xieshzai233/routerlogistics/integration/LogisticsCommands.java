@@ -96,7 +96,7 @@ public final class LogisticsCommands {
     private static int listTargets(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         var source = context.getSource();
         var stack = source.getPlayerOrException().getMainHandItem();
-        if (!(stack.getItem() instanceof LogisticsModule) && !(stack.getItem() instanceof ChemicalModuleOptions && stack.getItem() instanceof me.desht.modularrouters.item.module.ITargetedModule)) {
+        if (!(stack.getItem() instanceof me.desht.modularrouters.item.module.ITargetedModule)) {
             throw INVALID.create();
         }
         var targets = LogisticsModule.orderedTargets(me.desht.modularrouters.item.module.ITargetedModule.getTargets(stack, false));
