@@ -10,6 +10,7 @@ import io.github.xieshzai233.routerlogistics.logic.Allocation;
 import io.github.xieshzai233.routerlogistics.logic.ControlSequence;
 import io.github.xieshzai233.routerlogistics.logic.InventoryCondition;
 import io.github.xieshzai233.routerlogistics.logic.FluidPass;
+import io.github.xieshzai233.routerlogistics.logic.Quarantine;
 import io.github.xieshzai233.routerlogistics.logic.TransferProbe;
 import me.desht.modularrouters.logic.settings.TransferDirection;
 import me.desht.modularrouters.block.tile.ModularRouterBlockEntity;
@@ -40,6 +41,9 @@ public final class LogisticsModule extends SenderModule2 {
     }
 
     @Override public TintColor getItemTint() { return TintColor.WHITE; }
+    @Override public net.minecraft.world.inventory.MenuType<? extends me.desht.modularrouters.container.ModuleMenu> getMenuType() {
+        return io.github.xieshzai233.routerlogistics.RouterLogistics.LOGISTICS_MENU.get();
+    }
     @Override public int getEnergyCost(ItemStack stack) {
         var costs = me.desht.modularrouters.config.ConfigHolder.common.energyCosts;
         return switch (kind) {
@@ -68,7 +72,7 @@ public final class LogisticsModule extends SenderModule2 {
                 .thenComparingInt(target -> target.face == null ? -1 : target.face.ordinal())).toList();
     }
 
-    static String targetKey(ModuleTarget target) {
+    public static String targetKey(ModuleTarget target) {
         return target.gPos.dimension().location() + "/" + target.gPos.pos().asLong()
                 + "/" + (target.face == null ? "none" : target.face.getName());
     }
@@ -109,7 +113,8 @@ public final class LogisticsModule extends SenderModule2 {
             var tag = moduleStack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
             CompoundTag config = tag.getCompound(CONFIG);
             CompoundTag state = tag.getCompound(STATE);
-            if (state.getBoolean("locked")) return false;
+            long now = level.getGameTime();
+            if (SettingsStore.blocked(moduleStack, null, now)) return false;
             // Augments only apply to the fluid distribution host; older saves may still carry them elsewhere.
             if (kind == Kind.FLUID && !timingGate(level, state)) return false;
             boolean moved = switch (kind) {
@@ -118,6 +123,7 @@ public final class LogisticsModule extends SenderModule2 {
                 case ENERGY -> distributeEnergy(router, level, config, state);
                 case FLUID -> distributeFluid(router, level, config, state);
             };
+            if (moved) SettingsStore.storeQuarantine(moduleStack, null, Quarantine.CLEAR);
             if (moved && kind == Kind.FLUID && hasAugment(RouterLogistics.TIMING_AUGMENT::get)) {
                 state.putLong("timing_cooldown_until", level.getGameTime() + TIMING_COOLDOWN_TICKS);
                 save(router, state);
@@ -241,7 +247,10 @@ public final class LogisticsModule extends SenderModule2 {
             var result = EnergyDispatch.send(source, sinks, budget, state.getInt("cursor"));
             state.putInt("cursor", result.nextTarget());
             state.putInt("held_energy", result.retained());
-            if (result.uncertainTarget() >= 0) lock(router, state, result.fault());
+            if (result.uncertainTarget() >= 0) {
+                SettingsStore.markFault(moduleStack, null, level.getGameTime(), Quarantine.Reason.WRITE_THREW);
+                RouterLogistics.LOGGER.error("Energy dispatch stopped at {} after an ambiguous transfer", router.getBlockPos(), result.fault());
+            }
             save(router, state);
             return result.delivered() > 0;
         }
@@ -265,7 +274,9 @@ public final class LogisticsModule extends SenderModule2 {
                 int weight = Math.max(1, bound(config.getCompound("targets").getCompound(targetKey(target)), "weight", 1));
                 String key = "threshold_" + targetKey(target);
                 boolean before = state.getBoolean(key);
-                boolean allowed = available(router, level, target) && targetCondition(level, target, config, state, true);
+                boolean allowed = available(router, level, target)
+                        && !SettingsStore.blocked(moduleStack, targetKey(target), level.getGameTime())
+                        && targetCondition(level, target, config, state, true);
                 conditionsChanged |= state.getBoolean(key) != before;
                 targets.add(new FluidDistribution.Target(allowed
                         ? TransferProbe.read("fluid target capability", () -> target.getFluidHandler().orElse(null), null) : null, weight));
@@ -318,7 +329,12 @@ public final class LogisticsModule extends SenderModule2 {
             if (charged > 0) router.transferredFluid(charged, direction);
             state.put("held_fluid", result.remaining().saveOptional(level.registryAccess()));
             state.putInt("cursor", result.nextTarget());
-            if (result.mustLock()) lock(router, state, result.fault());
+            if (result.mustLock()) {
+                int index = result.uncertainTarget();
+                String faultKey = index >= 0 && index < bound.size() ? targetKey(bound.get(index)) : null;
+                SettingsStore.markFault(moduleStack, faultKey, level.getGameTime(), Quarantine.Reason.WRITE_THREW);
+                RouterLogistics.LOGGER.error("Fluid distribution stopped at {} after an ambiguous transfer", router.getBlockPos(), result.fault());
+            }
             save(router, state);
             return result.moved() > 0;
         }
@@ -328,8 +344,8 @@ public final class LogisticsModule extends SenderModule2 {
         }
 
         private void lock(ModularRouterBlockEntity router, CompoundTag state, RuntimeException fault) {
-            state.putBoolean("locked", true);
-            RouterLogistics.LOGGER.error("Logistics module locked at {} after an ambiguous transfer", router.getBlockPos(), fault);
+            SettingsStore.markFault(moduleStack, null, router.nonNullLevel().getGameTime(), Quarantine.Reason.WRITE_THREW);
+            RouterLogistics.LOGGER.error("Logistics module paused at {} after an ambiguous transfer", router.getBlockPos(), fault);
         }
 
         private void save(ModularRouterBlockEntity router, CompoundTag state) {

@@ -1,6 +1,5 @@
 package io.github.xieshzai233.routerlogistics.integration;
 
-import java.util.Map;
 import java.util.Set;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -8,6 +7,7 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
+import io.github.xieshzai233.routerlogistics.logic.SettingSpec;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.component.DataComponents;
@@ -21,14 +21,6 @@ public final class LogisticsCommands {
     private static final int MAX = 1_000_000;
     private static final SimpleCommandExceptionType INVALID = new SimpleCommandExceptionType(
             Component.translatable("commands.routerlogistics.invalid"));
-    private static final Map<LogisticsModule.Kind, Set<String>> OPTIONS = Map.of(
-            LogisticsModule.Kind.CONDITION, Set.of("threshold", "below", "measure_fluid", "low_threshold", "high_threshold"),
-            LogisticsModule.Kind.TIMER, Set.of("threshold", "below", "measure_fluid", "delay", "cooldown", "low_threshold", "high_threshold"),
-            LogisticsModule.Kind.ENERGY, Set.of(),
-            LogisticsModule.Kind.FLUID, Set.of("transfer_limit", "strategy", "threshold", "below",
-                    "low_threshold", "high_threshold"));
-    private static final Set<String> ENERGY_OPTIONS = Set.of("priority", "quota", "minimum", "demand");
-    private static final Set<String> FLUID_MK3_OPTIONS = Set.of("threshold", "below", "low_threshold", "high_threshold");
 
     private LogisticsCommands() {}
 
@@ -51,93 +43,37 @@ public final class LogisticsCommands {
     private static int showOptions(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         var source = context.getSource();
         var stack = source.getPlayerOrException().getMainHandItem();
+        var profile = SettingsStore.profile(stack.getItem());
+        if (profile == null) throw INVALID.create();
         source.sendSuccess(() -> Component.translatable("commands.routerlogistics.options"), false);
-        if (stack.getItem() instanceof LogisticsModule module) {
-            var config = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getCompound(LogisticsModule.CONFIG);
-            OPTIONS.get(module.kind()).stream().sorted().forEach(option -> {
-                String value = !config.contains(option) ? "—" : option.equals("below") || option.equals("measure_fluid")
-                        ? Integer.toString(config.getBoolean(option) ? 1 : 0) : Integer.toString(config.getInt(option));
-                option(source, option + ": " + value, "/routerlogistics set " + option + " ");
-            });
-            if (module.kind() == LogisticsModule.Kind.ENERGY || module.kind() == LogisticsModule.Kind.FLUID) {
-                option(source, "targets", "/routerlogistics targets");
-                option(source, "target …", "/routerlogistics target ");
-            }
-            if (module.kind() == LogisticsModule.Kind.FLUID) {
-                option(source, "threshold", "/routerlogistics set threshold ");
-                option(source, "below", "/routerlogistics set below ");
-                option(source, "low_threshold", "/routerlogistics set low_threshold ");
-                option(source, "high_threshold", "/routerlogistics set high_threshold ");
-            }
-        } else if (stack.getItem() instanceof FluidModule3) {
-            var config = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getCompound(LogisticsModule.CONFIG);
-            FLUID_MK3_OPTIONS.stream().sorted().forEach(setting -> {
-                String value = !config.contains(setting) ? "—" : setting.equals("below")
-                        ? Integer.toString(config.getBoolean(setting) ? 1 : 0) : Integer.toString(config.getInt(setting));
-                option(source, setting + ": " + value, "/routerlogistics set " + setting + " ");
-            });
-        } else if (stack.getItem() instanceof ChemicalModuleOptions chemical) {
-            if (chemical.isDistribution()) {
-                option(source, "strategy", "/routerlogistics set strategy ");
-                option(source, "low_threshold", "/routerlogistics set low_threshold ");
-                option(source, "high_threshold", "/routerlogistics set high_threshold ");
-                option(source, "targets", "/routerlogistics targets");
-                option(source, "target weight", "/routerlogistics target ");
-            } else {
-                option(source, "pull (1) / push (0)", "/routerlogistics set pull ");
-                option(source, "threshold", "/routerlogistics set threshold ");
-                option(source, "below", "/routerlogistics set below ");
-                option(source, "low_threshold", "/routerlogistics set low_threshold ");
-                option(source, "high_threshold", "/routerlogistics set high_threshold ");
-            }
-
+        var config = SettingsStore.config(stack);
+        for (SettingSpec.Field field : SettingSpec.global(profile)) {
+            String value = field.type() == SettingSpec.Type.BOOL
+                    ? Integer.toString(config.getBoolean(field.key()) ? 1 : 0)
+                    : config.contains(field.key()) ? Integer.toString(config.getInt(field.key())) : "—";
+            option(source, field.key() + ": " + value, "/routerlogistics set " + field.key() + " ");
         }
-        if (locked(stack)) {
-            source.sendSuccess(() -> Component.translatable("commands.routerlogistics.locked"), false);
+        if (!SettingSpec.target(profile).isEmpty()) {
+            option(source, "targets", "/routerlogistics targets");
+            option(source, "target …", "/routerlogistics target ");
         }
+        reportQuarantine(source, stack);
         return 1;
     }
 
-    private static final String[] LOCK_KEYS = {"routerlogistics_chemical_fault", "routerlogistics_fluid_mk3_fault"};
-
-    static boolean locked(ItemStack stack) {
-        var tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-        if (tag.getCompound(LogisticsModule.STATE).getBoolean("locked")) return true;
-        for (String key : LOCK_KEYS) {
-            if (tag.getBoolean(key)) return true;
+    private static void reportQuarantine(CommandSourceStack source, ItemStack stack) {
+        var state = SettingsStore.state(stack);
+        for (String key : state.getAllKeys()) {
+            if (!key.startsWith("quarantine_")) continue;
+            var entry = state.getCompound(key);
+            int strikes = entry.getInt("strikes");
+            if (strikes <= 0) continue;
+            long now = source.getLevel().getGameTime();
+            long remaining = Math.max(0, entry.getLong("retry") - now);
+            String target = key.substring("quarantine_".length());
+            source.sendSuccess(() -> Component.translatable("commands.routerlogistics.quarantined",
+                    target, entry.getString("reason"), strikes, (remaining + 19) / 20), false);
         }
-        return false;
-    }
-
-    private static int unlock(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
-        var source = context.getSource();
-        var stack = source.getPlayerOrException().getMainHandItem();
-        if (stack.isEmpty() || !locked(stack)) throw INVALID.create();
-        CustomData.update(DataComponents.CUSTOM_DATA, stack, data -> {
-            data.remove(LOCK_KEYS[0]);
-            data.remove(LOCK_KEYS[1]);
-            var state = data.getCompound(LogisticsModule.STATE);
-            state.remove("locked");
-            data.put(LogisticsModule.STATE, state);
-        });
-        source.sendSuccess(() -> Component.translatable("commands.routerlogistics.unlocked"), false);
-        return 1;
-    }
-
-    static boolean writable(LogisticsModule.Kind kind, String key, int index) {
-        if (index == 0) return OPTIONS.get(kind).contains(key);
-        return kind == LogisticsModule.Kind.ENERGY ? ENERGY_OPTIONS.contains(key)
-                : kind == LogisticsModule.Kind.FLUID && key.equals("weight");
-    }
-
-    static boolean writable(boolean distribution, String key, int index) {
-        if (distribution) {
-            return index == 0 && (key.equals("strategy") || key.equals("threshold") || key.equals("below")
-                    || key.equals("low_threshold") || key.equals("high_threshold"))
-                    || index > 0 && key.equals("weight");
-        }
-        return index == 0 && (key.equals("pull") || key.equals("threshold") || key.equals("below")
-                || key.equals("low_threshold") || key.equals("high_threshold"));
     }
 
     private static void option(CommandSourceStack source, String label, String suggestion) {
@@ -164,46 +100,69 @@ public final class LogisticsCommands {
         return targets.size();
     }
 
-    private static boolean booleanOption(String key) {
-        return key.equals("below") || key.equals("measure_fluid") || key.equals("pull");
+    private static int unlock(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        var source = context.getSource();
+        var stack = source.getPlayerOrException().getMainHandItem();
+        if (stack.isEmpty()) throw INVALID.create();
+        SettingsStore.clearFaults(stack);
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, data -> {
+            data.remove("routerlogistics_chemical_fault");
+            data.remove("routerlogistics_fluid_mk3_fault");
+        });
+        source.sendSuccess(() -> Component.translatable("commands.routerlogistics.unlocked"), false);
+        return 1;
     }
 
     private static int set(CommandContext<CommandSourceStack> c, int index) throws CommandSyntaxException {
         var source = c.getSource();
         var stack = source.getPlayerOrException().getMainHandItem();
+        var profile = SettingsStore.profile(stack.getItem());
+        if (profile == null) throw INVALID.create();
         String key = StringArgumentType.getString(c, "option");
         int value = IntegerArgumentType.getInteger(c, "value");
-        boolean accepted = switch (stack.getItem()) {
-            case LogisticsModule module -> writable(module.kind(), key, index);
-            case FluidModule3 ignored -> index == 0 && FLUID_MK3_OPTIONS.contains(key);
-            case ChemicalModuleOptions chemical -> writable(chemical.isDistribution(), key, index);
-            default -> false;
-        };
-        if (!accepted || (value < 0 && !key.equals("priority")) || (key.equals("weight") && value == 0)
-                || ((booleanOption(key)) && value > 1)
-                || (key.equals("strategy") && value > 2)) throw INVALID.create();
-        var boundTargets = index == 0 ? java.util.List.<me.desht.modularrouters.logic.ModuleTarget>of()
-                : LogisticsModule.orderedTargets(me.desht.modularrouters.item.module.ITargetedModule.getTargets(stack, false));
-        if (index > boundTargets.size()) throw INVALID.create();
-        String targetKey = index == 0 ? null : LogisticsModule.targetKey(boundTargets.get(index - 1));
-        CustomData.update(DataComponents.CUSTOM_DATA, stack, data -> {
-            var config = data.getCompound(LogisticsModule.CONFIG);
-            var byTarget = config.getCompound("targets");
-            var destination = targetKey == null ? config : byTarget.getCompound(targetKey);
-            if (booleanOption(key)) destination.putBoolean(key, value != 0);
-            else destination.putInt(key, value);
-            if (targetKey != null) {
-                var existing = boundTargets.stream().map(LogisticsModule::targetKey).collect(java.util.stream.Collectors.toSet());
-                for (String stored : Set.copyOf(byTarget.getAllKeys())) {
-                    if (!existing.contains(stored)) byTarget.remove(stored);
-                }
-                byTarget.put(targetKey, destination);
-                config.put("targets", byTarget);
+        boolean perTarget = index > 0;
+        if (!SettingSpec.valid(profile, key, value, perTarget)) throw INVALID.create();
+
+        var config = SettingsStore.config(stack);
+        if (perTarget) {
+            var boundTargets = LogisticsModule.orderedTargets(
+                    me.desht.modularrouters.item.module.ITargetedModule.getTargets(stack, false));
+            if (index > boundTargets.size()) throw INVALID.create();
+            String targetKey = LogisticsModule.targetKey(boundTargets.get(index - 1));
+            var settings = SettingsStore.targetTag(config, targetKey);
+            SettingsStore.write(settings, field(profile, key, true), value);
+            SettingsStore.storeTargetTag(config, targetKey, settings);
+            pruneStaleTargets(config, boundTargets);
+        } else {
+            var field = field(profile, key, false);
+            SettingsStore.write(config, field, value);
+            if ((key.equals("low_threshold") || key.equals("high_threshold"))
+                    && config.contains("low_threshold") && config.contains("high_threshold")
+                    && !SettingSpec.validPair(config.getInt("low_threshold"), config.getInt("high_threshold"))) {
+                throw INVALID.create();
             }
-            config.putLong("revision", config.getLong("revision") + 1);
-            data.put(LogisticsModule.CONFIG, config);
-        });
+        }
+        SettingsStore.bumpRevision(config);
+        SettingsStore.saveConfig(stack, config);
         source.sendSuccess(() -> Component.translatable("commands.routerlogistics.updated"), false);
         return 1;
     }
+
+    private static SettingSpec.Field field(SettingSpec.Profile profile, String key, boolean perTarget) {
+        for (SettingSpec.Field field : perTarget ? SettingSpec.target(profile) : SettingSpec.global(profile)) {
+            if (field.key().equals(key)) return field;
+        }
+        throw new IllegalArgumentException(key);
+    }
+
+    private static void pruneStaleTargets(net.minecraft.nbt.CompoundTag config,
+                                          java.util.List<me.desht.modularrouters.logic.ModuleTarget> targets) {
+        var live = targets.stream().map(LogisticsModule::targetKey).collect(java.util.stream.Collectors.toSet());
+        var byTarget = config.getCompound(SettingsStore.TARGETS);
+        for (String stored : Set.copyOf(byTarget.getAllKeys())) {
+            if (!live.contains(stored)) byTarget.remove(stored);
+        }
+        config.put(SettingsStore.TARGETS, byTarget);
+    }
+
 }

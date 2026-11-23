@@ -3,6 +3,7 @@ package io.github.xieshzai233.routerlogistics.integration;
 import java.util.Optional;
 
 import io.github.xieshzai233.routerlogistics.RouterLogistics;
+import io.github.xieshzai233.routerlogistics.logic.Quarantine;
 import io.github.xieshzai233.routerlogistics.logic.TransferProbe;
 import me.desht.modularrouters.ModularRouters;
 import me.desht.modularrouters.block.tile.ModularRouterBlockEntity;
@@ -36,7 +37,7 @@ public final class FluidModule3 extends ModuleItem implements ITargetedModule, I
     @Override public TintColor getItemTint() { return TintColor.WHITE; }
     @Override public boolean isFluidModule() { return true; }
     @Override public int getEnergyCost(ItemStack stack) { return ConfigHolder.common.energyCosts.fluidModule2EnergyCost.get(); }
-    @Override public MenuType<? extends ModuleMenu> getMenuType() { return ModMenuTypes.FLUID_MENU.get(); }
+    @Override public MenuType<? extends ModuleMenu> getMenuType() { return RouterLogistics.LOGISTICS_MENU.get(); }
     @Override public IItemMatcher getFilterItemMatcher(ItemStack stack) { return new FluidMatcher(stack); }
     @Override public boolean isItemValidForFilter(ItemStack stack) {
         return stack.isEmpty() || stack.getItem() instanceof SmartFilterItem || stack.getCount() == 1
@@ -54,7 +55,6 @@ public final class FluidModule3 extends ModuleItem implements ITargetedModule, I
     }
 
     private static final class Compiled extends CompiledFluidModule {
-        private static final String LOCK = "routerlogistics_fluid_mk3_fault";
         private final ItemStack moduleStack;
         private ModuleTarget pinned;
         Compiled(ModularRouterBlockEntity router, ItemStack stack) {
@@ -99,6 +99,7 @@ public final class FluidModule3 extends ModuleItem implements ITargetedModule, I
             var target = super.getTarget();
             if (pinned != null || !(router.getLevel() instanceof ServerLevel origin) || target == null) return false;
             if (!timingReady(origin) || !conditionReady(origin, target)) return false;
+            if (SettingsStore.blocked(moduleStack, null, origin.getGameTime())) return false;
             var blacklist = ModularRouters.getDimensionBlacklist();
             if (blacklist.test(origin.dimension().location()) || blacklist.test(target.gPos.dimension().location())) return false;
             var remote = origin.getServer().getLevel(target.gPos.dimension());
@@ -113,15 +114,15 @@ public final class FluidModule3 extends ModuleItem implements ITargetedModule, I
             };
             try {
                 boolean moved = super.execute(router);
+                if (moved) SettingsStore.storeQuarantine(moduleStack, null, Quarantine.CLEAR);
                 if (moved && getAugmentCount(RouterLogistics.TIMING_AUGMENT::get) > 0) {
                     net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
                             moduleStack, data -> data.putLong("routerlogistics_timing_cooldown", origin.getGameTime() + 20));
                 }
                 return moved;
             } catch (RuntimeException fault) {
-                io.github.xieshzai233.routerlogistics.RouterLogistics.LOGGER.error("Fluid Mk3 stopped at {}", router.getBlockPos(), fault);
-                net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
-                        moduleStack, data -> data.putBoolean(LOCK, true));
+                io.github.xieshzai233.routerlogistics.RouterLogistics.LOGGER.warn("Fluid Mk3 paused at {}", router.getBlockPos(), fault);
+                SettingsStore.markFault(moduleStack, null, origin.getGameTime(), Quarantine.Reason.WRITE_THREW);
                 router.setChanged();
                 return false;
             } finally {
@@ -130,8 +131,7 @@ public final class FluidModule3 extends ModuleItem implements ITargetedModule, I
         }
 
         @Override public boolean shouldExecute() {
-            return !moduleStack.getOrDefault(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
-                    net.minecraft.world.item.component.CustomData.EMPTY).copyTag().getBoolean(LOCK) && super.shouldExecute();
+            return super.shouldExecute();
         }
     }
 }

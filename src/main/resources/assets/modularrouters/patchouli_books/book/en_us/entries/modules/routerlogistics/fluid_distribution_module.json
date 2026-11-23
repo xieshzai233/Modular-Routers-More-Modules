@@ -10,7 +10,7 @@
     },
     {
       "type": "text",
-      "text": "Hold the module and enter $(thing)/routerlogistics set strategy 0/$ for round robin, 1 for weighted distribution, or 2 for available capacity. $(thing)set transfer_limit/$ sets the per-pass cap; the default is 250 mB. Use $(thing)/routerlogistics targets/$ to get target numbers. When a Remote Inventory Condition Augment is installed, the same module accepts threshold, below, low_threshold and high_threshold; each bound target is judged separately. If a transfer outcome is ambiguous the module locks itself; hold it and run /routerlogistics unlock to clear that state."
+      "text": "Hold the module and enter $(thing)/routerlogistics set strategy 0/$ for round robin, 1 for weighted distribution, or 2 for available capacity. $(thing)set transfer_limit/$ sets the per-pass cap; the default is 250 mB. Use $(thing)/routerlogistics targets/$ to get target numbers. When a Remote Inventory Condition Augment is installed, the same module accepts threshold, below, low_threshold and high_threshold; each bound target is judged separately. If a transfer result is unclear the module pauses briefly, then retries with a growing delay; /routerlogistics unlock clears it immediately."
     },
     {
       "type": "crafting",

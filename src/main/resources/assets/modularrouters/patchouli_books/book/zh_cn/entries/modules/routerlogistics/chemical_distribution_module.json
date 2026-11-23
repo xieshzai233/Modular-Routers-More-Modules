@@ -11,7 +11,7 @@
     },
     {
       "type": "text",
-      "text": "手持模块用 $(thing)/routerlogistics set strategy <值>/$ 选策略：0 轮询、1 按权重、2 按可接收量。用 $(thing)/routerlogistics targets/$ 查看编号，再用 $(thing)/routerlogistics target <编号> weight <值>/$ 设置权重。 若一次传输结果不确定，模块会自我锁定；手持它执行 /routerlogistics unlock 可解除。"
+      "text": "手持模块用 $(thing)/routerlogistics set strategy <值>/$ 选策略：0 轮询、1 按权重、2 按可接收量。用 $(thing)/routerlogistics targets/$ 查看编号，再用 $(thing)/routerlogistics target <编号> weight <值>/$ 设置权重。 若一次传输结果不明，模块会短暂暂停，随后按逐渐拉长的间隔重试；/routerlogistics unlock 可立即清除。"
     },
     {
       "type": "crafting",

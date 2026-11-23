@@ -12,15 +12,18 @@ import io.github.xieshzai233.routerlogistics.integration.MekanismIntegration;
 import net.neoforged.fml.ModList;
 import io.github.xieshzai233.routerlogistics.integration.FluidModule3;
 import io.github.xieshzai233.routerlogistics.integration.LogisticsCommands;
+import io.github.xieshzai233.routerlogistics.integration.LogisticsNetwork;
 import net.neoforged.neoforge.common.NeoForge;
 import io.github.xieshzai233.routerlogistics.integration.LogisticsModule.Kind;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import org.slf4j.Logger;
 
@@ -30,6 +33,10 @@ public final class RouterLogistics {
     public static final Logger LOGGER = LogUtils.getLogger();
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ID);
     private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, ID);
+    private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, ID);
+    /** Same menu as a stock module; only the client screen differs, so filter and augment slots keep working. */
+    public static final Supplier<MenuType<ModuleMenu>> LOGISTICS_MENU = MENUS.register("logistics_module",
+            () -> IMenuTypeExtension.create((id, inv, buf) -> new ModuleMenu(LOGISTICS_MENU.get(), id, inv, buf)));
     private static final Supplier<FluidModule3> FLUID_MK3 = ITEMS.register("fluid_module_mk3", FluidModule3::new);
     public static final Supplier<LogisticsAugments.RemoteCondition> REMOTE_CONDITION_AUGMENT = ITEMS.register("remote_inventory_augment", LogisticsAugments.RemoteCondition::new);
     public static final Supplier<LogisticsAugments.DualThreshold> DUAL_THRESHOLD_AUGMENT = ITEMS.register("dual_threshold_augment", LogisticsAugments.DualThreshold::new);
@@ -62,8 +69,10 @@ public final class RouterLogistics {
                     BASE_ITEMS.forEach(item -> output.accept(item.get()));
                     chemicalItems.forEach(item -> output.accept(item.get()));
                 }).build());
+        modBus.addListener(LogisticsNetwork::register);
         ITEMS.register(modBus);
         TABS.register(modBus);
+        MENUS.register(modBus);
         NeoForge.EVENT_BUS.addListener(LogisticsCommands::register);
     }
 }

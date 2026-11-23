@@ -10,7 +10,7 @@
     },
     {
       "type": "text",
-      "text": "While holding the module, use $(thing)/routerlogistics targets/$ to find the target number. Use $(thing)/routerlogistics target <number> <option> <value>/$: priority sets order, quota caps an offer, minimum sets the minimum allocation, and demand sets the desired stored FE. If a transfer outcome is ambiguous the module locks itself; hold it and run /routerlogistics unlock to clear that state."
+      "text": "While holding the module, use $(thing)/routerlogistics targets/$ to find the target number. Use $(thing)/routerlogistics target <number> <option> <value>/$: priority sets order, quota caps an offer, minimum sets the minimum allocation, and demand sets the desired stored FE. If a transfer result is unclear the module pauses briefly, then retries with a growing delay; /routerlogistics unlock clears it immediately."
     },
     {
       "type": "crafting",

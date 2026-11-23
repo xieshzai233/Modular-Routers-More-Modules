@@ -11,7 +11,7 @@
     },
     {
       "type": "text",
-      "text": "While holding the module, use $(thing)/routerlogistics set pull 1/$ to pull into the buffer tank, or set pull 0 to send out. Use tanks containing the desired chemical as filter samples. Radioactive chemicals are refused. If a transfer outcome is ambiguous the module locks itself; hold it and run /routerlogistics unlock to clear that state."
+      "text": "While holding the module, use $(thing)/routerlogistics set pull 1/$ to pull into the buffer tank, or set pull 0 to send out. Use tanks containing the desired chemical as filter samples. Radioactive chemicals are refused. If a transfer result is unclear the module pauses briefly, then retries with a growing delay; /routerlogistics unlock clears it immediately."
     },
     {
       "type": "crafting",

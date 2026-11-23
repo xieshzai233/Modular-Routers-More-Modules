@@ -11,7 +11,7 @@
     },
     {
       "type": "text",
-      "text": "潜行右击兼容储罐绑定该面，并在缓存中放一个兼容罐。用 $(thing)/routerlogistics set pull 1/$ 拉入，设为 0 则发送。过滤用装有化学品的样本罐；放射性化学品不传输。 若一次传输结果不确定，模块会自我锁定；手持它执行 /routerlogistics unlock 可解除。"
+      "text": "潜行右击兼容储罐绑定该面，并在缓存中放一个兼容罐。用 $(thing)/routerlogistics set pull 1/$ 拉入，设为 0 则发送。过滤用装有化学品的样本罐；放射性化学品不传输。 若一次传输结果不明，模块会短暂暂停，随后按逐渐拉长的间隔重试；/routerlogistics unlock 可立即清除。"
     },
     {
       "type": "crafting",

@@ -11,7 +11,7 @@
     },
     {
       "type": "text",
-      "text": "Sneak-right-click to bind the target. Use $(thing)/routerlogistics set pull 1/$ to pull, or set pull 0 to send. The buffer needs one compatible chemical tank. Filters use filled sample tanks; radioactive chemicals are refused. If a transfer outcome is ambiguous the module locks itself; hold it and run /routerlogistics unlock to clear that state."
+      "text": "Sneak-right-click to bind the target. Use $(thing)/routerlogistics set pull 1/$ to pull, or set pull 0 to send. The buffer needs one compatible chemical tank. Filters use filled sample tanks; radioactive chemicals are refused. If a transfer result is unclear the module pauses briefly, then retries with a growing delay; /routerlogistics unlock clears it immediately."
     },
     {
       "type": "crafting",

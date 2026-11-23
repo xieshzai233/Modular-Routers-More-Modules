@@ -11,7 +11,7 @@
     },
     {
       "type": "text",
-      "text": "Hold the module and use $(thing)/routerlogistics set strategy <value>/$: 0 is round robin, 1 is weighted, and 2 uses acceptance capacity. List targets with $(thing)/routerlogistics targets/$, then set weights with $(thing)/routerlogistics target <number> weight <value>/$. If a transfer outcome is ambiguous the module locks itself; hold it and run /routerlogistics unlock to clear that state."
+      "text": "Hold the module and use $(thing)/routerlogistics set strategy <value>/$: 0 is round robin, 1 is weighted, and 2 uses acceptance capacity. List targets with $(thing)/routerlogistics targets/$, then set weights with $(thing)/routerlogistics target <number> weight <value>/$. If a transfer result is unclear the module pauses briefly, then retries with a growing delay; /routerlogistics unlock clears it immediately."
     },
     {
       "type": "crafting",

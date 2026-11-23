@@ -10,7 +10,7 @@
     },
     {
       "type": "text",
-      "text": "手持模块，用 $(thing)/routerlogistics targets/$ 查找编号。用 $(thing)/routerlogistics target <编号> <选项> <值>/$ 配置：priority 为优先级，quota 为配额，minimum 为最低分配量，demand 为目标储能量。 若一次传输结果不确定，模块会自我锁定；手持它执行 /routerlogistics unlock 可解除。"
+      "text": "手持模块，用 $(thing)/routerlogistics targets/$ 查找编号。用 $(thing)/routerlogistics target <编号> <选项> <值>/$ 配置：priority 为优先级，quota 为配额，minimum 为最低分配量，demand 为目标储能量。 若一次传输结果不明，模块会短暂暂停，随后按逐渐拉长的间隔重试；/routerlogistics unlock 可立即清除。"
     },
     {
       "type": "crafting",
