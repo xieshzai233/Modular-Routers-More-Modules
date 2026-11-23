@@ -24,6 +24,22 @@ class SettingsPatchTest {
         assertEquals(100, config.getInt("transfer_limit"));
     }
 
+    @Test void staleEditToSameFieldIsRejectedWithoutBlockingIndependentFields() {
+        var config = new CompoundTag();
+        config.putInt("cooldown", 60);
+        var expected = new CompoundTag();
+        expected.putInt("cooldown", 20);
+        expected.putInt("transfer_limit", 250);
+        var patch = new CompoundTag();
+        patch.putInt("cooldown", 40);
+        patch.putInt("transfer_limit", 100);
+        var result = SettingsStore.applyPatch(config, patch, SettingSpec.Profile.FLUID_DISTRIBUTION, expected, key -> false);
+        assertTrue(result.conflict());
+        assertTrue(result.changed());
+        assertEquals(60, config.getInt("cooldown"));
+        assertEquals(100, config.getInt("transfer_limit"));
+    }
+
     @Test void targetPatchDoesNotReplaceUnmentionedTargetSettings() {
         var config = new CompoundTag();
         var targets = new CompoundTag();

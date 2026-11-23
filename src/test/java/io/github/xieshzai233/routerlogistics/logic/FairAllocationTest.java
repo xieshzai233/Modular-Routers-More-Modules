@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test;
 
 class FairAllocationTest {
     @Test void weightedSingleUnitPassesHonorLongRunTwoToOneShare() {
-        var targets = java.util.List.of(new Allocation.FluidTarget(2, 100), new Allocation.FluidTarget(1, 100));
+        var targets = java.util.List.of(new Allocation.FluidTarget(2, 1), new Allocation.FluidTarget(1, 1));
         long[] carry = new long[2];
         int cursor = 0;
         int[] total = new int[2];

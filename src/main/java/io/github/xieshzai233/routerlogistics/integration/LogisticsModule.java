@@ -311,13 +311,19 @@ public final class LogisticsModule extends SenderModule2 {
                     batch -> FluidDistribution.plannedAmount(batch, targets, cursor, strategy, carry));
             if (offered.isEmpty() || !FluidRemainder.canRun(moduleStack.getCount())) return false;
 
+            var lookup = level.registryAccess();
+            var template = TransferProbe.read("fluid remainder encoding", () ->
+                    offered.saveOptional(lookup) instanceof CompoundTag encoded && !encoded.isEmpty() ? encoded : null, null);
+            if (template == null) {
+                SettingsStore.markFault(state, null, level.getGameTime(), Quarantine.Reason.WRITE_THREW);
+                return false;
+            }
             var origin = TransferJournal.origin(router);
             // Make a single active module unstackable without invalidating existing multi-item stacks on load.
             if (moduleStack.getMaxStackSize() != 1) {
                 moduleStack.set(DataComponents.MAX_STACK_SIZE, 1);
                 router.setChanged();
             }
-            var lookup = level.registryAccess();
             FluidStack escrow = null;
             try {
                 escrow = java.util.Objects.requireNonNull(source.drain(offered.copy(), IFluidHandler.FluidAction.EXECUTE), "Null fluid drain");
@@ -327,7 +333,7 @@ public final class LogisticsModule extends SenderModule2 {
                 }
             } catch (RuntimeException fault) {
                 var entry = TransferJournal.fault(router, state, origin, null, null, direction, "fluid", Stage.DRAIN_UNKNOWN,
-                        () -> offered.saveOptional(lookup), offered.getAmount(), fault);
+                        () -> template, offered.getAmount(), fault);
                 entry.putString("candidate_targets", bound.stream().map(LogisticsModule::targetKey).collect(java.util.stream.Collectors.joining(", ")));
                 entry.putLong("requested", offered.getAmount());
                 if (escrow != null) {
@@ -337,9 +343,9 @@ public final class LogisticsModule extends SenderModule2 {
                 entry.putLong("delivered", 0);
                 return false;
             }
-            FluidRemainder.store(state, escrow.saveOptional(level.registryAccess()));
+            storeReturnAmount(state, template, escrow.getAmount());
             var result = FluidDistribution.distribute(escrow, targets, limit, cursor, strategy, carry);
-            FluidRemainder.store(state, result.remaining().saveOptional(level.registryAccess()));
+            storeReturnAmount(state, template, result.remaining().getAmount());
             state.putInt(cursorKey, result.nextTarget());
             if (result.moved() > 0) storeFairness(state, bound, carry);
             for (int index : result.confirmedTargets()) {
@@ -349,11 +355,10 @@ public final class LogisticsModule extends SenderModule2 {
             }
             int charge = result.moved() + result.uncertainOffer();
             if (charge > 0) router.transferredFluid(charge, direction);
-            final var drained = escrow;
             if (result.mustLock()) {
                 String key = targetKey(bound.get(result.uncertainTarget()));
                 var entry = TransferJournal.fault(router, state, origin, key, key, direction, "fluid", Stage.DELIVERY_UNKNOWN,
-                        () -> drained.copyWithAmount(result.uncertainOffer()).saveOptional(lookup), result.uncertainOffer(), result.fault());
+                        () -> sampleWithAmount(template, result.uncertainOffer()), result.uncertainOffer(), result.fault());
                 entry.putString("request_fluid", BuiltInRegistries.FLUID.getKey(offered.getFluid()).toString());
                 entry.putInt("request_amount", offered.getAmount());
                 entry.putString("drained_fluid", BuiltInRegistries.FLUID.getKey(escrow.getFluid()).toString());
@@ -365,10 +370,22 @@ public final class LogisticsModule extends SenderModule2 {
             return result.moved() > 0;
         }
 
+        private static CompoundTag sampleWithAmount(CompoundTag template, int amount) {
+            if (amount <= 0) return new CompoundTag();
+            var copy = template.copy();
+            copy.putInt("amount", amount);
+            return copy;
+        }
+
+        private static void storeReturnAmount(CompoundTag state, CompoundTag template, int amount) {
+            FluidRemainder.store(state, sampleWithAmount(template, amount));
+        }
+
         /** Refunds only confirmed remainder to the router buffer, independent of user routing settings. */
         private void returnRemainder(ModularRouterBlockEntity router, ServerLevel level, CompoundTag state) {
             var lookup = level.registryAccess();
-            var balance = FluidStack.parseOptional(lookup, state.getCompound(FluidRemainder.RETURN_ONLY));
+            var encoded = state.getCompound(FluidRemainder.RETURN_ONLY);
+            var balance = TransferProbe.read("fluid remainder decoding", () -> FluidStack.parseOptional(lookup, encoded), FluidStack.EMPTY);
             if (balance.isEmpty()) {
                 SettingsStore.markFault(state, null, level.getGameTime(), Quarantine.Reason.WRITE_THREW);
                 RouterLogistics.LOGGER.warn("Unreadable fluid return balance at {}", router.getBlockPos());
@@ -385,10 +402,10 @@ public final class LogisticsModule extends SenderModule2 {
                     () -> {
                         origin[0] = TransferJournal.origin(router);
                     });
-            FluidRemainder.store(state, balance.copyWithAmount(result.remaining()).saveOptional(lookup));
+            storeReturnAmount(state, encoded, result.remaining());
             if (result.fault() != null && result.uncertainOffer() > 0) {
                 var entry = TransferJournal.fault(router, state, origin[0], null, null, TransferDirection.FROM_ROUTER, "fluid", Stage.REFUND_UNKNOWN,
-                        () -> balance.copyWithAmount(result.uncertainOffer()).saveOptional(lookup), result.uncertainOffer(), result.fault());
+                        () -> sampleWithAmount(encoded, result.uncertainOffer()), result.uncertainOffer(), result.fault());
                 entry.putLong("requested", result.uncertainOffer());
             } else if (result.fault() != null) {
                 SettingsStore.markFault(state, null, level.getGameTime(), Quarantine.Reason.WRITE_THREW);
