@@ -30,8 +30,8 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 public final class LogisticsModule extends SenderModule2 {
     public enum Kind { CONDITION, TIMER, ENERGY, FLUID }
     static final String CONFIG = "routerlogistics_config";
+    static final String STATE = "routerlogistics_state";
     public Kind kind() { return kind; }
-    private static final String STATE = "routerlogistics_state";
     private final Kind kind;
 
     public LogisticsModule(Kind kind) {
@@ -40,7 +40,14 @@ public final class LogisticsModule extends SenderModule2 {
     }
 
     @Override public TintColor getItemTint() { return TintColor.WHITE; }
-    @Override public int getEnergyCost(ItemStack stack) { return 0; }
+    @Override public int getEnergyCost(ItemStack stack) {
+        var costs = me.desht.modularrouters.config.ConfigHolder.common.energyCosts;
+        return switch (kind) {
+            case ENERGY -> costs.energydistributorModuleEnergyCost.get();
+            case FLUID -> costs.fluidModule2EnergyCost.get();
+            default -> costs.detectorModuleEnergyCost.get();
+        };
+    }
     @Override public int getMaxTargets() { return kind == Kind.CONDITION || kind == Kind.TIMER ? 1 : 8; }
 
     @Override public boolean isValidTarget(UseOnContext context) {
@@ -66,6 +73,20 @@ public final class LogisticsModule extends SenderModule2 {
                 + "/" + (target.face == null ? "none" : target.face.getName());
     }
 
+    /** Drops latches for targets that are no longer bound, so the module NBT cannot grow forever. */
+    static boolean pruneThresholds(CompoundTag state, java.util.Collection<ModuleTarget> targets) {
+        var live = new java.util.HashSet<String>();
+        for (ModuleTarget target : targets) live.add("threshold_" + targetKey(target));
+        boolean changed = false;
+        for (String key : java.util.Set.copyOf(state.getAllKeys())) {
+            if (key.startsWith("threshold_") && !live.contains(key)) {
+                state.remove(key);
+                changed = true;
+            }
+        }
+        return changed;
+    }
+
     private static final class Logic extends CompiledModule {
         private static final int TIMING_COOLDOWN_TICKS = 20;
         private final ItemStack moduleStack;
@@ -78,16 +99,9 @@ public final class LogisticsModule extends SenderModule2 {
             this.kind = kind;
         }
 
-        @Override public boolean shouldExecute() { return kind == Kind.TIMER || kind == Kind.CONDITION || super.shouldExecute(); }
-
         @Override public void onCompiled(ModularRouterBlockEntity router) {
             super.onCompiled(router);
             if (kind == Kind.TIMER) router.setAllowRedstoneEmission(true);
-        }
-
-        @Override public void cleanup(ModularRouterBlockEntity router) {
-            super.cleanup(router);
-            if (kind == Kind.TIMER) router.setAllowRedstoneEmission(false);
         }
 
         @Override public boolean execute(ModularRouterBlockEntity router) {
@@ -245,8 +259,9 @@ public final class LogisticsModule extends SenderModule2 {
                 return false;
             }
             var targets = new ArrayList<FluidDistribution.Target>();
-            boolean conditionsChanged = false;
-            for (var target : orderedTargets()) {
+            var bound = orderedTargets();
+            boolean conditionsChanged = pruneThresholds(state, bound);
+            for (var target : bound) {
                 int weight = Math.max(1, bound(config.getCompound("targets").getCompound(targetKey(target)), "weight", 1));
                 String key = "threshold_" + targetKey(target);
                 boolean before = state.getBoolean(key);

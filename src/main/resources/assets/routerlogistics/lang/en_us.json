@@ -16,5 +16,12 @@
   "item.routerlogistics.dual_threshold_augment": "Dual Threshold Augment",
   "item.routerlogistics.timing_augment": "Timing Augment",
   "item.routerlogistics.chemical_transfer_augment": "Chemical Transfer Augment",
-  "item.routerlogistics.chemical_transfer_upgrade": "Chemical Transfer Upgrade"
+  "item.routerlogistics.chemical_transfer_upgrade": "Chemical Transfer Upgrade",
+  "item.routerlogistics.remote_inventory_augment.info": "Gates the host by a bound inventory reading; an unreadable target does not pass.",
+  "item.routerlogistics.dual_threshold_augment.info": "Needs the Remote Inventory Augment. Starts below the low threshold, stops at the high one, holds its state in between.",
+  "item.routerlogistics.timing_augment.info": "Adds a 20-tick cooldown after a successful transfer. A failed attempt does not start a new cooldown.",
+  "item.routerlogistics.chemical_transfer_augment.info": "Doubles the host batch per augment up to x8; the router chemical budget still caps it.",
+  "item.routerlogistics.chemical_transfer_upgrade.info": "Gives this router one shared chemical budget used by all of its chemical modules.",
+  "commands.routerlogistics.locked": "This module is locked after an ambiguous transfer. Use /routerlogistics unlock while holding it.",
+  "commands.routerlogistics.unlocked": "Module unlocked. Check the target before running it again."
 }

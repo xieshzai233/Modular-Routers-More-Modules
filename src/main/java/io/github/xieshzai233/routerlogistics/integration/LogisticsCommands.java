@@ -12,6 +12,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
@@ -37,6 +38,7 @@ public final class LogisticsCommands {
                 .then(Commands.argument("option", StringArgumentType.word())
                         .then(Commands.argument("value", IntegerArgumentType.integer(-MAX, MAX))
                                 .executes(context -> set(context, 0)))));
+        root.then(Commands.literal("unlock").executes(LogisticsCommands::unlock));
         root.then(Commands.literal("targets").executes(LogisticsCommands::listTargets));
         root.then(Commands.literal("target")
                 .then(Commands.argument("index", IntegerArgumentType.integer(1, 8))
@@ -90,7 +92,52 @@ public final class LogisticsCommands {
             }
 
         }
+        if (locked(stack)) {
+            source.sendSuccess(() -> Component.translatable("commands.routerlogistics.locked"), false);
+        }
         return 1;
+    }
+
+    private static final String[] LOCK_KEYS = {"routerlogistics_chemical_fault", "routerlogistics_fluid_mk3_fault"};
+
+    static boolean locked(ItemStack stack) {
+        var tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+        if (tag.getCompound(LogisticsModule.STATE).getBoolean("locked")) return true;
+        for (String key : LOCK_KEYS) {
+            if (tag.getBoolean(key)) return true;
+        }
+        return false;
+    }
+
+    private static int unlock(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        var source = context.getSource();
+        var stack = source.getPlayerOrException().getMainHandItem();
+        if (stack.isEmpty() || !locked(stack)) throw INVALID.create();
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, data -> {
+            data.remove(LOCK_KEYS[0]);
+            data.remove(LOCK_KEYS[1]);
+            var state = data.getCompound(LogisticsModule.STATE);
+            state.remove("locked");
+            data.put(LogisticsModule.STATE, state);
+        });
+        source.sendSuccess(() -> Component.translatable("commands.routerlogistics.unlocked"), false);
+        return 1;
+    }
+
+    static boolean writable(LogisticsModule.Kind kind, String key, int index) {
+        if (index == 0) return OPTIONS.get(kind).contains(key);
+        return kind == LogisticsModule.Kind.ENERGY ? ENERGY_OPTIONS.contains(key)
+                : kind == LogisticsModule.Kind.FLUID && key.equals("weight");
+    }
+
+    static boolean writable(boolean distribution, String key, int index) {
+        if (distribution) {
+            return index == 0 && (key.equals("strategy") || key.equals("threshold") || key.equals("below")
+                    || key.equals("low_threshold") || key.equals("high_threshold"))
+                    || index > 0 && key.equals("weight");
+        }
+        return index == 0 && (key.equals("pull") || key.equals("threshold") || key.equals("below")
+                || key.equals("low_threshold") || key.equals("high_threshold"));
     }
 
     private static void option(CommandSourceStack source, String label, String suggestion) {
@@ -127,14 +174,9 @@ public final class LogisticsCommands {
         String key = StringArgumentType.getString(c, "option");
         int value = IntegerArgumentType.getInteger(c, "value");
         boolean accepted = switch (stack.getItem()) {
-            case LogisticsModule module -> index == 0 ? OPTIONS.get(module.kind()).contains(key)
-                    : module.kind() == LogisticsModule.Kind.ENERGY ? ENERGY_OPTIONS.contains(key)
-                    : module.kind() == LogisticsModule.Kind.FLUID && key.equals("weight");
+            case LogisticsModule module -> writable(module.kind(), key, index);
             case FluidModule3 ignored -> index == 0 && FLUID_MK3_OPTIONS.contains(key);
-            case ChemicalModuleOptions chemical -> chemical.isDistribution()
-                    ? index == 0 && (key.equals("strategy") || key.equals("threshold") || key.equals("below")
-                            || key.equals("low_threshold") || key.equals("high_threshold")) || index > 0 && key.equals("weight")
-                    : index == 0 && (key.equals("pull") || key.equals("threshold") || key.equals("below") || key.equals("low_threshold") || key.equals("high_threshold"));
+            case ChemicalModuleOptions chemical -> writable(chemical.isDistribution(), key, index);
             default -> false;
         };
         if (!accepted || (value < 0 && !key.equals("priority")) || (key.equals("weight") && value == 0)

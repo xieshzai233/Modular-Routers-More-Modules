@@ -14,7 +14,6 @@ import io.github.xieshzai233.routerlogistics.integration.FluidModule3;
 import io.github.xieshzai233.routerlogistics.integration.LogisticsCommands;
 import net.neoforged.neoforge.common.NeoForge;
 import io.github.xieshzai233.routerlogistics.integration.LogisticsModule.Kind;
-import io.github.xieshzai233.routerlogistics.mode.RouterModes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
@@ -48,10 +47,7 @@ public final class RouterLogistics {
         return ITEMS.register(id, () -> new LogisticsModule(kind));
     }
 
-    private final RouterModes modes = new RouterModes();
-
     public RouterLogistics(IEventBus modBus) {
-        NeoForge.EVENT_BUS.addListener(modes::onExecute);
         // Chemical-only items stay out of the creative tab when Mekanism is absent.
         List<Supplier<? extends Item>> chemicalItems = new ArrayList<>();
         if (ModList.get().isLoaded("mekanism")) {

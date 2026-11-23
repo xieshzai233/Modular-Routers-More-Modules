@@ -16,5 +16,12 @@
   "item.routerlogistics.dual_threshold_augment": "双阈值拓展",
   "item.routerlogistics.timing_augment": "计时拓展",
   "item.routerlogistics.chemical_transfer_augment": "化学品传输拓展",
-  "item.routerlogistics.chemical_transfer_upgrade": "化学品传输升级"
+  "item.routerlogistics.chemical_transfer_upgrade": "化学品传输升级",
+  "item.routerlogistics.remote_inventory_augment.info": "按绑定库存读数决定宿主是否执行；无法读取的目标不会通过。",
+  "item.routerlogistics.dual_threshold_augment.info": "需搭配远端库存条件拓展：低于下限开启，达到上限关闭，中间保持原状态。",
+  "item.routerlogistics.timing_augment.info": "成功传输后进入 20 刻冷却；失败不会开启新一轮冷却。",
+  "item.routerlogistics.chemical_transfer_augment.info": "每件令宿主单次批量翻倍，最高 8 倍；仍受路由器化学品额度限制。",
+  "item.routerlogistics.chemical_transfer_upgrade.info": "为该路由器的所有化学品模块提供一份共享化学品额度。",
+  "commands.routerlogistics.locked": "该模块因一次结果不明的传输被锁定。手持它执行 /routerlogistics unlock 可解除。",
+  "commands.routerlogistics.unlocked": "模块已解锁。再次运行前请先检查目标。"
 }

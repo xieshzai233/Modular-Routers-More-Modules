@@ -54,7 +54,15 @@ public class ChemicalModule extends ModuleItem implements ChemicalModuleOptions 
     public Variant variant() { return variant; }
     @Override public boolean isDistribution() { return variant == Variant.DISTRIBUTION; }
     @Override public TintColor getItemTint() { return TintColor.WHITE; }
-    @Override public int getEnergyCost(ItemStack stack) { return 0; }
+    @Override public int getEnergyCost(ItemStack stack) {
+        var costs = me.desht.modularrouters.config.ConfigHolder.common.energyCosts;
+        return switch (variant) {
+            case ADJACENT -> costs.senderModule1EnergyCost.get();
+            case REMOTE -> costs.senderModule2EnergyCost.get();
+            case CROSS_DIMENSION -> costs.senderModule3EnergyCost.get();
+            case DISTRIBUTION -> costs.distributorModuleEnergyCost.get();
+        };
+    }
 
     @Override public boolean isItemValidForFilter(ItemStack stack) {
         return stack.isEmpty() || chemicalFrom(stack) != null;
@@ -85,7 +93,8 @@ public class ChemicalModule extends ModuleItem implements ChemicalModuleOptions 
             return !ModularRouters.getDimensionBlacklist().test(dimension.location());
         }
         @Override public boolean isValidTarget(UseOnContext context) {
-            return context.getLevel().isLoaded(context.getClickedPos()) && TransferProbe.read("chemical module binding",
+            return ChemicalTankSlot.BLOCK != null && context.getLevel().isLoaded(context.getClickedPos())
+                    && TransferProbe.read("chemical module binding",
                     () -> context.getLevel().getCapability(ChemicalTankSlot.BLOCK, context.getClickedPos(),
                             context.getClickedFace()) != null, false);
         }
@@ -208,6 +217,11 @@ public class ChemicalModule extends ModuleItem implements ChemicalModuleOptions 
         private long distribute(ModularRouterBlockEntity router, ItemStack installed, Predicate<ChemicalStack> filter,
                                    CompoundTag config, int limit) {
             var targets = LogisticsModule.orderedTargets(getTargets());
+            var stored = moduleStack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getCompound(STATE);
+            if (LogisticsModule.pruneThresholds(stored, targets)) {
+                CustomData.update(DataComponents.CUSTOM_DATA, moduleStack, data -> data.put(STATE, stored.copy()));
+                router.setChanged();
+            }
             var remotes = targets.stream().map(target -> ChemicalTargets.resolve(router, target, false)).toList();
             var tank = ChemicalTankSlot.onCopy(installed.copy());
             if (tank == null || remotes.isEmpty()) return 0;

@@ -60,29 +60,32 @@ public final class Allocation {
             }
             return allocation;
         }
-        while (budget > 0 && !order.isEmpty()) {
-            order.removeIf(i -> allocation[i] >= targets.get(i).acceptance());
+        // Each pass either fills an entire target or spends all but at most one unit per target,
+        // so bounding the passes keeps the work linear instead of proportional to the budget.
+        for (int pass = 0; pass <= targets.size() && budget > 0; pass++) {
+            List<Integer> active = new ArrayList<>(order);
+            active.removeIf(i -> allocation[i] >= targets.get(i).acceptance());
             long totalWeight = 0;
-            for (int index : order) totalWeight += weight(targets.get(index), strategy);
+            for (int index : active) totalWeight += weight(targets.get(index), strategy);
             if (totalWeight == 0) break;
-            int available = budget;
             long[] remainders = new long[targets.size()];
-            for (int index : order) {
-                long scaled = (long) available * weight(targets.get(index), strategy);
+            int spent = 0;
+            for (int index : active) {
+                long scaled = (long) budget * weight(targets.get(index), strategy);
                 int grant = Math.min((int) (scaled / totalWeight), targets.get(index).acceptance() - allocation[index]);
                 allocation[index] += grant;
-                budget -= grant;
+                spent += grant;
                 remainders[index] = scaled % totalWeight;
             }
-            if (budget > 0) {
-                List<Integer> byRemainder = new ArrayList<>(order);
-                byRemainder.sort(Comparator.comparingLong((Integer i) -> remainders[i]).reversed());
-                for (int index : byRemainder) {
-                    if (budget == 0) break;
-                    if (allocation[index] < targets.get(index).acceptance()) {
-                        allocation[index]++;
-                        budget--;
-                    }
+            budget -= spent;
+            if (budget == 0) break;
+            List<Integer> byRemainder = new ArrayList<>(active);
+            byRemainder.sort(Comparator.comparingLong((Integer i) -> remainders[i]).reversed());
+            for (int index : byRemainder) {
+                if (budget == 0) break;
+                if (allocation[index] < targets.get(index).acceptance()) {
+                    allocation[index]++;
+                    budget--;
                 }
             }
         }

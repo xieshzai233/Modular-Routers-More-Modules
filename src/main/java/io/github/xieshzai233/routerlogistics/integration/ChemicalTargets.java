@@ -12,7 +12,8 @@ final class ChemicalTargets {
     private ChemicalTargets() {}
 
     static IChemicalHandler resolve(ModularRouterBlockEntity router, ModuleTarget target, boolean crossDimension) {
-        if (!(router.getLevel() instanceof ServerLevel origin) || target == null) return null;
+        if (!(router.getLevel() instanceof ServerLevel origin) || target == null
+                || ChemicalTankSlot.BLOCK == null) return null;
         var dimension = target.gPos.dimension();
         if (!crossDimension && !origin.dimension().equals(dimension)) return null;
         if (crossDimension && (ModularRouters.getDimensionBlacklist().test(origin.dimension().location())
