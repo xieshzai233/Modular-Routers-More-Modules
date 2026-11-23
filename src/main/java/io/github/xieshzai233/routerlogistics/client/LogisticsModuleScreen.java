@@ -138,7 +138,7 @@ public class LogisticsModuleScreen extends ModuleScreen {
         journalPage = profile == SettingSpec.Profile.TIMER ? -1 : pageCount++;
     }
 
-    private static Component journalText(String key, Object... args) {
+    private static net.minecraft.network.chat.MutableComponent journalText(String key, Object... args) {
         return Component.translatable("gui.routerlogistics.journal." + key, args);
     }
 
