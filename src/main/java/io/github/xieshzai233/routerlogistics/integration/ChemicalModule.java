@@ -125,9 +125,9 @@ public class ChemicalModule extends ModuleItem implements ChemicalModuleOptions 
             if (limit <= 0) return false;
             executing = true;
             try {
-                if (variant == Variant.DISTRIBUTION) return finish(router, state, distribute(router, installed, filter, config, limit));
+                if (variant == Variant.DISTRIBUTION) return finish(router, distribute(router, installed, filter, config, limit));
                 var remote = ChemicalTargets.resolve(router, getTarget(), variant == Variant.CROSS_DIMENSION);
-                return finish(router, state, apply(router, installed, TankChemicalTransfer.move(installed, remote,
+                return finish(router, apply(router, installed, TankChemicalTransfer.move(installed, remote,
                         config.getBoolean("pull"), limit, filter)) > 0);
             } finally {
                 executing = false;
@@ -172,10 +172,12 @@ public class ChemicalModule extends ModuleItem implements ChemicalModuleOptions 
             return now >= until;
         }
 
-        private boolean finish(ModularRouterBlockEntity router, CompoundTag state, boolean moved) {
+        private boolean finish(ModularRouterBlockEntity router, boolean moved) {
             if (moved && getAugmentCount(RouterLogistics.TIMING_AUGMENT::get) > 0) {
-                state.putLong("timing_cooldown_until", router.nonNullLevel().getGameTime() + 20);
-                CustomData.update(DataComponents.CUSTOM_DATA, moduleStack, data -> data.put(STATE, state.copy()));
+                // Re-read the live state: distribution updates per-target hysteresis while it runs.
+                var current = moduleStack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getCompound(STATE);
+                current.putLong("timing_cooldown_until", router.nonNullLevel().getGameTime() + 20);
+                CustomData.update(DataComponents.CUSTOM_DATA, moduleStack, data -> data.put(STATE, current.copy()));
                 router.setChanged();
             }
             return moved;

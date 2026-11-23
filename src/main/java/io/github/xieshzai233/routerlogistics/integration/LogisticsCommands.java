@@ -26,6 +26,7 @@ public final class LogisticsCommands {
             LogisticsModule.Kind.ENERGY, Set.of(),
             LogisticsModule.Kind.FLUID, Set.of("transfer_limit", "strategy"));
     private static final Set<String> ENERGY_OPTIONS = Set.of("priority", "quota", "minimum", "demand");
+    private static final Set<String> FLUID_MK3_OPTIONS = Set.of("threshold", "below", "low_threshold", "high_threshold");
 
     private LogisticsCommands() {}
 
@@ -59,6 +60,13 @@ public final class LogisticsCommands {
                 option(source, "targets", "/routerlogistics targets");
                 option(source, "target …", "/routerlogistics target ");
             }
+        } else if (stack.getItem() instanceof FluidModule3) {
+            var config = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getCompound(LogisticsModule.CONFIG);
+            FLUID_MK3_OPTIONS.stream().sorted().forEach(setting -> {
+                String value = !config.contains(setting) ? "—" : setting.equals("below")
+                        ? Integer.toString(config.getBoolean(setting) ? 1 : 0) : Integer.toString(config.getInt(setting));
+                option(source, setting + ": " + value, "/routerlogistics set " + setting + " ");
+            });
         } else if (stack.getItem() instanceof ChemicalModuleOptions chemical) {
             if (chemical.isDistribution()) {
                 option(source, "strategy", "/routerlogistics set strategy ");
@@ -115,8 +123,10 @@ public final class LogisticsCommands {
             case LogisticsModule module -> index == 0 ? OPTIONS.get(module.kind()).contains(key)
                     : module.kind() == LogisticsModule.Kind.ENERGY ? ENERGY_OPTIONS.contains(key)
                     : module.kind() == LogisticsModule.Kind.FLUID && key.equals("weight");
+            case FluidModule3 ignored -> index == 0 && FLUID_MK3_OPTIONS.contains(key);
             case ChemicalModuleOptions chemical -> chemical.isDistribution()
-                    ? index == 0 && (key.equals("strategy") || key.equals("low_threshold") || key.equals("high_threshold")) || index > 0 && key.equals("weight")
+                    ? index == 0 && (key.equals("strategy") || key.equals("threshold") || key.equals("below")
+                            || key.equals("low_threshold") || key.equals("high_threshold")) || index > 0 && key.equals("weight")
                     : index == 0 && (key.equals("pull") || key.equals("threshold") || key.equals("below") || key.equals("low_threshold") || key.equals("high_threshold"));
             default -> false;
         };

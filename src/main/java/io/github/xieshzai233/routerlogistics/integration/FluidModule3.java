@@ -67,24 +67,18 @@ public final class FluidModule3 extends ModuleItem implements ITargetedModule, I
             if (getAugmentCount(RouterLogistics.TIMING_AUGMENT::get) <= 0) return true;
             var data = moduleStack.getOrDefault(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
                     net.minecraft.world.item.component.CustomData.EMPTY).copyTag();
-            var state = data.getCompound("routerlogistics_timing_state");
-            long now = level.getGameTime();
-            if (!state.contains("first")) {
-                state.putLong("first", now + 0);
-                net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
-                        moduleStack, tag -> tag.put("routerlogistics_timing_state", state.copy()));
-                return true;
-            }
-            return now >= data.getLong("routerlogistics_timing_cooldown");
+            return level.getGameTime() >= data.getLong("routerlogistics_timing_cooldown");
         }
 
         private boolean conditionReady(ServerLevel origin, ModuleTarget target) {
             if (getAugmentCount(RouterLogistics.REMOTE_CONDITION_AUGMENT::get) <= 0) return true;
-            if (!target.isSameWorld(origin) || !origin.isLoaded(target.gPos.pos())) return false;
+            // Mk3 targets may live in another dimension, so read through the target's own level.
+            var targetLevel = origin.getServer().getLevel(target.gPos.dimension());
+            if (targetLevel == null || !targetLevel.isLoaded(target.gPos.pos())) return false;
             var data = moduleStack.getOrDefault(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
                     net.minecraft.world.item.component.CustomData.EMPTY).copyTag();
             var config = data.getCompound(LogisticsModule.CONFIG);
-            var amount = RemoteInventory.fluids(origin, target, stack -> getFilter().isEmpty() || getFilter().testFluid(stack.getFluid()));
+            var amount = RemoteInventory.fluids(targetLevel, target, stack -> getFilter().isEmpty() || getFilter().testFluid(stack.getFluid()));
             if (amount.isEmpty()) return false;
             long threshold = Math.max(0, config.getLong("threshold"));
             boolean below = config.getBoolean("below");
