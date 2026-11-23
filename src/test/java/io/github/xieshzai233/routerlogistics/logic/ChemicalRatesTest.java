@@ -13,7 +13,7 @@ class ChemicalRatesTest {
         assertEquals(1_000, totalForTwoModules(5));
     }
 
-    @Test void onlyConfirmedDeliveryAboveTheBaselineSpendsBonus() {
+    @Test void possibleDeliveryAboveTheBaselineSpendsBonus() {
         assertEquals(0, ChemicalRates.bonusUsed(250, 200));
         assertEquals(50, ChemicalRates.bonusUsed(250, 300));
         assertEquals(4_000, ChemicalRates.allowance(4_000, ChemicalRates.bonus(35)));

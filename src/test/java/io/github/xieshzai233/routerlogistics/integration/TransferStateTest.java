@@ -48,6 +48,26 @@ class TransferStateTest {
         assertEquals(1, entries.getCompound(0).getLong("amount"));
     }
 
+    @Test void acknowledgementFreesSpaceWithoutReplayingOrRemovingAnotherBatch() {
+        var state = new CompoundTag();
+        while (TransferJournal.hasRoom(state)) {
+            TransferJournal.record(state, "target", TransferDirection.FROM_ROUTER, "fluid", Stage.DELIVERY_UNKNOWN,
+                    new CompoundTag(), 250, 10);
+        }
+        var first = TransferJournal.at(state, false, 0);
+        var second = TransferJournal.at(state, false, 1);
+        var reviewer = java.util.UUID.randomUUID();
+        assertNull(TransferJournal.archive(state, 0, second, reviewer, 20));
+        assertFalse(TransferJournal.hasRoom(state));
+        assertNotNull(TransferJournal.archive(state, 0, first, reviewer, 20));
+        assertTrue(TransferJournal.hasRoom(state));
+        assertEquals(second, TransferJournal.at(state, false, 0));
+        var archived = TransferJournal.at(state.copy(), true, 0);
+        assertEquals(250, archived.getLong("amount"));
+        assertEquals(reviewer, archived.getUUID("reviewer"));
+        assertFalse(state.contains(FluidRemainder.RETURN_ONLY));
+    }
+
     @Test void thresholdHasTheSameDefaultAndAcceptsExplicitZero() {
         var config = new CompoundTag();
         assertEquals(1, SettingSpec.defaultValue(SettingSpec.THRESHOLD));

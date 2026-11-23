@@ -23,18 +23,25 @@ public final class FluidDistribution {
         public boolean mustLock() { return uncertainTarget >= 0; }
     }
 
+    static int plannedAmount(FluidStack sample, List<Target> targets, int cursor, Allocation.FluidStrategy strategy) {
+        return FluidPass.plannedAmount(ports(sample, targets), sample.getAmount(), cursor, strategy);
+    }
+
     /** Caller must prevent re-entry and exclude targets that resolve to the source buffer itself. */
     public static Result distribute(FluidStack buffer, List<Target> targets, int budget, int cursor,
                                     Allocation.FluidStrategy strategy) {
         int amount = buffer.getAmount();
-        var ports = targets.stream().map(target -> new FluidPass.Target(target.weight(),
-                offered -> fill(target, buffer, offered, IFluidHandler.FluidAction.SIMULATE),
-                offered -> fill(target, buffer, offered, IFluidHandler.FluidAction.EXECUTE))).toList();
-        var result = FluidPass.distribute(ports, Math.min(amount, budget), cursor, strategy);
+        var result = FluidPass.distribute(ports(buffer, targets), Math.min(amount, budget), cursor, strategy);
         // An ambiguous fill may already have been accepted: exclude it from the usable balance; the caller journals it.
         int retained = Math.max(0, amount - result.moved() - result.uncertainOffer());
         return new Result(buffer.copyWithAmount(retained), result.moved(), result.nextTarget(),
                 result.uncertainTarget(), result.uncertainOffer(), result.fault());
+    }
+
+    private static List<FluidPass.Target> ports(FluidStack sample, List<Target> targets) {
+        return targets.stream().map(target -> new FluidPass.Target(target.weight(),
+                offered -> fill(target, sample, offered, IFluidHandler.FluidAction.SIMULATE),
+                offered -> fill(target, sample, offered, IFluidHandler.FluidAction.EXECUTE))).toList();
     }
 
     private static int fill(Target target, FluidStack buffer, int amount, IFluidHandler.FluidAction action) {

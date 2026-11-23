@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.Predicate;
 
+import io.github.xieshzai233.routerlogistics.logic.Allocation;
 import io.github.xieshzai233.routerlogistics.logic.TransferProbe;
 import io.github.xieshzai233.routerlogistics.logic.TransferSettlement;
 import mekanism.api.Action;
@@ -18,17 +19,21 @@ final class ChemicalTransfer {
     record Candidate(int slot, ChemicalStack sample) {}
 
     static List<Candidate> candidates(IChemicalHandler source, int max, Predicate<ChemicalStack> filter) {
+        return candidates(source, max, filter, 0);
+    }
+
+    static List<Candidate> candidates(IChemicalHandler source, int max, Predicate<ChemicalStack> filter, int startSlot) {
         if (source == null || max <= 0) return List.of();
         int tanks = TransferProbe.read("chemical tank count", source::getChemicalTanks, 0);
         var candidates = new ArrayList<Candidate>();
-        for (int slot = 0; slot < tanks; slot++) {
-            int index = slot;
+        for (int offset = 0; offset < tanks; offset++) {
+            int index = Allocation.cyclicIndex(startSlot, offset, tanks);
             var candidate = TransferProbe.read("chemical extraction simulation", () -> {
                 var sample = source.extractChemical(index, max, Action.SIMULATE);
                 return sample == null || sample.isEmpty() || sample.getAmount() > max
                         || sample.isRadioactive() || !filter.test(sample) ? null : sample.copy();
             }, null);
-            if (candidate != null) candidates.add(new Candidate(slot, candidate));
+            if (candidate != null) candidates.add(new Candidate(index, candidate));
         }
         return candidates;
     }

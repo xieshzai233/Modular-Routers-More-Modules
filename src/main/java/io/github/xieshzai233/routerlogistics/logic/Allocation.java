@@ -92,6 +92,16 @@ public final class Allocation {
         return allocation;
     }
 
+    /** Rotation for remainder ties; execution order alone would stay on the same start when all ports write. */
+    public static int nextFluidCursor(FluidStrategy strategy, int start, int afterLastWrite, int moved, int size) {
+        if (size <= 0 || moved <= 0) return start;
+        return strategy == FluidStrategy.ROUND_ROBIN ? afterLastWrite : (Math.floorMod(start, size) + 1) % size;
+    }
+
+    public static int cyclicIndex(int start, int offset, int size) {
+        return (int) Math.floorMod((long) start + offset, size);
+    }
+
     private static int weight(FluidTarget target, FluidStrategy strategy) {
         return switch (strategy) {
             case WEIGHTED -> target.weight();

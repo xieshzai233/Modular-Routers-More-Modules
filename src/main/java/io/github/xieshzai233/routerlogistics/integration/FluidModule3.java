@@ -89,7 +89,6 @@ public final class FluidModule3 extends ModuleItem implements ITargetedModule, I
                         pull ? capability : buffer, pull ? buffer : capability, limit,
                         stack -> getFilter().testFluid(stack.getFluid()));
                 if (moved == 0) return false;
-                router.transferredFluid(moved, direction);
                 if (!SettingsStore.quarantine(state, null).blocked(now)) {
                     SettingsStore.storeQuarantine(state, null, Quarantine.CLEAR);
                 }

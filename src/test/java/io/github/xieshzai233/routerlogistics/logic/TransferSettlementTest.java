@@ -35,6 +35,7 @@ class TransferSettlementTest {
             assertEquals(written, target.get());
             assertEquals(100, result.extracted());
             assertEquals(0, result.delivered());
+            assertEquals(100, result.quotaCharge());
             assertEquals(TransferSettlement.Stage.DELIVERY_UNKNOWN, result.pending().stage());
             assertEquals(100, result.pending().amount());
         }

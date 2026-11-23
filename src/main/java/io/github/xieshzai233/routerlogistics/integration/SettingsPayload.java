@@ -21,7 +21,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 public record SettingsPayload(MFLocator locator, CompoundTag data) implements CustomPacketPayload {
     public static final Type<SettingsPayload> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(RouterLogistics.ID, "settings"));
-    private static final StreamCodec<RegistryFriendlyByteBuf, CompoundTag> TAG =
+    static final StreamCodec<RegistryFriendlyByteBuf, CompoundTag> TAG =
             new StreamCodec<>() {
                 @Override public CompoundTag decode(RegistryFriendlyByteBuf buf) {
                     CompoundTag tag = buf.readNbt();

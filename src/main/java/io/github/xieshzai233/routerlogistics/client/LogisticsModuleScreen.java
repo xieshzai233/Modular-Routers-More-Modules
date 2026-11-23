@@ -4,12 +4,16 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.apache.commons.lang3.Range;
+import org.lwjgl.glfw.GLFW;
 
 import io.github.xieshzai233.routerlogistics.integration.LogisticsModule;
+import io.github.xieshzai233.routerlogistics.integration.JournalPayload;
 import io.github.xieshzai233.routerlogistics.integration.SettingsPayload;
 import io.github.xieshzai233.routerlogistics.integration.SettingsStore;
 import io.github.xieshzai233.routerlogistics.logic.SettingSpec;
+import me.desht.modularrouters.client.ModularRoutersClient;
 import me.desht.modularrouters.client.gui.module.ModuleScreen;
+import me.desht.modularrouters.client.util.ClientUtil;
 import me.desht.modularrouters.client.gui.widgets.textfield.IntegerTextField;
 import me.desht.modularrouters.container.ModuleMenu;
 import me.desht.modularrouters.item.module.ITargetedModule;
@@ -58,6 +62,9 @@ public class LogisticsModuleScreen extends ModuleScreen {
     private final List<Row> rows = new ArrayList<>();
     private final List<AbstractWidget> widgets = new ArrayList<>();
     private ChoiceButton pager;
+    private final List<ChoiceButton> journalButtons = new ArrayList<>();
+    private CompoundTag journal = new CompoundTag();
+    private int journalPage = -1;
     private int pageCount = 1;
     private int page;
     private int sendDelay;
@@ -72,13 +79,26 @@ public class LogisticsModuleScreen extends ModuleScreen {
         draft = SettingsStore.config(moduleItemStack).copy();
         profile = SettingsStore.profile(moduleItemStack.getItem());
         directional = moduleItemStack.getItem() instanceof io.github.xieshzai233.routerlogistics.integration.FluidModule3;
-        rows.clear();
         widgets.clear();
-        pageCount = 1;
+        journalButtons.clear();
+        pager = null;
         page = 0;
+        rebuildPages();
+    }
+
+    private void rebuildPages() {
+        for (var widget : widgets) removeWidget(widget);
+        for (var button : journalButtons) removeWidget(button);
+        journalButtons.clear();
+        if (pager != null) removeWidget(pager);
+        widgets.clear();
+        rows.clear();
+        pager = null;
         if (profile == null) return;
         planPages();
+        page = Math.min(page, pageCount - 1);
         buildWidgets();
+        if (journalPage >= 0) buildJournal();
         if (pageCount > 1) {
             pager = new ChoiceButton(leftPos + PAGER_X, topPos + PAGER_Y, PAGER_W, BUTTON_H, pagerLabel(),
                     Tooltip.create(Component.translatable("gui.routerlogistics.page")),
@@ -95,13 +115,15 @@ public class LogisticsModuleScreen extends ModuleScreen {
             rows.add(new Row(page, ROW_Y[row], null, null));
             if (++row == ROW_Y.length) { row = 0; page++; }
         }
+        boolean pull = draft.getBoolean("pull");
         for (SettingSpec.Field field : SettingSpec.global(profile)) {
+            if (pull && field.key().equals("strategy")) continue;
             rows.add(new Row(page, ROW_Y[row], field, null));
             if (++row == ROW_Y.length) { row = 0; page++; }
         }
         if (row != 0) { row = 0; page++; }
         List<SettingSpec.Field> targetFields = SettingSpec.target(profile);
-        if (!targetFields.isEmpty()) {
+        if (!pull && !targetFields.isEmpty()) {
             int index = 0;
             for (ModuleTarget target : LogisticsModule.orderedTargets(ITargetedModule.getTargets(moduleItemStack, false))) {
                 var info = new TargetPage(++index, target);
@@ -113,6 +135,78 @@ public class LogisticsModuleScreen extends ModuleScreen {
             }
         }
         pageCount = Math.max(1, page + (row != 0 ? 1 : 0));
+        journalPage = profile == SettingSpec.Profile.TIMER ? -1 : pageCount++;
+    }
+
+    private static Component journalText(String key, Object... args) {
+        return Component.translatable("gui.routerlogistics.journal." + key, args);
+    }
+
+    private void buildJournal() {
+        journalButton(18, "pending", JournalPayload.NEXT_PENDING);
+        journalButton(38, "history", JournalPayload.NEXT_ARCHIVED);
+        journalButton(58, "archive", JournalPayload.ACKNOWLEDGE);
+        updateJournalTooltips();
+    }
+
+    private void journalButton(int y, String label, int action) {
+        var button = new ChoiceButton(leftPos + LABEL_X, topPos + y, 60, BUTTON_H, journalText(label),
+                Tooltip.create(journalText(label + "_hint")), () -> {
+                    flushSettings();
+                    PacketDistributor.sendToServer(new JournalPayload(menu.containerId, action));
+                });
+        if (action == JournalPayload.ACKNOWLEDGE) {
+            button.setDynamicLabel(() -> journalText(journal.getString("status").equals("confirm") ? "confirm_button" : label));
+        }
+        journalButtons.add(addRenderableWidget(button));
+    }
+
+    public void acceptJournal(CompoundTag reply) {
+        if (reply.getInt("window") != menu.containerId) return;
+        journal = reply.copy();
+        updateJournalTooltips();
+    }
+
+    private void updateJournalTooltips() {
+        if (journalButtons.size() != 3) return;
+        var details = journalText("counts", journal.getInt("pending"), journal.getInt("archived"));
+        var entry = journal.getCompound("entry");
+        if (!entry.isEmpty()) {
+            var sample = entry.getCompound("sample");
+            details.append("\n").append(journalText("batch", entry.getString("stage"), entry.getLong("amount"), sample.getString("id"), entry.getLong("tick")));
+            String remote = entry.getString("target");
+            if (remote.isEmpty()) remote = entry.getString("candidate_targets");
+            details.append("\n").append(journalText("target", entry.getString("direction"), remote.isEmpty() ? "–" : readableTargets(remote)));
+            var origin = entry.getCompound("router");
+            if (!origin.isEmpty()) {
+                details.append("\n").append(journalText("origin", origin.getString("dimension"),
+                        java.util.Arrays.toString(origin.getIntArray("pos")), origin.getString("buffer_item"), origin.getInt("buffer_count")));
+            }
+            for (String key : List.of("request", "observed_drain")) {
+                var stack = entry.getCompound(key);
+                if (!stack.isEmpty()) details.append("\n").append(journalText(key, stack.getLong("amount"), stack.getString("id")));
+            }
+            if (entry.contains("delivered")) details.append("\n").append(journalText("confirmed",
+                    entry.getLong("delivered"), entry.getLong("refunded")));
+        }
+        journalButtons.get(0).setTooltip(Tooltip.create(journalText("pending_hint").append("\n").append(details)));
+        journalButtons.get(1).setTooltip(Tooltip.create(journalText("history_hint").append("\n").append(details)));
+    }
+
+    private static String readableTargets(String keys) {
+        var targets = new ArrayList<String>();
+        for (String key : keys.split(", ")) {
+            int last = key.lastIndexOf('/');
+            int second = last < 0 ? -1 : key.lastIndexOf('/', last - 1);
+            try {
+                if (second < 0) { targets.add(key); continue; }
+                var pos = net.minecraft.core.BlockPos.of(Long.parseLong(key.substring(second + 1, last)));
+                targets.add(key.substring(0, second) + " [" + pos.getX() + ", " + pos.getY() + ", " + pos.getZ() + "] " + key.substring(last + 1));
+            } catch (NumberFormatException badLegacyKey) {
+                targets.add(key);
+            }
+        }
+        return String.join(", ", targets);
     }
 
     private void buildWidgets() {
@@ -156,6 +250,10 @@ public class LogisticsModuleScreen extends ModuleScreen {
                             int next = current + 1 > row.field().max() ? row.field().min() : current + 1;
                             write(row, next);
                             schedule();
+                            if (row.field().key().equals("pull") && !SettingSpec.target(profile).isEmpty()) {
+                                page = 0;
+                                rebuildPages();
+                            }
                         });
                 button.setDynamicLabel(() -> label(row.field(), SettingsStore.read(rowTag(row), row.field())));
                 addRenderableWidget(button);
@@ -193,10 +291,32 @@ public class LogisticsModuleScreen extends ModuleScreen {
         if (sendDelay > 0 && --sendDelay == 0) send();
     }
 
-    @Override
-    public void removed() {
-        if (sendDelay > 0) send();
+    private void flushSettings() {
+        if (sendDelay == 0) return;
         sendDelay = 0;
+        send();
+    }
+
+    @Override public boolean mouseClicked(double x, double y, int button) {
+        // The parent handles Back and smart-filter navigation inside this dispatch.
+        flushSettings();
+        return super.mouseClicked(x, y, button);
+    }
+
+    @Override public boolean keyPressed(int key, int scanCode, int modifiers) {
+        if (key == GLFW.GLFW_KEY_ESCAPE || key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER
+                || key == GLFW.GLFW_KEY_SPACE || ClientUtil.isInvKey(key)
+                || ModularRoutersClient.keybindConfigure.getKey().getValue() == key) flushSettings();
+        return super.keyPressed(key, scanCode, modifiers);
+    }
+
+    @Override public void onClose() {
+        flushSettings();
+        super.onClose();
+    }
+
+    @Override public void removed() {
+        flushSettings();
         super.removed();
     }
 
@@ -204,6 +324,7 @@ public class LogisticsModuleScreen extends ModuleScreen {
         for (int index = 0; index < rows.size(); index++) {
             widgets.get(index).visible = rows.get(index).page() == page;
         }
+        for (var button : journalButtons) button.visible = page == journalPage;
         if (pager != null) pager.setLabel(pagerLabel());
     }
 
@@ -238,6 +359,14 @@ public class LogisticsModuleScreen extends ModuleScreen {
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
         super.renderLabels(graphics, mouseX, mouseY);
+        if (page == journalPage) {
+            String status = journal.getString("status");
+            Component title = status.equals("viewing") ? journalText("entry", journal.getInt("index"),
+                    journal.getInt(journal.getBoolean("history") ? "archived" : "pending"))
+                    : journalText(status.isEmpty() ? "title" : status);
+            graphics.drawString(font, title, LABEL_X, 8, 0x404040, false);
+            return;
+        }
         for (Row row : rows) {
             if (row.page() != page) continue;
             String key = row.field() == null ? DIRECTION : row.field().key();

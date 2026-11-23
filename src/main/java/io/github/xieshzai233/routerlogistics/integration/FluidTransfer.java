@@ -66,14 +66,18 @@ final class FluidTransfer {
                     int max, Predicate<FluidStack> filter) {
         var request = sample(source, max, filter, batch -> destination.fill(batch, FluidAction.SIMULATE));
         if (request.isEmpty()) return 0;
+        var origin = TransferJournal.origin(router);
         var result = TransferSettlement.move(request, FluidStack::getAmount, FluidStack::isSameFluidSameComponents,
                 batch -> source.drain(batch, FluidAction.EXECUTE), batch -> destination.fill(batch, FluidAction.EXECUTE),
                 batch -> source.fill(batch, FluidAction.EXECUTE), (stack, amount) -> stack.copyWithAmount(amount.intValue()));
+        int charge = (int) result.quotaCharge();
+        if (charge > 0) router.transferredFluid(charge, direction);
         if (result.pending() != null) {
             var pending = result.pending();
             var lookup = router.nonNullLevel().registryAccess();
-            TransferJournal.fault(router, state, pauseKey, target, direction, "fluid", pending.stage(),
+            var entry = TransferJournal.fault(router, state, origin, pauseKey, target, direction, "fluid", pending.stage(),
                     pending.sample().saveOptional(lookup), pending.amount(), result.fault());
+            TransferJournal.account(entry, result, stack -> stack.saveOptional(lookup));
         }
         return (int) result.delivered();
     }
