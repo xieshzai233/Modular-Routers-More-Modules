@@ -12,7 +12,7 @@ class SettingSpecTest {
         assertEquals(7, SettingSpec.global(SettingSpec.Profile.TIMER).size());
         assertTrue(SettingSpec.global(SettingSpec.Profile.ENERGY).isEmpty());
         assertEquals(6, SettingSpec.global(SettingSpec.Profile.FLUID_DISTRIBUTION).size());
-        assertEquals(4, SettingSpec.global(SettingSpec.Profile.CHEMICAL_SINGLE).size());
+        assertEquals(5, SettingSpec.global(SettingSpec.Profile.CHEMICAL_SINGLE).size());
         assertEquals(1, SettingSpec.target(SettingSpec.Profile.FLUID_DISTRIBUTION).size());
         assertEquals(4, SettingSpec.target(SettingSpec.Profile.ENERGY).size());
     }
