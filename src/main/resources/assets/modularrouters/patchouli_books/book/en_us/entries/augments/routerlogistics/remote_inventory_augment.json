@@ -1,0 +1,20 @@
+{
+  "name": "Remote Inventory Condition Augment",
+  "category": "modularrouters:augments",
+  "icon": "routerlogistics:remote_inventory_augment",
+  "sortnum": 109,
+  "pages": [
+    {
+      "type": "text",
+      "text": "Add one to a compatible Router Logistics module to gate execution by a target inventory reading. It neither transfers resources nor adds new targets. It does not install on stock Modular Routers modules."
+    },
+    {
+      "type": "text",
+      "text": "Configure the host where supported. For example, a Chemical Module Mk2 accepts $(thing)/routerlogistics set threshold <amount>/$ and $(thing)/routerlogistics set below 1/$. Unavailable targets do not pass, and not all hosts expose the same options."
+    },
+    {
+      "type": "crafting",
+      "recipe": "routerlogistics:remote_inventory_augment"
+    }
+  ]
+}

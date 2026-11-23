@@ -1,0 +1,21 @@
+{
+  "name": "化学品传输拓展",
+  "category": "modularrouters:augments",
+  "icon": "routerlogistics:chemical_transfer_augment",
+  "sortnum": 112,
+  "flag": "mod:mekanism",
+  "pages": [
+    {
+      "type": "text",
+      "text": "适用于四种化学品模块，提高宿主单次请求量，不提高路由器共享配额或罐体容量。"
+    },
+    {
+      "type": "text",
+      "text": "前三个拓展分别将请求倍率翻倍，最高 8 倍；模块单次请求上限为 4,000 化学品单位。缓存罐、目标和共享配额还可能限制实际传输量。"
+    },
+    {
+      "type": "crafting",
+      "recipe": "routerlogistics:chemical_transfer_augment"
+    }
+  ]
+}

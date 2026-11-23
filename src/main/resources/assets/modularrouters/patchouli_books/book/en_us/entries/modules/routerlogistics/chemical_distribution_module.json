@@ -1,0 +1,21 @@
+{
+  "name": "Chemical Distribution Module",
+  "category": "modularrouters:modules",
+  "icon": "routerlogistics:chemical_distribution_module",
+  "sortnum": 108,
+  "flag": "mod:mekanism",
+  "pages": [
+    {
+      "type": "text",
+      "text": "Sends Mekanism chemicals from one compatible tank in the buffer to up to eight bound targets in the same dimension. Radioactive chemicals are refused."
+    },
+    {
+      "type": "text",
+      "text": "Hold the module and use $(thing)/routerlogistics set strategy <value>/$: 0 is round robin, 1 is weighted, and 2 uses acceptance capacity. List targets with $(thing)/routerlogistics targets/$, then set weights with $(thing)/routerlogistics target <number> weight <value>/$."
+    },
+    {
+      "type": "crafting",
+      "recipe": "routerlogistics:chemical_distribution_module"
+    }
+  ]
+}

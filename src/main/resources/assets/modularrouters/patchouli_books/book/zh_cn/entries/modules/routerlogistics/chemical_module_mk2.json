@@ -1,0 +1,21 @@
+{
+  "name": "化学品模块 Mk2",
+  "category": "modularrouters:modules",
+  "icon": "routerlogistics:chemical_module_mk2",
+  "sortnum": 106,
+  "flag": "mod:mekanism",
+  "pages": [
+    {
+      "type": "text",
+      "text": "在缓存罐与同维度的一个绑定方块面之间传输 Mekanism 化学品。基础距离为 24 格。"
+    },
+    {
+      "type": "text",
+      "text": "潜行右击兼容储罐绑定该面，并在缓存中放一个兼容罐。用 $(thing)/routerlogistics set pull 1/$ 拉入，设为 0 则发送。过滤用装有化学品的样本罐；放射性化学品不传输。"
+    },
+    {
+      "type": "crafting",
+      "recipe": "routerlogistics:chemical_module_mk2"
+    }
+  ]
+}

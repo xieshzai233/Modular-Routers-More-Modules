@@ -1,0 +1,21 @@
+{
+  "name": "Chemical Module Mk3",
+  "category": "modularrouters:modules",
+  "icon": "routerlogistics:chemical_module_mk3",
+  "sortnum": 107,
+  "flag": "mod:mekanism",
+  "pages": [
+    {
+      "type": "text",
+      "text": "Transfers Mekanism chemicals between the buffer tank and one bound tank face, including across dimensions. It does not load chunks or bypass the dimension blacklist."
+    },
+    {
+      "type": "text",
+      "text": "Sneak-right-click to bind the target. Use $(thing)/routerlogistics set pull 1/$ to pull, or set pull 0 to send. The buffer needs one compatible chemical tank. Filters use filled sample tanks; radioactive chemicals are refused."
+    },
+    {
+      "type": "crafting",
+      "recipe": "routerlogistics:chemical_module_mk3"
+    }
+  ]
+}

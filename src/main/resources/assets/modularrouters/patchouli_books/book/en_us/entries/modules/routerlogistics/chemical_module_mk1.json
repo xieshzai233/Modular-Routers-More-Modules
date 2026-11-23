@@ -1,0 +1,21 @@
+{
+  "name": "Chemical Module Mk1",
+  "category": "modularrouters:modules",
+  "icon": "routerlogistics:chemical_module_mk1",
+  "sortnum": 105,
+  "flag": "mod:mekanism",
+  "pages": [
+    {
+      "type": "text",
+      "text": "Transfers Mekanism chemicals through the configured face to or from an adjacent block. Put one compatible chemical tank in the router buffer."
+    },
+    {
+      "type": "text",
+      "text": "While holding the module, use $(thing)/routerlogistics set pull 1/$ to pull into the buffer tank, or set pull 0 to send out. Use tanks containing the desired chemical as filter samples. Radioactive chemicals are refused."
+    },
+    {
+      "type": "crafting",
+      "recipe": "routerlogistics:chemical_module_mk1"
+    }
+  ]
+}

@@ -21,8 +21,8 @@ public final class LogisticsCommands {
     private static final SimpleCommandExceptionType INVALID = new SimpleCommandExceptionType(
             Component.translatable("commands.routerlogistics.invalid"));
     private static final Map<LogisticsModule.Kind, Set<String>> OPTIONS = Map.of(
-            LogisticsModule.Kind.CONDITION, Set.of("threshold", "below", "measure_fluid"),
-            LogisticsModule.Kind.TIMER, Set.of("threshold", "below", "measure_fluid", "delay", "cooldown"),
+            LogisticsModule.Kind.CONDITION, Set.of("threshold", "below", "measure_fluid", "low_threshold", "high_threshold"),
+            LogisticsModule.Kind.TIMER, Set.of("threshold", "below", "measure_fluid", "delay", "cooldown", "low_threshold", "high_threshold"),
             LogisticsModule.Kind.ENERGY, Set.of(),
             LogisticsModule.Kind.FLUID, Set.of("transfer_limit", "strategy"));
     private static final Set<String> ENERGY_OPTIONS = Set.of("priority", "quota", "minimum", "demand");
@@ -62,10 +62,16 @@ public final class LogisticsCommands {
         } else if (stack.getItem() instanceof ChemicalModuleOptions chemical) {
             if (chemical.isDistribution()) {
                 option(source, "strategy", "/routerlogistics set strategy ");
+                option(source, "low_threshold", "/routerlogistics set low_threshold ");
+                option(source, "high_threshold", "/routerlogistics set high_threshold ");
                 option(source, "targets", "/routerlogistics targets");
                 option(source, "target weight", "/routerlogistics target ");
             } else {
                 option(source, "pull (1) / push (0)", "/routerlogistics set pull ");
+                option(source, "threshold", "/routerlogistics set threshold ");
+                option(source, "below", "/routerlogistics set below ");
+                option(source, "low_threshold", "/routerlogistics set low_threshold ");
+                option(source, "high_threshold", "/routerlogistics set high_threshold ");
             }
 
         }
@@ -110,8 +116,8 @@ public final class LogisticsCommands {
                     : module.kind() == LogisticsModule.Kind.ENERGY ? ENERGY_OPTIONS.contains(key)
                     : module.kind() == LogisticsModule.Kind.FLUID && key.equals("weight");
             case ChemicalModuleOptions chemical -> chemical.isDistribution()
-                    ? index == 0 && key.equals("strategy") || index > 0 && key.equals("weight")
-                    : index == 0 && key.equals("pull");
+                    ? index == 0 && (key.equals("strategy") || key.equals("low_threshold") || key.equals("high_threshold")) || index > 0 && key.equals("weight")
+                    : index == 0 && (key.equals("pull") || key.equals("threshold") || key.equals("below") || key.equals("low_threshold") || key.equals("high_threshold"));
             default -> false;
         };
         if (!accepted || (value < 0 && !key.equals("priority")) || (key.equals("weight") && value == 0)

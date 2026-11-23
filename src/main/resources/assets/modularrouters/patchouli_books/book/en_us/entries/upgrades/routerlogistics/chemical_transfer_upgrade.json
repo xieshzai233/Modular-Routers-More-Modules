@@ -1,0 +1,21 @@
+{
+  "name": "Chemical Transfer Upgrade",
+  "category": "modularrouters:upgrades",
+  "icon": "routerlogistics:chemical_transfer_upgrade",
+  "sortnum": 113,
+  "flag": "mod:mekanism",
+  "pages": [
+    {
+      "type": "text",
+      "text": "Install in the router’s upgrade slots. It is intended to provide a shared chemical allowance for chemical modules on the same router, rather than a separate allowance per target."
+    },
+    {
+      "type": "text",
+      "text": "Up to four upgrades are supported per installed stack. This does not expand tank capacity or affect ordinary fluids or FE. Actual chemical movement can be limited by the module and target tank."
+    },
+    {
+      "type": "crafting",
+      "recipe": "routerlogistics:chemical_transfer_upgrade"
+    }
+  ]
+}

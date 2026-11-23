@@ -1,0 +1,20 @@
+{
+  "name": "Timing Augment",
+  "category": "modularrouters:augments",
+  "icon": "routerlogistics:timing_augment",
+  "sortnum": 111,
+  "pages": [
+    {
+      "type": "text",
+      "text": "Adds a cooldown to compatible Router Logistics modules after a successful operation. Failed attempts do not start a new cooldown. The augment itself does not emit redstone."
+    },
+    {
+      "type": "text",
+      "text": "Install at most one per host. Fluid Module Mk3 and the chemical modules use a 20-game-tick cooldown. The router still follows its normal scheduling, so the cooldown does not guarantee a fixed operation interval."
+    },
+    {
+      "type": "crafting",
+      "recipe": "routerlogistics:timing_augment"
+    }
+  ]
+}

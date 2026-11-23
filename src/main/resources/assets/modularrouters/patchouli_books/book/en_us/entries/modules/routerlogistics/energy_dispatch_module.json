@@ -1,0 +1,20 @@
+{
+  "name": "Energy Dispatch Module",
+  "category": "modularrouters:modules",
+  "icon": "routerlogistics:energy_dispatch_module",
+  "sortnum": 102,
+  "pages": [
+    {
+      "type": "text",
+      "text": "Distributes FE from the router’s energy storage to up to eight bound energy receivers. A larger priority value is served first."
+    },
+    {
+      "type": "text",
+      "text": "While holding the module, use $(thing)/routerlogistics targets/$ to find the target number. Use $(thing)/routerlogistics target <number> <option> <value>/$: priority sets order, quota caps an offer, minimum sets the minimum allocation, and demand sets the desired stored FE."
+    },
+    {
+      "type": "crafting",
+      "recipe": "routerlogistics:energy_dispatch_module"
+    }
+  ]
+}

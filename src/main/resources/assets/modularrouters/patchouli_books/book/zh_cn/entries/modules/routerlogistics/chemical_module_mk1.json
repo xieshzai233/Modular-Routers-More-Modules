@@ -1,0 +1,21 @@
+{
+  "name": "化学品模块 Mk1",
+  "category": "modularrouters:modules",
+  "icon": "routerlogistics:chemical_module_mk1",
+  "sortnum": 105,
+  "flag": "mod:mekanism",
+  "pages": [
+    {
+      "type": "text",
+      "text": "在路由器指定面与相邻方块之间传输 Mekanism 化学品。路由器缓存中须放一个兼容的化学品储罐。"
+    },
+    {
+      "type": "text",
+      "text": "手持模块，使用 $(thing)/routerlogistics set pull 1/$ 拉入缓存罐，设为 0 则向外发送。将装有目标化学品的罐用作过滤样本。不传输放射性化学品。"
+    },
+    {
+      "type": "crafting",
+      "recipe": "routerlogistics:chemical_module_mk1"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "name": "Dual Threshold Augment",
+  "category": "modularrouters:augments",
+  "icon": "routerlogistics:dual_threshold_augment",
+  "sortnum": 110,
+  "pages": [
+    {
+      "type": "text",
+      "text": "Add one alongside the Remote Inventory Condition Augment. Below the low threshold it enables operation; at or above the high threshold it disables operation. Between the thresholds the previous state is kept."
+    },
+    {
+      "type": "text",
+      "text": "Set $(thing)low_threshold/$ and $(thing)high_threshold/$ on hosts that support these settings, such as Chemical Module Mk2, using $(thing)/routerlogistics set/$. The upper threshold must exceed the lower one. Without the condition augment, this augment has no effect."
+    },
+    {
+      "type": "crafting",
+      "recipe": "routerlogistics:dual_threshold_augment"
+    }
+  ]
+}

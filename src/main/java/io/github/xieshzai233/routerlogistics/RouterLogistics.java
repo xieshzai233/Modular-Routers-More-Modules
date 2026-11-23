@@ -4,6 +4,8 @@ import java.util.List;
 import java.util.function.Supplier;
 
 import com.mojang.logging.LogUtils;
+import io.github.xieshzai233.routerlogistics.integration.LogisticsAugments;
+import io.github.xieshzai233.routerlogistics.integration.LogisticsUpgrades;
 import io.github.xieshzai233.routerlogistics.integration.LogisticsModule;
 import io.github.xieshzai233.routerlogistics.integration.MekanismIntegration;
 import net.neoforged.fml.ModList;
@@ -29,11 +31,18 @@ public final class RouterLogistics {
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ID);
     private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, ID);
     private static final Supplier<FluidModule3> FLUID_MK3 = ITEMS.register("fluid_module_mk3", FluidModule3::new);
+    public static final Supplier<LogisticsAugments.RemoteCondition> REMOTE_CONDITION_AUGMENT = ITEMS.register("remote_inventory_augment", LogisticsAugments.RemoteCondition::new);
+    public static final Supplier<LogisticsAugments.DualThreshold> DUAL_THRESHOLD_AUGMENT = ITEMS.register("dual_threshold_augment", LogisticsAugments.DualThreshold::new);
+    public static final Supplier<LogisticsAugments.Timing> TIMING_AUGMENT = ITEMS.register("timing_augment", LogisticsAugments.Timing::new);
+    public static final Supplier<LogisticsAugments.ChemicalTransfer> CHEMICAL_TRANSFER_AUGMENT = ITEMS.register("chemical_transfer_augment", LogisticsAugments.ChemicalTransfer::new);
+    public static final Supplier<LogisticsUpgrades.ChemicalTransfer> CHEMICAL_TRANSFER_UPGRADE = ITEMS.register("chemical_transfer_upgrade", LogisticsUpgrades.ChemicalTransfer::new);
     private static final List<Supplier<? extends Item>> BASE_ITEMS = List.of(
             module("remote_condition_module", Kind.CONDITION),
             module("timing_module", Kind.TIMER),
             module("energy_dispatch_module", Kind.ENERGY),
-            module("fluid_distribution_module", Kind.FLUID), FLUID_MK3);
+            module("fluid_distribution_module", Kind.FLUID), FLUID_MK3,
+            REMOTE_CONDITION_AUGMENT, DUAL_THRESHOLD_AUGMENT, TIMING_AUGMENT,
+            CHEMICAL_TRANSFER_AUGMENT, CHEMICAL_TRANSFER_UPGRADE);
 
     private static Supplier<LogisticsModule> module(String id, Kind kind) {
         return ITEMS.register(id, () -> new LogisticsModule(kind));

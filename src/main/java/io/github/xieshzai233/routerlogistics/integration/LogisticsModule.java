@@ -3,6 +3,7 @@ package io.github.xieshzai233.routerlogistics.integration;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.Supplier;
 
 import io.github.xieshzai233.routerlogistics.RouterLogistics;
 import io.github.xieshzai233.routerlogistics.logic.Allocation;
@@ -94,15 +95,65 @@ public final class LogisticsModule extends SenderModule2 {
             CompoundTag config = tag.getCompound(CONFIG);
             CompoundTag state = tag.getCompound(STATE);
             if (state.getBoolean("locked")) return false;
-            return switch (kind) {
+            if (!conditionGate(router, level, config, state)) return false;
+            if (!timingGate(router, level, config, state)) return false;
+            boolean moved = switch (kind) {
                 case CONDITION -> evaluateCondition(level, getTarget(), config) == InventoryCondition.Outcome.MATCH;
                 case TIMER -> timer(router, level, config, state);
                 case ENERGY -> distributeEnergy(router, level, config, state);
                 case FLUID -> distributeFluid(router, level, config, state);
             };
+            if (moved && hasAugment(RouterLogistics.TIMING_AUGMENT::get)) {
+                state.putLong("timing_cooldown_until", level.getGameTime() + bound(config, "timing_cooldown", 20));
+                save(router, state);
+            }
+            return moved;
+        }
+
+        private boolean hasAugment(Supplier<net.minecraft.world.item.Item> augment) {
+            return getAugmentCount(augment) > 0;
+        }
+
+        private boolean conditionGate(ModularRouterBlockEntity router, ServerLevel level, CompoundTag config, CompoundTag state) {
+            if (!hasAugment(RouterLogistics.REMOTE_CONDITION_AUGMENT::get)) return true;
+            ModuleTarget target = getTarget();
+            if (target == null || !available(router, level, target)) return false;
+            var observation = config.getBoolean("measure_fluid")
+                    ? RemoteInventory.fluids(level, target, stack -> getFilter().isEmpty() || getFilter().testFluid(stack.getFluid()))
+                    : RemoteInventory.items(level, target, stack -> getFilter().isEmpty() || getFilter().test(stack));
+            if (observation.isEmpty()) return false;
+            boolean dual = hasAugment(RouterLogistics.DUAL_THRESHOLD_AUGMENT::get);
+            if (!dual) {
+                var comparison = config.getBoolean("below") ? InventoryCondition.Comparison.BELOW : InventoryCondition.Comparison.AT_LEAST;
+                long threshold = config.contains("threshold") ? Math.max(0, config.getLong("threshold")) : 1;
+                return new InventoryCondition(comparison, threshold).evaluate(observation) == InventoryCondition.Outcome.MATCH;
+            }
+            long low = Math.max(0, config.getLong("low_threshold"));
+            long high = Math.max(0, config.getLong("high_threshold"));
+            if (high <= low) return false;
+            long amount = observation.getAsLong();
+            boolean enabled = state.getBoolean("threshold_enabled");
+            if (amount < low) enabled = true;
+            else if (amount >= high) enabled = false;
+            state.putBoolean("threshold_enabled", enabled);
+            save(router, state);
+            return enabled;
+        }
+
+        private boolean timingGate(ModularRouterBlockEntity router, ServerLevel level, CompoundTag config, CompoundTag state) {
+            if (!hasAugment(RouterLogistics.TIMING_AUGMENT::get)) return true;
+            long now = level.getGameTime();
+            long first = state.getLong("timing_first_run");
+            if (first == 0) {
+                state.putLong("timing_first_run", now + bound(config, "timing_delay", 0));
+                save(router, state);
+                return bound(config, "timing_delay", 0) == 0;
+            }
+            return now >= first && now >= state.getLong("timing_cooldown_until");
         }
 
         private InventoryCondition.Outcome evaluateCondition(ServerLevel level, ModuleTarget target, CompoundTag config) {
+            if (target == null) return InventoryCondition.Outcome.UNAVAILABLE;
             var observation = config.getBoolean("measure_fluid")
                     ? RemoteInventory.fluids(level, target, stack -> getFilter().isEmpty() || getFilter().testFluid(stack.getFluid()))
                     : RemoteInventory.items(level, target, stack -> getFilter().isEmpty() || getFilter().test(stack));

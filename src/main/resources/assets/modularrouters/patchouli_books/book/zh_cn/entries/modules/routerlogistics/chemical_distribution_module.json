@@ -1,0 +1,21 @@
+{
+  "name": "化学品分配模块",
+  "category": "modularrouters:modules",
+  "icon": "routerlogistics:chemical_distribution_module",
+  "sortnum": 108,
+  "flag": "mod:mekanism",
+  "pages": [
+    {
+      "type": "text",
+      "text": "将缓存中一个兼容罐里的 Mekanism 化学品分给同维度最多 8 个绑定目标。不传输放射性化学品。"
+    },
+    {
+      "type": "text",
+      "text": "手持模块用 $(thing)/routerlogistics set strategy <值>/$ 选策略：0 轮询、1 按权重、2 按可接收量。用 $(thing)/routerlogistics targets/$ 查看编号，再用 $(thing)/routerlogistics target <编号> weight <值>/$ 设置权重。"
+    },
+    {
+      "type": "crafting",
+      "recipe": "routerlogistics:chemical_distribution_module"
+    }
+  ]
+}

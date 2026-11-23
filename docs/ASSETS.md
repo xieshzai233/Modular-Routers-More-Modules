@@ -1,13 +1,25 @@
 # Item artwork
 
-Original 16×16 sprites for Router Logistics. The project did not copy any third-party texture, model, or icon. These assets use the project MIT license.
+## Newly revised generic items
+
+The module, augment, and upgrade backplates are 32×32 nearest-neighbour 2× versions of Modular Routers 13.2.7 shared item layers. This preserves the original plate appearance at inventory scale while allowing higher-resolution foregrounds. The backplates are bundled under `assets/routerlogistics/textures/item/base/` and attributed in `META-INF/THIRD-PARTY-LICENSES/Modular-Routers.txt`.
+
+Both `remote_condition_module` and `remote_inventory_augment` reference the same vanilla spyglass, centered at the same size. `dual_threshold_augment` places two vanilla redstone comparators side by side, with the right sprite mirrored so the two output ends point inward. The two timing items retain the vanilla clock's `clock_00` frame.
+
+`chemical_transfer_augment` and `chemical_transfer_upgrade` share `chemical_tank_icon.png`, taken from the owner's supplied 16×16 reference. Only the near-black JPEG background is removed. The intact 8×13 tank, including its green cap and hazard stripe, is doubled with nearest-neighbour sampling and centered on a transparent 32×32 canvas. There is no tap or arrow. The original chemical module artwork is unchanged. Mekanism attribution remains in `META-INF/THIRD-PARTY-LICENSES/Mekanism.txt`.
+
+The high-pressure fluid upgrade and its augment were cancelled by the owner and removed from registration, recipes, models, textures, and implementation. They are not supported items.
+
+## Existing module artwork
 
 | Item ID | Icon design |
 | --- | --- |
-| `chemical_mode_upgrade` | upright canister with a turquoise inspection window |
-| `energy_dispatch_module` | electrical trace branching to a secondary terminal |
-| `fluid_distribution_module` | three-port blue manifold |
-| `remote_condition_module` | sensor head with a branching contact |
-| `timing_module` | round clock face and pointer |
+| `chemical_module_mk1` | Mekanism Basic Chemical Tank front and metal quick coupling for adjacent transfer |
+| `chemical_module_mk2` | Mekanism Advanced Chemical Tank (red valve) with an amber reach arrow |
+| `chemical_module_mk3` | Mekanism Ultimate Chemical Tank (purple valve) with a violet portal for cross-dimension transfer |
+| `chemical_distribution_module` | Mekanism Elite Chemical Tank (cyan valve) surrounded by four outward-facing teal corners |
+| `fluid_module_mk3` | Modular Routers Fluid Mk2 bucket and tier rails, plus a violet badge in the upper right |
+| `fluid_distribution_module` | Blue water drop surrounded by four outward-facing blue corners |
+| `energy_dispatch_module` | Gold lightning bolt feeding two green terminals |
 
-The editable `.grid` and `.mcpx` are stored in `art/`. The PNGs are in `src/main/resources/assets/routerlogistics/textures/item/`. Regenerate with `mc-asset` MCP `render_pixel_asset` (0.6.0), providing `gridPath`, `outputMcpxPath`, `outputPngPath`, and `profile: minecraft:item`; omit `gridText`. All five were analyzed and passed `validate_asset` with Minecraft 1.21.1 and `minecraft:item`. `art/item-contact-sheet.png` is an enlarged visual review sheet, not a runtime asset. Static asset checks do not verify creative-tab, handheld, or recipe behavior in game.
+Editable custom 32×32 artwork sources live in `art/`; runtime model JSON is in `assets/routerlogistics/models/item/`. Direct Minecraft/Mekanism/MR texture references remain dependency assets and are not duplicated unless explicitly noted. The new layered icons have not been game-verified; static resource checks and in-game rendering must be reported separately.

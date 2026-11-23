@@ -32,6 +32,7 @@ import net.minecraft.world.level.Level;
 public class ChemicalModule extends ModuleItem implements ChemicalModuleOptions {
     public enum Variant { ADJACENT, REMOTE, CROSS_DIMENSION, DISTRIBUTION }
     private static final String STATE = "routerlogistics_chemical_state";
+    private static final String LOCK = "routerlogistics_chemical_fault";
     private static final int UNIT_RATE = 250;
     private final Variant variant;
 
@@ -103,26 +104,81 @@ public class ChemicalModule extends ModuleItem implements ChemicalModuleOptions 
 
         @Override public boolean execute(ModularRouterBlockEntity router) {
             if (!(router.getLevel() instanceof ServerLevel) || executing) return false;
-            if (moduleStack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getBoolean(STATE)) return false;
+            var data = moduleStack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+            if (data.getBoolean(LOCK) || data.getBoolean(STATE)) return false;
             var installed = router.getBufferItemStack();
             if (ChemicalTankSlot.installed(router) == null) return false;
             var config = moduleStack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY)
                     .copyTag().getCompound(LogisticsModule.CONFIG);
+            var state = moduleStack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY)
+                    .copyTag().getCompound(STATE);
+            if (!conditionGate(router, config, state)) return false;
+            if (!timingGate(router, state)) return false;
             var samples = getFilter().getRawStacks().stream().map(ChemicalModule::chemicalFrom)
                     .filter(java.util.Objects::nonNull).toList();
             if (samples.size() != getFilter().getRawStacks().size()) return false;
             Predicate<ChemicalStack> filter = stack -> !stack.isRadioactive()
                     && samples.stream().anyMatch(sample -> ChemicalStack.isSameChemical(sample, stack)) == getFilter().isWhiteList();
-            int limit = UNIT_RATE * getItemsPerTick(router);
+            int batchMultiplier = 1 << Math.min(3, getAugmentCount(RouterLogistics.CHEMICAL_TRANSFER_AUGMENT::get));
+            int limit = Math.min(4_000, UNIT_RATE * getItemsPerTick(router) * batchMultiplier);
+            limit = ChemicalBudget.request(router, limit, router.getUpgradeCount(RouterLogistics.CHEMICAL_TRANSFER_UPGRADE.get()));
+            if (limit <= 0) return false;
             executing = true;
             try {
-                if (variant == Variant.DISTRIBUTION) return distribute(router, installed, filter, config, limit);
+                if (variant == Variant.DISTRIBUTION) return finish(router, state, distribute(router, installed, filter, config, limit));
                 var remote = ChemicalTargets.resolve(router, getTarget(), variant == Variant.CROSS_DIMENSION);
-                return apply(router, installed, TankChemicalTransfer.move(installed, remote,
-                        config.getBoolean("pull"), limit, filter)) > 0;
+                return finish(router, state, apply(router, installed, TankChemicalTransfer.move(installed, remote,
+                        config.getBoolean("pull"), limit, filter)) > 0);
             } finally {
                 executing = false;
             }
+        }
+
+        private boolean conditionGate(ModularRouterBlockEntity router, CompoundTag config, CompoundTag state) {
+            if (variant == Variant.DISTRIBUTION) return true;
+            if (getAugmentCount(RouterLogistics.REMOTE_CONDITION_AUGMENT::get) <= 0) return true;
+            var target = getTarget();
+            var remote = ChemicalTargets.resolve(router, target, variant == Variant.CROSS_DIMENSION);
+            if (remote == null) return false;
+            long amount = 0;
+            try {
+                for (int tank = 0; tank < remote.getChemicalTanks(); tank++) {
+                    var stack = remote.getChemicalInTank(tank);
+                    if (!stack.isEmpty() && !stack.isRadioactive()) amount += stack.getAmount();
+                }
+            } catch (RuntimeException failure) {
+                return false;
+            }
+            if (getAugmentCount(RouterLogistics.DUAL_THRESHOLD_AUGMENT::get) <= 0) {
+                long threshold = Math.max(0, config.getLong("threshold"));
+                return config.getBoolean("below") ? amount < threshold : amount >= threshold;
+            }
+            long low = Math.max(0, config.getLong("low_threshold"));
+            long high = Math.max(0, config.getLong("high_threshold"));
+            if (high <= low) return false;
+            boolean enabled = state.getBoolean("threshold_enabled");
+            if (amount < low) enabled = true;
+            else if (amount >= high) enabled = false;
+            state.putBoolean("threshold_enabled", enabled);
+            CustomData.update(DataComponents.CUSTOM_DATA, moduleStack, data -> data.put(STATE, state.copy()));
+            router.setChanged();
+            return enabled;
+        }
+
+        private boolean timingGate(ModularRouterBlockEntity router, CompoundTag state) {
+            if (getAugmentCount(RouterLogistics.TIMING_AUGMENT::get) <= 0) return true;
+            long now = router.nonNullLevel().getGameTime();
+            long until = state.getLong("timing_cooldown_until");
+            return now >= until;
+        }
+
+        private boolean finish(ModularRouterBlockEntity router, CompoundTag state, boolean moved) {
+            if (moved && getAugmentCount(RouterLogistics.TIMING_AUGMENT::get) > 0) {
+                state.putLong("timing_cooldown_until", router.nonNullLevel().getGameTime() + 20);
+                CustomData.update(DataComponents.CUSTOM_DATA, moduleStack, data -> data.put(STATE, state.copy()));
+                router.setChanged();
+            }
+            return moved;
         }
 
         private boolean distribute(ModularRouterBlockEntity router, ItemStack installed, Predicate<ChemicalStack> filter,
@@ -143,7 +199,7 @@ public class ChemicalModule extends ModuleItem implements ChemicalModuleOptions 
             for (int i = 0; i < targets.size(); i++) {
                 IChemicalHandler remote = remotes.get(i);
                 int weight = config.getCompound("targets").getCompound(LogisticsModule.targetKey(targets.get(i))).getInt("weight");
-                int acceptance = remote == null ? 0 : TransferProbe.read("chemical distribution target simulation",
+                int acceptance = remote == null || !distributionCondition(router, remote, config, targets.get(i)) ? 0 : TransferProbe.read("chemical distribution target simulation",
                         () -> Math.toIntExact(TankChemicalTransfer.accepted(remote, chemical, Action.SIMULATE)), 0);
                 capacities.add(new Allocation.FluidTarget(Math.max(1, weight), acceptance));
             }
@@ -170,6 +226,36 @@ public class ChemicalModule extends ModuleItem implements ChemicalModuleOptions 
             return moved;
         }
 
+        private boolean distributionCondition(ModularRouterBlockEntity router, IChemicalHandler remote,
+                                              CompoundTag config, me.desht.modularrouters.logic.ModuleTarget target) {
+            if (getAugmentCount(RouterLogistics.REMOTE_CONDITION_AUGMENT::get) <= 0) return true;
+            long amount = 0;
+            try {
+                for (int tank = 0; tank < remote.getChemicalTanks(); tank++) {
+                    var stack = remote.getChemicalInTank(tank);
+                    if (!stack.isEmpty() && !stack.isRadioactive()) amount += stack.getAmount();
+                }
+            } catch (RuntimeException failure) {
+                return false;
+            }
+            if (getAugmentCount(RouterLogistics.DUAL_THRESHOLD_AUGMENT::get) <= 0) {
+                long threshold = Math.max(0, config.getLong("threshold"));
+                return config.getBoolean("below") ? amount < threshold : amount >= threshold;
+            }
+            long low = Math.max(0, config.getLong("low_threshold"));
+            long high = Math.max(0, config.getLong("high_threshold"));
+            if (high <= low) return false;
+            String key = "threshold_" + LogisticsModule.targetKey(target);
+            CompoundTag state = moduleStack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getCompound(STATE);
+            boolean enabled = state.getBoolean(key);
+            if (amount < low) enabled = true;
+            else if (amount >= high) enabled = false;
+            state.putBoolean(key, enabled);
+            CustomData.update(DataComponents.CUSTOM_DATA, moduleStack, data -> data.put(STATE, state.copy()));
+            router.setChanged();
+            return enabled;
+        }
+
         private long apply(ModularRouterBlockEntity router, ItemStack before, TankChemicalTransfer.Result result) {
             if (result.replacement() != null && router.getBufferItemStack() != before) {
                 lock(router, new IllegalStateException("The installed tank changed during an external transfer"));
@@ -181,7 +267,7 @@ public class ChemicalModule extends ModuleItem implements ChemicalModuleOptions 
         }
 
         private void lock(ModularRouterBlockEntity router, RuntimeException fault) {
-            CustomData.update(DataComponents.CUSTOM_DATA, moduleStack, data -> data.putBoolean(STATE, true));
+            CustomData.update(DataComponents.CUSTOM_DATA, moduleStack, data -> data.putBoolean(LOCK, true));
             router.setChanged();
             RouterLogistics.LOGGER.error("Chemical module stopped after an ambiguous transfer at {}", router.getBlockPos(), fault);
         }

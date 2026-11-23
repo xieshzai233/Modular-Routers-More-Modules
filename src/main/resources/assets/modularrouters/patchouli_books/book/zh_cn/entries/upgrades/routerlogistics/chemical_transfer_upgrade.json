@@ -1,0 +1,21 @@
+{
+  "name": "化学品传输升级",
+  "category": "modularrouters:upgrades",
+  "icon": "routerlogistics:chemical_transfer_upgrade",
+  "sortnum": 113,
+  "flag": "mod:mekanism",
+  "pages": [
+    {
+      "type": "text",
+      "text": "安装在路由器的升级槽。它为同一路由器上的化学品模块提供共享传输额度，而不是为每个目标单独分配额度。"
+    },
+    {
+      "type": "text",
+      "text": "单个已安装堆叠最多四件。不扩大储罐容量，也不影响普通流体或 FE。模块自身的限制和目标罐的状态仍会限制实际传输量。"
+    },
+    {
+      "type": "crafting",
+      "recipe": "routerlogistics:chemical_transfer_upgrade"
+    }
+  ]
+}

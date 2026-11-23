@@ -1,0 +1,20 @@
+{
+  "name": "计时控制模块",
+  "category": "modularrouters:modules",
+  "icon": "routerlogistics:timing_module",
+  "sortnum": 104,
+  "pages": [
+    {
+      "type": "text",
+      "text": "独立计时模块可检查绑定库存并输出弱红石信号：满足条件时向左，不满足时向右。目标无法读取时，不会把它判成条件不满足。"
+    },
+    {
+      "type": "text",
+      "text": "手持模块，用 $(thing)/routerlogistics set delay <刻>/$ 和 $(thing)/routerlogistics set cooldown <刻>/$ 设置延迟与冷却，两者默认都是 20 游戏刻。threshold、below 和 measure_fluid 的用法与远端库存条件模块相同。"
+    },
+    {
+      "type": "crafting",
+      "recipe": "routerlogistics:timing_module"
+    }
+  ]
+}

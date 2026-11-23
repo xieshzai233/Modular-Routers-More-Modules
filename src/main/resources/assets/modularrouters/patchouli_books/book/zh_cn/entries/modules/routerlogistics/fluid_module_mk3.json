@@ -1,0 +1,20 @@
+{
+  "name": "流体模块 Mk3",
+  "category": "modularrouters:modules",
+  "icon": "routerlogistics:fluid_module_mk3",
+  "sortnum": 100,
+  "pages": [
+    {
+      "type": "text",
+      "text": "在路由器缓存中的流体容器和一个绑定储罐之间双向传输，可跨维度。"
+    },
+    {
+      "type": "text",
+      "text": "潜行右击兼容储罐以绑定该面。在模块界面设置传输方向和过滤规则。两端维度必须允许传输，目标区块须已加载。不会直接放置或抽取世界中的液体。"
+    },
+    {
+      "type": "crafting",
+      "recipe": "routerlogistics:fluid_module_mk3"
+    }
+  ]
+}

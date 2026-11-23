@@ -2,6 +2,7 @@ package io.github.xieshzai233.routerlogistics.integration;
 
 import java.util.Optional;
 
+import io.github.xieshzai233.routerlogistics.RouterLogistics;
 import io.github.xieshzai233.routerlogistics.logic.TransferProbe;
 import me.desht.modularrouters.ModularRouters;
 import me.desht.modularrouters.block.tile.ModularRouterBlockEntity;
@@ -62,9 +63,48 @@ public final class FluidModule3 extends ModuleItem implements ITargetedModule, I
         }
         @Override public ModuleTarget getTarget() { return pinned == null ? super.getTarget() : pinned; }
 
+        private boolean timingReady(ServerLevel level) {
+            if (getAugmentCount(RouterLogistics.TIMING_AUGMENT::get) <= 0) return true;
+            var data = moduleStack.getOrDefault(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
+                    net.minecraft.world.item.component.CustomData.EMPTY).copyTag();
+            var state = data.getCompound("routerlogistics_timing_state");
+            long now = level.getGameTime();
+            if (!state.contains("first")) {
+                state.putLong("first", now + 0);
+                net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
+                        moduleStack, tag -> tag.put("routerlogistics_timing_state", state.copy()));
+                return true;
+            }
+            return now >= data.getLong("routerlogistics_timing_cooldown");
+        }
+
+        private boolean conditionReady(ServerLevel origin, ModuleTarget target) {
+            if (getAugmentCount(RouterLogistics.REMOTE_CONDITION_AUGMENT::get) <= 0) return true;
+            if (!target.isSameWorld(origin) || !origin.isLoaded(target.gPos.pos())) return false;
+            var data = moduleStack.getOrDefault(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
+                    net.minecraft.world.item.component.CustomData.EMPTY).copyTag();
+            var config = data.getCompound(LogisticsModule.CONFIG);
+            var amount = RemoteInventory.fluids(origin, target, stack -> getFilter().isEmpty() || getFilter().testFluid(stack.getFluid()));
+            if (amount.isEmpty()) return false;
+            long threshold = Math.max(0, config.getLong("threshold"));
+            boolean below = config.getBoolean("below");
+            if (getAugmentCount(RouterLogistics.DUAL_THRESHOLD_AUGMENT::get) <= 0) return below ? amount.getAsLong() < threshold : amount.getAsLong() >= threshold;
+            long low = Math.max(0, config.getLong("low_threshold"));
+            long high = Math.max(0, config.getLong("high_threshold"));
+            if (high <= low) return false;
+            boolean enabled = data.getBoolean("routerlogistics_threshold_enabled");
+            if (amount.getAsLong() < low) enabled = true;
+            else if (amount.getAsLong() >= high) enabled = false;
+            final boolean result = enabled;
+            net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
+                    moduleStack, tag -> tag.putBoolean("routerlogistics_threshold_enabled", result));
+            return enabled;
+        }
+
         @Override public boolean execute(ModularRouterBlockEntity router) {
             var target = super.getTarget();
             if (pinned != null || !(router.getLevel() instanceof ServerLevel origin) || target == null) return false;
+            if (!timingReady(origin) || !conditionReady(origin, target)) return false;
             var blacklist = ModularRouters.getDimensionBlacklist();
             if (blacklist.test(origin.dimension().location()) || blacklist.test(target.gPos.dimension().location())) return false;
             var remote = origin.getServer().getLevel(target.gPos.dimension());
@@ -78,7 +118,12 @@ public final class FluidModule3 extends ModuleItem implements ITargetedModule, I
                 @Override public Optional<IFluidHandler> getFluidHandler() { return Optional.of(capability); }
             };
             try {
-                return super.execute(router);
+                boolean moved = super.execute(router);
+                if (moved && getAugmentCount(RouterLogistics.TIMING_AUGMENT::get) > 0) {
+                    net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
+                            moduleStack, data -> data.putLong("routerlogistics_timing_cooldown", origin.getGameTime() + 20));
+                }
+                return moved;
             } catch (RuntimeException fault) {
                 io.github.xieshzai233.routerlogistics.RouterLogistics.LOGGER.error("Fluid Mk3 stopped at {}", router.getBlockPos(), fault);
                 net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA,

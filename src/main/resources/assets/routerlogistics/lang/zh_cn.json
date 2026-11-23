@@ -11,5 +11,10 @@
   "item.routerlogistics.chemical_module_mk2": "化学品模块 Mk2",
   "item.routerlogistics.chemical_module_mk3": "化学品模块 Mk3",
   "item.routerlogistics.chemical_distribution_module": "化学品分配模块",
-  "item.routerlogistics.fluid_module_mk3": "流体模块 Mk3"
+  "item.routerlogistics.fluid_module_mk3": "流体模块 Mk3",
+  "item.routerlogistics.remote_inventory_augment": "远端库存条件拓展",
+  "item.routerlogistics.dual_threshold_augment": "双阈值拓展",
+  "item.routerlogistics.timing_augment": "计时拓展",
+  "item.routerlogistics.chemical_transfer_augment": "化学品传输拓展",
+  "item.routerlogistics.chemical_transfer_upgrade": "化学品传输升级"
 }

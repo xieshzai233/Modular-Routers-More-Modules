@@ -1,0 +1,20 @@
+{
+  "name": "Fluid Module Mk3",
+  "category": "modularrouters:modules",
+  "icon": "routerlogistics:fluid_module_mk3",
+  "sortnum": 100,
+  "pages": [
+    {
+      "type": "text",
+      "text": "Moves fluid in either direction between a fluid container in the router buffer and one bound tank, even across dimensions."
+    },
+    {
+      "type": "text",
+      "text": "Sneak-right-click a compatible tank to bind its side. Set the direction and filter in the module GUI. Both dimensions must be allowed, and the target chunk must already be loaded. This module does not place or collect world fluid."
+    },
+    {
+      "type": "crafting",
+      "recipe": "routerlogistics:fluid_module_mk3"
+    }
+  ]
+}

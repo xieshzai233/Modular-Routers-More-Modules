@@ -11,5 +11,10 @@
   "item.routerlogistics.chemical_module_mk2": "Chemical Module Mk2",
   "item.routerlogistics.chemical_module_mk3": "Chemical Module Mk3",
   "item.routerlogistics.chemical_distribution_module": "Chemical Distribution Module",
-  "item.routerlogistics.fluid_module_mk3": "Fluid Module Mk3"
+  "item.routerlogistics.fluid_module_mk3": "Fluid Module Mk3",
+  "item.routerlogistics.remote_inventory_augment": "Remote Inventory Condition Augment",
+  "item.routerlogistics.dual_threshold_augment": "Dual Threshold Augment",
+  "item.routerlogistics.timing_augment": "Timing Augment",
+  "item.routerlogistics.chemical_transfer_augment": "Chemical Transfer Augment",
+  "item.routerlogistics.chemical_transfer_upgrade": "Chemical Transfer Upgrade"
 }
