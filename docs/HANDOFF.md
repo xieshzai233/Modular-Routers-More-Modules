@@ -56,7 +56,7 @@ Java 根包：`io.github.xieshzai233.routerlogistics`。
 | `integration/LogisticsModule.java`、`LogisticsCommands.java`、`RemoteInventory.java` | 现有远端库存条件模块、计时模块、精细能量模块、普通流体分配模块以及 `/routerlogistics` 聊天命令配置。未知远端库存不当作零。目标配置按维度、坐标和面绑定。它不是独立 GUI。 |
 | `integration/EnergyDispatch.java`、`FluidDistribution.java` | FE 调度及普通流体多目标分配策略。 |
 | `logic/Allocation.java`、`FluidPass.java`、`TransferProbe.java`、`ControlSequence.java`、`InventoryCondition.java` | 分配、额度、能力探测与计时/条件逻辑；测试源码在 `src/test/java`。单元测试不能代替真实 handler/游戏集成测试。 |
-| `mode/ModeRegistry.java`、`RouterModes.java` | 使用 MR `ExecuteModuleEvent` 的小型内部实验性模式入口；没有注册新模式，不是 RouterUpgradeCore 的等价替代。新增专用模块不经过它。不要恢复 Core 依赖或隐藏库存旧路线。 |
+| `mode/`（已于 0.1.1 删除） | 原为无注册入口的实验性模式分派，从未启用；不要恢复 Core 依赖或隐藏库存旧路线。 |
 
 传输审查重点：拒绝接收与部分接收、模拟/执行不一致、写入后抛异常、跨维度目标未加载/能力失效、化学罐取出与存读档。对不遵守 handler 契约的第三方实现不承诺事务原子性；未知写入不能盲目自动重试，以免复制物品。
 

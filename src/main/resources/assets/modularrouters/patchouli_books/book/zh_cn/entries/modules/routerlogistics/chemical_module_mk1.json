@@ -11,7 +11,7 @@
     },
     {
       "type": "text",
-      "text": "手持模块，使用 $(thing)/routerlogistics set pull 1/$ 拉入缓存罐，设为 0 则向外发送。将装有目标化学品的罐用作过滤样本。不传输放射性化学品。"
+      "text": "手持模块，使用 $(thing)/routerlogistics set pull 1/$ 拉入缓存罐，设为 0 则向外发送。将装有目标化学品的罐用作过滤样本。不传输放射性化学品。 若一次传输结果不确定，模块会自我锁定；手持它执行 /routerlogistics unlock 可解除。"
     },
     {
       "type": "crafting",

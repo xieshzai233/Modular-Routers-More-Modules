@@ -10,7 +10,7 @@
     },
     {
       "type": "text",
-      "text": "Sneak-right-click a compatible tank to bind its side. Set the direction and filter in the module GUI. Both dimensions must be allowed, and the target chunk must already be loaded. This module does not place or collect world fluid."
+      "text": "Sneak-right-click a compatible tank to bind its side. Set the direction and filter in the module GUI. Both dimensions must be allowed, and the target chunk must already be loaded. This module does not place or collect world fluid. If a transfer outcome is ambiguous the module locks itself; hold it and run /routerlogistics unlock to clear that state."
     },
     {
       "type": "crafting",

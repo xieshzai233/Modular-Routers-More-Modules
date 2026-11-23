@@ -158,8 +158,9 @@ public class ChemicalModule extends ModuleItem implements ChemicalModuleOptions 
         private ModuleTarget adjacentTarget(ModularRouterBlockEntity router, ServerLevel level) {
             var facing = getAbsoluteFacing();
             var pos = router.getBlockPos().relative(facing);
-            return new ModuleTarget(GlobalPos.of(level.dimension(), pos), facing.getOpposite(),
-                    level.getBlockState(pos).getBlock().getDescriptionId());
+            // Reading a block would load its chunk; the target lookup below rejects unloaded positions anyway.
+            String translationKey = level.isLoaded(pos) ? level.getBlockState(pos).getBlock().getDescriptionId() : "";
+            return new ModuleTarget(GlobalPos.of(level.dimension(), pos), facing.getOpposite(), translationKey);
         }
 
         private boolean conditionGate(ModularRouterBlockEntity router, ModuleTarget target,

@@ -10,7 +10,7 @@
     },
     {
       "type": "text",
-      "text": "手持模块，输入 $(thing)/routerlogistics set strategy 0/$ 选择轮询，1 为按权重，2 为按可接收容量。$(thing)set transfer_limit/$ 设定每轮上限，默认 250 mB。用 $(thing)/routerlogistics targets/$ 查看目标编号。 装入远端库存条件拓展后，本模块还可设置 threshold、below、low_threshold 和 high_threshold，并对每个绑定目标分别判断。"
+      "text": "手持模块，输入 $(thing)/routerlogistics set strategy 0/$ 选择轮询，1 为按权重，2 为按可接收容量。$(thing)set transfer_limit/$ 设定每轮上限，默认 250 mB。用 $(thing)/routerlogistics targets/$ 查看目标编号。 装入远端库存条件拓展后，本模块还可设置 threshold、below、low_threshold 和 high_threshold，并对每个绑定目标分别判断。 若一次传输结果不确定，模块会自我锁定；手持它执行 /routerlogistics unlock 可解除。"
     },
     {
       "type": "crafting",
