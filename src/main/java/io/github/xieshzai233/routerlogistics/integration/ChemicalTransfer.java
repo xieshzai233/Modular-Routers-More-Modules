@@ -22,34 +22,44 @@ final class ChemicalTransfer {
     static Result move(IChemicalHandler source, IChemicalHandler dest, long max, Predicate<ChemicalStack> filter) {
         if (source == null || dest == null || max <= 0) return Result.idle();
         try {
-            var drainable = source.extractChemical(max, Action.SIMULATE);
-            if (drainable.isEmpty() || drainable.getAmount() > max
-                    || drainable.isRadioactive() || !filter.test(drainable)) {
-                return Result.idle();
-            }
-            long fillable = drainable.getAmount() - dest.insertChemical(drainable.copy(), Action.SIMULATE).getAmount();
-            if (fillable <= 0) return Result.idle();
-            var offered = drainable.copyWithAmount(Math.min(fillable, drainable.getAmount()));
-            var drained = source.extractChemical(offered, Action.EXECUTE);
-            if (drained.isEmpty()) return Result.idle();
-            if (drained.getAmount() > offered.getAmount() || !ChemicalStack.isSameChemical(drained, offered)) {
-                restore(source, drained);
-                return new Result(ChemicalStack.EMPTY, new IllegalStateException("Source returned an unexpected chemical"));
-            }
-            var remainder = dest.insertChemical(drained.copy(), Action.EXECUTE);
-            long accepted = drained.getAmount() - remainder.getAmount();
-            if (accepted < 0 || remainder.getAmount() > drained.getAmount()) {
-                restore(source, drained);
-                return new Result(ChemicalStack.EMPTY, new IllegalStateException("Target reported an invalid remainder"));
-            }
-            if (!remainder.isEmpty()) {
-                var unreturned = restore(source, remainder);
-                if (!unreturned.isEmpty()) {
-                    return new Result(drained.copyWithAmount(accepted),
-                            new IllegalStateException("Target rejected part of the batch and the source refused the return"));
+            for (int slot = 0; slot < source.getChemicalTanks(); slot++) {
+                // Pick the slot first, so a non-matching tank cannot block a matching one behind it.
+                var candidate = source.extractChemical(slot, max, Action.SIMULATE);
+                if (candidate.isEmpty() || candidate.getAmount() > max
+                        || candidate.isRadioactive() || !filter.test(candidate)) {
+                    continue;
                 }
+                long fillable = candidate.getAmount() - dest.insertChemical(candidate.copy(), Action.SIMULATE).getAmount();
+                if (fillable <= 0) return Result.idle();
+                var offered = candidate.copyWithAmount(Math.min(fillable, candidate.getAmount()));
+                var drained = source.extractChemical(slot, offered, Action.EXECUTE);
+                if (drained.isEmpty()) continue;
+                if (drained.getAmount() > offered.getAmount() || !ChemicalStack.isSameChemical(drained, offered)) {
+                    restore(source, drained);
+                    return new Result(ChemicalStack.EMPTY, new IllegalStateException("Source returned an unexpected chemical"));
+                }
+                ChemicalStack remainder;
+                try {
+                    remainder = dest.insertChemical(drained.copy(), Action.EXECUTE);
+                } catch (RuntimeException fault) {
+                    // The target may have accepted before throwing; charge the batch rather than resending it.
+                    return new Result(offered, fault);
+                }
+                long accepted = drained.getAmount() - remainder.getAmount();
+                if (accepted < 0 || remainder.getAmount() > drained.getAmount()) {
+                    restore(source, drained);
+                    return new Result(ChemicalStack.EMPTY, new IllegalStateException("Target reported an invalid remainder"));
+                }
+                if (!remainder.isEmpty()) {
+                    var unreturned = restore(source, remainder);
+                    if (!unreturned.isEmpty()) {
+                        return new Result(drained.copyWithAmount(accepted),
+                                new IllegalStateException("Target rejected part of the batch and the source refused the return"));
+                    }
+                }
+                return new Result(accepted == 0 ? ChemicalStack.EMPTY : drained.copyWithAmount(accepted), null);
             }
-            return new Result(accepted == 0 ? ChemicalStack.EMPTY : drained.copyWithAmount(accepted), null);
+            return Result.idle();
         } catch (RuntimeException fault) {
             return new Result(ChemicalStack.EMPTY, fault);
         }

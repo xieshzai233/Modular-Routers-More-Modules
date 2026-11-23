@@ -54,6 +54,17 @@ public final class SettingSpec {
         };
     }
 
+    /** Value the runtime actually uses when the key is absent; the GUI must show the same number. */
+    public static int defaultValue(Field field) {
+        return switch (field.key()) {
+            case "transfer_limit" -> 250;
+            case "delay", "cooldown" -> 20;
+            case "weight" -> 1;
+            case "strategy", "pull", "below", "measure_fluid" -> 0;
+            default -> field.min();
+        };
+    }
+
     public static boolean valid(Profile profile, String key, int value, boolean perTarget) {
         for (Field field : perTarget ? target(profile) : global(profile)) {
             if (field.key().equals(key)) return field.accepts(value);

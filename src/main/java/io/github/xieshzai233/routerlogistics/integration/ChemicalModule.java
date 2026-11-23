@@ -152,12 +152,15 @@ public class ChemicalModule extends ModuleItem implements ChemicalModuleOptions 
                 if (variant == Variant.DISTRIBUTION) {
                     moved = pull ? gather(router, tank, filter, limit) : distribute(router, tank, filter, config, limit);
                 } else {
+                    if (bound != null && SettingsStore.blocked(moduleStack, LogisticsModule.targetKey(bound), now)) return false;
                     var remote = ChemicalTargets.resolve(router, bound, variant == Variant.CROSS_DIMENSION);
                     if (remote == null) return false;
                     moved = pull ? transfer(router, remote, tank, bound, limit, filter)
                             : transfer(router, tank, remote, bound, limit, filter);
                 }
                 if (moved > 0) {
+                    // The tank lives in the buffer slot; mark the router so the new contents are saved.
+                    router.setChanged();
                     ChemicalBudget.commit(router, (int) Math.min(Integer.MAX_VALUE, moved), upgrades);
                     SettingsStore.storeQuarantine(moduleStack, null, Quarantine.CLEAR);
                     if (getAugmentCount(RouterLogistics.TIMING_AUGMENT::get) > 0) {

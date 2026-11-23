@@ -25,7 +25,7 @@ public final class LogisticsAugments {
         }
 
         @Override public int getMaxAugments(ModuleItem module) {
-            return module.getClass().getName().contains("ChemicalModule") ? 4 : 0;
+            return module.getClass().getName().contains("ChemicalModule") ? 3 : 0;
         }
     }
 

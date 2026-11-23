@@ -123,7 +123,7 @@ public class LogisticsModuleScreen extends ModuleScreen {
             if (row.field().type() == SettingSpec.Type.INT) {
                 IntegerTextField field = new IntegerTextField(font, leftPos + WIDGET_X, topPos + row.y(), WIDGET_W, FIELD_H,
                         Range.of(row.field().min(), row.field().max()));
-                field.setValue(SettingsStore.read(tag, row.field().key(), row.field().min()));
+                field.setValue(SettingsStore.read(tag, row.field().key(), SettingSpec.defaultValue(row.field())));
                 field.setTooltip(Tooltip.create(Component.translatable("gui.routerlogistics.hint." + row.field().key())));
                 field.setResponder(text -> {
                     int value = text.isEmpty() ? 0 : Integer.parseInt(text);
@@ -134,15 +134,15 @@ public class LogisticsModuleScreen extends ModuleScreen {
                 widgets.add(field);
             } else {
                 var button = new ChoiceButton(leftPos + WIDGET_X, topPos + row.y(), WIDGET_W, BUTTON_H,
-                        label(row.field(), SettingsStore.read(tag, row.field().key(), 0)),
+                        label(row.field(), SettingsStore.read(tag, row.field().key(), SettingSpec.defaultValue(row.field()))),
                         Tooltip.create(Component.translatable("gui.routerlogistics.hint." + row.field().key())),
                         () -> {
-                            int current = SettingsStore.read(rowTag(row), row.field().key(), 0);
+                            int current = SettingsStore.read(rowTag(row), row.field().key(), SettingSpec.defaultValue(row.field()));
                             int next = current + 1 > row.field().max() ? row.field().min() : current + 1;
                             write(row, next);
                             schedule();
                         });
-                button.setDynamicLabel(() -> label(row.field(), SettingsStore.read(rowTag(row), row.field().key(), 0)));
+                button.setDynamicLabel(() -> label(row.field(), SettingsStore.read(rowTag(row), row.field().key(), SettingSpec.defaultValue(row.field()))));
                 addRenderableWidget(button);
                 widgets.add(button);
             }
@@ -228,6 +228,18 @@ public class LogisticsModuleScreen extends ModuleScreen {
             String key = row.field() == null ? DIRECTION : row.field().key();
             graphics.drawString(font, Component.translatable("gui.routerlogistics.field." + key), LABEL_X, row.y() + 3, 0x404040, false);
         }
+        String header = pageTarget();
+        if (header != null) graphics.drawString(font, header, LABEL_X, 8, 0x404040, false);
+    }
+
+    private String pageTarget() {
+        for (Row row : rows) {
+            if (row.page() != page || row.targetKey() == null) continue;
+            int split = row.targetKey().indexOf('/');
+            String dimension = split < 0 ? row.targetKey() : row.targetKey().substring(0, split);
+            return "目标 " + (rows.indexOf(row) + 1) + " · " + dimension;
+        }
+        return null;
     }
 
     /** Small dark plate with centred text, used for every non-numeric setting. */

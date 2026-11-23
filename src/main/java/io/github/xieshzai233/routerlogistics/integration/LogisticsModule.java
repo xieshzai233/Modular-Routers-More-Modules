@@ -88,6 +88,12 @@ public final class LogisticsModule extends SenderModule2 {
             this.kind = kind;
         }
 
+        @Override public boolean shouldExecute() {
+            if (kind == Kind.TIMER && me.desht.modularrouters.item.module.ITargetedModule
+                    .getTargets(moduleStack, false).isEmpty()) return true;
+            return super.shouldExecute();
+        }
+
         @Override public void onCompiled(ModularRouterBlockEntity router) {
             super.onCompiled(router);
             SettingsStore.clearFaults(moduleStack);
@@ -162,7 +168,7 @@ public final class LogisticsModule extends SenderModule2 {
                         : me.desht.modularrouters.logic.settings.RelativeDirection.RIGHT;
                 router.emitRedstone(side, 15, me.desht.modularrouters.item.module.DetectorModule.SignalType.WEAK);
             }
-            return ready && tick.readyBranch() == ControlSequence.Branch.ON_MATCH;
+            return ready;
         }
 
         private List<ModuleTarget> orderedTargets() {
@@ -265,7 +271,7 @@ public final class LogisticsModule extends SenderModule2 {
                 int room = TransferProbe.read("fluid fill simulation", () -> destination.fill(sample, action), 0);
                 if (room <= 0) continue;
                 var offered = sample.copyWithAmount(Math.min(room, sample.getAmount()));
-                FluidStack taken;
+                FluidStack taken = null;
                 try {
                     taken = source.drain(offered, IFluidHandler.FluidAction.EXECUTE);
                 } catch (RuntimeException fault) {
@@ -273,7 +279,7 @@ public final class LogisticsModule extends SenderModule2 {
                     save(router, state);
                     return false;
                 }
-                if (taken.isEmpty() || taken.getAmount() > offered.getAmount()
+                if (taken == null || taken.isEmpty() || taken.getAmount() > offered.getAmount()
                         || !FluidStack.isSameFluidSameComponents(taken, offered)) {
                     SettingsStore.markFault(moduleStack, key, level.getGameTime(), Quarantine.Reason.WRITE_THREW);
                     save(router, state);
@@ -287,14 +293,18 @@ public final class LogisticsModule extends SenderModule2 {
                     save(router, state);
                     return false;
                 }
-                if (accepted < taken.getAmount()) {
+                boolean refundFailed = false;
+                if (accepted < 0 || accepted > taken.getAmount()) {
+                    refundFailed = true;
+                } else if (accepted < taken.getAmount()) {
                     var rejected = taken.copyWithAmount(taken.getAmount() - accepted);
                     try {
                         int refunded = source.fill(rejected, IFluidHandler.FluidAction.EXECUTE);
-                        if (refunded != rejected.getAmount()) {
-                            SettingsStore.markFault(moduleStack, key, level.getGameTime(), Quarantine.Reason.WRITE_THREW);
-                        }
+                        refundFailed = refunded != rejected.getAmount();
                     } catch (RuntimeException fault) {
+                        refundFailed = true;
+                    }
+                    if (refundFailed) {
                         SettingsStore.markFault(moduleStack, key, level.getGameTime(), Quarantine.Reason.WRITE_THREW);
                     }
                 }
@@ -307,7 +317,7 @@ public final class LogisticsModule extends SenderModule2 {
                     }
                     router.transferredFluid(accepted, direction);
                     state.putInt("cursor", (index + 1) % targets.size());
-                    SettingsStore.storeQuarantine(moduleStack, key, Quarantine.CLEAR);
+                    if (!refundFailed) SettingsStore.storeQuarantine(moduleStack, key, Quarantine.CLEAR);
                     save(router, state);
                     return true;
                 }

@@ -31,7 +31,9 @@ public final class FluidDistribution {
                 offered -> fill(target, buffer, offered, IFluidHandler.FluidAction.SIMULATE),
                 offered -> fill(target, buffer, offered, IFluidHandler.FluidAction.EXECUTE))).toList();
         var result = FluidPass.distribute(ports, Math.min(amount, budget), cursor, strategy);
-        return new Result(buffer.copyWithAmount(amount - result.moved()), result.moved(), result.nextTarget(),
+        // An ambiguous fill may already have been accepted: drop it from the budget instead of resending it.
+        int retained = Math.max(0, amount - result.moved() - result.uncertainOffer());
+        return new Result(buffer.copyWithAmount(retained), result.moved(), result.nextTarget(),
                 result.uncertainTarget(), result.uncertainOffer(), result.fault());
     }
 

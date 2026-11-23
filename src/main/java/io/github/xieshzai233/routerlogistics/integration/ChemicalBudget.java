@@ -17,7 +17,7 @@ final class ChemicalBudget {
         if (upgradeCount <= 0) return wanted;
         CompoundTag tag = router.getExtensionData().getCompound(KEY);
         if (!spentThisTick(tag, router.nonNullLevel().getGameTime())) {
-            return Math.min(wanted, Math.min(CAP, 1_000 * upgradeCount));
+            return Math.min(wanted, Math.min(CAP, 250 + 100 * upgradeCount));
         }
         return Math.min(wanted, Math.max(0, tag.getInt(REMAINING)));
     }
@@ -29,7 +29,7 @@ final class ChemicalBudget {
         CompoundTag tag = router.getExtensionData().getCompound(KEY);
         if (!spentThisTick(tag, now)) {
             tag.putLong(TICK, now);
-            tag.putInt(REMAINING, Math.min(CAP, 1_000 * upgradeCount));
+            tag.putInt(REMAINING, Math.min(CAP, 250 + 100 * upgradeCount));
         }
         tag.putInt(REMAINING, Math.max(0, tag.getInt(REMAINING) - used));
         router.getExtensionData().put(KEY, tag);
