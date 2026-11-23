@@ -1,5 +1,6 @@
 package io.github.xieshzai233.routerlogistics;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 
@@ -41,8 +42,7 @@ public final class RouterLogistics {
             module("timing_module", Kind.TIMER),
             module("energy_dispatch_module", Kind.ENERGY),
             module("fluid_distribution_module", Kind.FLUID), FLUID_MK3,
-            REMOTE_CONDITION_AUGMENT, DUAL_THRESHOLD_AUGMENT, TIMING_AUGMENT,
-            CHEMICAL_TRANSFER_AUGMENT, CHEMICAL_TRANSFER_UPGRADE);
+            REMOTE_CONDITION_AUGMENT, DUAL_THRESHOLD_AUGMENT, TIMING_AUGMENT);
 
     private static Supplier<LogisticsModule> module(String id, Kind kind) {
         return ITEMS.register(id, () -> new LogisticsModule(kind));
@@ -52,8 +52,13 @@ public final class RouterLogistics {
 
     public RouterLogistics(IEventBus modBus) {
         NeoForge.EVENT_BUS.addListener(modes::onExecute);
-        List<Supplier<? extends Item>> chemicalItems = ModList.get().isLoaded("mekanism")
-                ? MekanismIntegration.registerModules(ITEMS) : List.of();
+        // Chemical-only items stay out of the creative tab when Mekanism is absent.
+        List<Supplier<? extends Item>> chemicalItems = new ArrayList<>();
+        if (ModList.get().isLoaded("mekanism")) {
+            chemicalItems.addAll(MekanismIntegration.registerModules(ITEMS));
+            chemicalItems.add(CHEMICAL_TRANSFER_AUGMENT);
+            chemicalItems.add(CHEMICAL_TRANSFER_UPGRADE);
+        }
         TABS.register("logistics", () -> CreativeModeTab.builder()
                 .title(Component.translatable("itemGroup.routerlogistics"))
                 .icon(() -> new ItemStack(FLUID_MK3.get()))

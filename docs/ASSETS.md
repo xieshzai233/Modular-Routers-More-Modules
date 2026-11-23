@@ -22,4 +22,4 @@ The high-pressure fluid upgrade and its augment were cancelled by the owner and 
 | `fluid_distribution_module` | Blue water drop surrounded by four outward-facing blue corners |
 | `energy_dispatch_module` | Gold lightning bolt feeding two green terminals |
 
-Editable custom 32×32 artwork sources live in `art/`; runtime model JSON is in `assets/routerlogistics/models/item/`. Direct Minecraft/Mekanism/MR texture references remain dependency assets and are not duplicated unless explicitly noted. The new layered icons have not been game-verified; static resource checks and in-game rendering must be reported separately.
+Editable pixel sources live in `art/` (`chemical_*.grid`/`.mcpx`, plus `chemical_tank_icon.grid` for the shared tank foreground); runtime model JSON is in `assets/routerlogistics/models/item/`. The five vanilla-based icons keep no local copy of the sprite — their models reference `minecraft:item/...` directly, so `art/` intentionally has no source for them. The custom element models have not been game-verified; static resource checks and in-game rendering must be reported separately.

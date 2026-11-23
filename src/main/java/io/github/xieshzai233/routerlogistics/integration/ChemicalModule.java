@@ -33,6 +33,7 @@ public class ChemicalModule extends ModuleItem implements ChemicalModuleOptions 
     public enum Variant { ADJACENT, REMOTE, CROSS_DIMENSION, DISTRIBUTION }
     private static final String STATE = "routerlogistics_chemical_state";
     private static final String LOCK = "routerlogistics_chemical_fault";
+    private static final int TIMING_COOLDOWN_TICKS = 20;
     private static final int UNIT_RATE = 250;
     private final Variant variant;
 
@@ -183,7 +184,7 @@ public class ChemicalModule extends ModuleItem implements ChemicalModuleOptions 
             if (moved && getAugmentCount(RouterLogistics.TIMING_AUGMENT::get) > 0) {
                 // Re-read the live state: distribution updates per-target hysteresis while it runs.
                 var current = moduleStack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getCompound(STATE);
-                current.putLong("timing_cooldown_until", router.nonNullLevel().getGameTime() + 20);
+                current.putLong("timing_cooldown_until", router.nonNullLevel().getGameTime() + TIMING_COOLDOWN_TICKS);
                 CustomData.update(DataComponents.CUSTOM_DATA, moduleStack, data -> data.put(STATE, current.copy()));
                 router.setChanged();
             }
