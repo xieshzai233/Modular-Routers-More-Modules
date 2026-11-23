@@ -253,6 +253,10 @@ public class LogisticsModuleScreen extends ModuleScreen {
             this.label = label;
         }
 
+        @Override protected void updateWidgetNarration(net.minecraft.client.gui.narration.NarrationElementOutput output) {
+            defaultButtonNarrationText(output);
+        }
+
         @Override public void onClick(double mouseX, double mouseY) {
             action.run();
         }

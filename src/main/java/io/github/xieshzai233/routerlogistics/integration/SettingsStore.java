@@ -20,9 +20,7 @@ public final class SettingsStore {
     public static SettingSpec.Profile profile(Item item) {
         if (item instanceof LogisticsModule module) {
             return switch (module.kind()) {
-                case CONDITION -> SettingSpec.Profile.CONDITION;
                 case TIMER -> SettingSpec.Profile.TIMER;
-                case ENERGY -> SettingSpec.Profile.ENERGY;
                 case FLUID -> SettingSpec.Profile.FLUID_DISTRIBUTION;
             };
         }

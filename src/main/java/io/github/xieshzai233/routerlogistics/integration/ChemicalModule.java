@@ -220,11 +220,6 @@ public class ChemicalModule extends ModuleItem implements ChemicalModuleOptions 
         private long distribute(ModularRouterBlockEntity router, ItemStack installed, Predicate<ChemicalStack> filter,
                                    CompoundTag config, int limit) {
             var targets = LogisticsModule.orderedTargets(getTargets());
-            var stored = moduleStack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getCompound(STATE);
-            if (LogisticsModule.pruneThresholds(stored, targets)) {
-                CustomData.update(DataComponents.CUSTOM_DATA, moduleStack, data -> data.put(STATE, stored.copy()));
-                router.setChanged();
-            }
             var remotes = targets.stream().map(target -> ChemicalTargets.resolve(router, target, false)).toList();
             var tank = ChemicalTankSlot.onCopy(installed.copy());
             if (tank == null || remotes.isEmpty()) return 0;
