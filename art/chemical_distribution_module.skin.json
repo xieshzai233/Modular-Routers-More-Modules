@@ -1,0 +1,122 @@
+{
+  "version": 1,
+  "layout": "item",
+  "name": "Chemical distributor (output)",
+  "description": "32×32 模块前景：小型精英化学品罐，四角沿用参考图的向外形状。仅预览。",
+  "size": [
+    32,
+    32
+  ],
+  "legend": {
+    "H": "#a2a5a6",
+    "h": "#838689",
+    "m": "#707377",
+    "s": "#54585e",
+    "d": "#393d44",
+    "B": "#aa8549",
+    "b": "#6b4f2e",
+    "L": "#6ce4e6",
+    "V": "#35b1be",
+    "v": "#227780",
+    "R": "#90443c",
+    "r": "#633333",
+    "a": "#85efdf",
+    "q": "#39c6bc",
+    "c": "#21796f"
+  },
+  "layers": [
+    {
+      "id": "elite-chemical-tank",
+      "op": "pixels",
+      "target": "item",
+      "x": 10,
+      "y": 8,
+      "rows": [
+        ".....HH.....",
+        "...HmssmH...",
+        ".HHssssssHH.",
+        ".HHmLVVvmsd.",
+        ".HHHmVvBbdd.",
+        "HmmmmHHsdmmd",
+        "mHHmmmHmmssd",
+        "mmmmHmhmmssd",
+        "mmmmmHHmmsRd",
+        "mmmmmhHmmRrd",
+        "mmmmmhHmmrrd",
+        "mmmmmhHmmssd",
+        "mHHmmhHmsmsd",
+        "..mHHmHmmd..",
+        "...mmHmdd...",
+        ".....dd....."
+      ]
+    },
+    {
+      "id": "corner-1",
+      "op": "pixels",
+      "target": "item",
+      "x": 4,
+      "y": 8,
+      "rows": [
+        "aaaaaa",
+        "aaaaaa",
+        "qqqqcc",
+        "qqqqcc",
+        "qqcc..",
+        "qqcc..",
+        "cc....",
+        "cc...."
+      ]
+    },
+    {
+      "id": "corner-2",
+      "op": "pixels",
+      "target": "item",
+      "x": 22,
+      "y": 8,
+      "rows": [
+        "aaaaaa",
+        "aaaaaa",
+        "ccqqqq",
+        "ccqqqq",
+        "..ccqq",
+        "..ccqq",
+        "....cc",
+        "....cc"
+      ]
+    },
+    {
+      "id": "corner-3",
+      "op": "pixels",
+      "target": "item",
+      "x": 4,
+      "y": 18,
+      "rows": [
+        "aa....",
+        "aa....",
+        "qqaa..",
+        "qqaa..",
+        "qqqqqq",
+        "qqqqqq",
+        "cccccc",
+        "cccccc"
+      ]
+    },
+    {
+      "id": "corner-4",
+      "op": "pixels",
+      "target": "item",
+      "x": 22,
+      "y": 18,
+      "rows": [
+        "....aa",
+        "....aa",
+        "..aaqq",
+        "..aaqq",
+        "qqqqqq",
+        "qqqqqq",
+        "cccccc",
+        "cccccc"
+      ]
+    }
+  ]
+}

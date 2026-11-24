@@ -1,0 +1,115 @@
+{
+  "version": 1,
+  "layout": "item",
+  "name": "Fluid distributor (output)",
+  "description": "32×32 模块前景：小型水滴，四角沿用参考图的向外形状。仅预览。",
+  "size": [
+    32,
+    32
+  ],
+  "legend": {
+    "o": "#273c69",
+    "H": "#d1f0ff",
+    "L": "#8cd2ff",
+    "P": "#4d99ed",
+    "S": "#3465af",
+    "a": "#98d7ff",
+    "q": "#4f9ef6",
+    "c": "#2c5da7"
+  },
+  "layers": [
+    {
+      "id": "fluid-drop",
+      "op": "pixels",
+      "target": "item",
+      "x": 10,
+      "y": 8,
+      "rows": [
+        ".....o......",
+        ".....oo.....",
+        "....oLo.....",
+        "....oLPo....",
+        "...oLLPSo...",
+        "...oLLPPSo..",
+        "..oLLHPPSo..",
+        "..oLLHPPPSo.",
+        ".oLLHPPPPSSo",
+        ".oLHHPPPSSSo",
+        ".oLPPPPSSSSo",
+        ".oPPPPPSSSSo",
+        "..oPPPSSSSo.",
+        "...oSSSSoo..",
+        "....oooo....",
+        "............"
+      ]
+    },
+    {
+      "id": "corner-1",
+      "op": "pixels",
+      "target": "item",
+      "x": 4,
+      "y": 8,
+      "rows": [
+        "aaaaaa",
+        "aaaaaa",
+        "qqqqcc",
+        "qqqqcc",
+        "qqcc..",
+        "qqcc..",
+        "cc....",
+        "cc...."
+      ]
+    },
+    {
+      "id": "corner-2",
+      "op": "pixels",
+      "target": "item",
+      "x": 22,
+      "y": 8,
+      "rows": [
+        "aaaaaa",
+        "aaaaaa",
+        "ccqqqq",
+        "ccqqqq",
+        "..ccqq",
+        "..ccqq",
+        "....cc",
+        "....cc"
+      ]
+    },
+    {
+      "id": "corner-3",
+      "op": "pixels",
+      "target": "item",
+      "x": 4,
+      "y": 18,
+      "rows": [
+        "aa....",
+        "aa....",
+        "qqaa..",
+        "qqaa..",
+        "qqqqqq",
+        "qqqqqq",
+        "cccccc",
+        "cccccc"
+      ]
+    },
+    {
+      "id": "corner-4",
+      "op": "pixels",
+      "target": "item",
+      "x": 22,
+      "y": 18,
+      "rows": [
+        "....aa",
+        "....aa",
+        "..aaqq",
+        "..aaqq",
+        "qqqqqq",
+        "qqqqqq",
+        "cccccc",
+        "cccccc"
+      ]
+    }
+  ]
+}

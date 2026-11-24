@@ -23,4 +23,6 @@ SOFTWARE.
 Attribution: the three 32x32 module/augment/upgrade plate textures in
 assets/routerlogistics/textures/item/base/ are nearest-neighbour 2x derivatives
 of Modular Routers 13.2.7 shared item layers. Source:
+The recolored corner motifs on both distributor module mode icons are adapted
+from the Modular Routers 13.2.7 output and input distributor sprites.
 https://github.com/desht/ModularRouters (MC 1.21.1 / MR 13.2.7).

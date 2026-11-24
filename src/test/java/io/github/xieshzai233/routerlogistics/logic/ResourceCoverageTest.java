@@ -84,6 +84,42 @@ class ResourceCoverageTest {
         }
     }
 
+    @Test void distributorsHaveDistinctInputAndOutputArtworkOnTheSamePlate() throws Exception {
+        for (String id : List.of("chemical_distribution_module", "fluid_distribution_module")) {
+            String models = "assets/routerlogistics/models/item/";
+            String textures = "assets/routerlogistics/textures/item/";
+            var output = com.google.gson.JsonParser.parseString(text(models + id + ".json")).getAsJsonObject();
+            var input = com.google.gson.JsonParser.parseString(text(models + id + "_pull.json")).getAsJsonObject();
+            var override = output.getAsJsonArray("overrides").get(0).getAsJsonObject();
+            assertEquals(1f, override.getAsJsonObject("predicate").get("routerlogistics:distribution_input").getAsFloat());
+            assertEquals("routerlogistics:item/" + id + "_pull", override.get("model").getAsString());
+            var outgoing = output.getAsJsonObject("textures");
+            var incoming = input.getAsJsonObject("textures");
+            for (String layer : List.of("layer0", "layer1")) assertEquals(outgoing.get(layer), incoming.get(layer));
+            assertEquals("routerlogistics:item/" + id, outgoing.get("layer2").getAsString());
+            assertEquals("routerlogistics:item/" + id + "_pull", incoming.get("layer2").getAsString());
+            try (InputStream outPng = stream(textures + id + ".png"); InputStream inPng = stream(textures + id + "_pull.png")) {
+                var outImage = ImageIO.read(outPng);
+                var inImage = ImageIO.read(inPng);
+                assertNotNull(outImage, id);
+                assertNotNull(inImage, id);
+                assertEquals(32, outImage.getWidth(), id);
+                assertEquals(32, outImage.getHeight(), id);
+                assertEquals(32, inImage.getWidth(), id);
+                assertEquals(32, inImage.getHeight(), id);
+                int differences = 0;
+                for (int y = 0; y < 32; y++) {
+                    for (int x = 0; x < 32; x++) {
+                        if (outImage.getRGB(x, y) == inImage.getRGB(x, y)) continue;
+                        assertTrue(x < 10 || x >= 22, id + " changed the central subject");
+                        differences++;
+                    }
+                }
+                assertTrue(differences > 0, id + " has identical mode artwork");
+            }
+        }
+    }
+
     private String text(String path) throws Exception {
         try (InputStream in = stream(path)) {
             return new String(in.readAllBytes(), StandardCharsets.UTF_8);

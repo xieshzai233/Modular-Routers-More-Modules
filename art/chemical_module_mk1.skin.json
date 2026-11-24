@@ -1,0 +1,92 @@
+{
+  "version": 1,
+  "name": "化学品 Mk1 · 基础罐",
+  "description": "32×32 透明模块前景，依据提供的四级化学品罐 3D 图绘制，保留凹槽阀门、两面金属壳和暗红侧标。",
+  "layout": "item",
+  "size": [
+    32,
+    32
+  ],
+  "palette": {
+    "valveLight": "#76dba1",
+    "valve": "#3baf7c",
+    "valveShade": "#277052"
+  },
+  "legend": {
+    "H": "#a2a5a6",
+    "h": "#838689",
+    "m": "#707377",
+    "s": "#54585e",
+    "d": "#393d44",
+    "f": "#44474b",
+    "B": "#aa8549",
+    "b": "#6b4f2e",
+    "L": "valveLight",
+    "V": "valve",
+    "v": "valveShade",
+    "R": "#90443c",
+    "r": "#633333"
+  },
+  "layers": [
+    {
+      "id": "steel-shell",
+      "op": "pixels",
+      "target": "item",
+      "x": 7,
+      "y": 4,
+      "rows": [
+        "........HH........",
+        "......HHmmHH......",
+        "....HHmssssmHH....",
+        "..HHmssssssssmHH..",
+        "..HmmsssffssmmHd..",
+        "..HHmmffffffmHsd..",
+        ".mHHHHmmffmHHsddm.",
+        "mHmmmHHmmHHsddmmmd",
+        "HHmmmmmHHHmsdmmmsd",
+        "mmHHmmmmmHHmmmssdd",
+        "mmmmHHmmmhHmmssssd",
+        "mhmmmmHHmhHmmssssd",
+        "mhmmmmmmHHHmmssssd",
+        "mhmmmmmmhHhmmssssd",
+        "mhmmmmmmhHhmmssssd",
+        "mhmmmmmmhHhmmssssd",
+        "mhmmmmmmhHhmmssssd",
+        "mhmmmmmmhHhmmssssd",
+        "mmHHmmmmhHhmssmssd",
+        ".mmHHmmmmHhssmmdd.",
+        "...mmHHmmHhmmdd...",
+        ".....mmHHmsdd.....",
+        ".......mmdd.......",
+        "........dd........"
+      ]
+    },
+    {
+      "id": "tier-valve",
+      "op": "pixels",
+      "target": "item",
+      "x": 12,
+      "y": 8,
+      "rows": [
+        "..LLVV..",
+        ".LLVVvv.",
+        "..VVvvBb",
+        "....vbB."
+      ]
+    },
+    {
+      "id": "side-label",
+      "op": "pixels",
+      "target": "item",
+      "x": 20,
+      "y": 16,
+      "rows": [
+        "..R",
+        ".RR",
+        "RRr",
+        "Rrr",
+        "rr."
+      ]
+    }
+  ]
+}
