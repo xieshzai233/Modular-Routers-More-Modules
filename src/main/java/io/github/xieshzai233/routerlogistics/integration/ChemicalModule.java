@@ -113,6 +113,11 @@ public class ChemicalModule extends ModuleItem implements ChemicalModuleOptions 
 
         @Override protected boolean shouldStoreRawFilterItems() { return true; }
 
+        @Override public void onCompiled(ModularRouterBlockEntity router) {
+            super.onCompiled(router);
+            SettingsStore.resetTimingIfRemoved(router, moduleStack, getAugmentCount(RouterLogistics.TIMING_AUGMENT::get) > 0);
+        }
+
         @Override public boolean execute(ModularRouterBlockEntity router) {
             if (!(router.getLevel() instanceof ServerLevel level) || executing) return false;
             long now = level.getGameTime();
@@ -123,7 +128,6 @@ public class ChemicalModule extends ModuleItem implements ChemicalModuleOptions 
             if (tank == null) return false;
             var settings = StockRouting.settings(moduleStack);
             boolean useTiming = getAugmentCount(RouterLogistics.TIMING_AUGMENT::get) > 0;
-            if (useTiming && !SettingsStore.timingReady(state, now)) return false;
             var samples = getFilter().getRawStacks().stream().map(ChemicalModule::chemicalFrom)
                     .filter(java.util.Objects::nonNull).toList();
             if (samples.size() != getFilter().getRawStacks().size()) return false;
@@ -139,6 +143,7 @@ public class ChemicalModule extends ModuleItem implements ChemicalModuleOptions 
             boolean pull = settings.direction() == TransferDirection.TO_ROUTER;
             executing = true;
             try {
+                if (useTiming && !SettingsStore.timingReady(state, now, TimingSettings.read(moduleStack))) return false;
                 int moved;
                 if (variant == Variant.DISTRIBUTION) {
                     moved = route(router, state, pass, tank, filter, limit, settings);
@@ -152,7 +157,7 @@ public class ChemicalModule extends ModuleItem implements ChemicalModuleOptions 
                     moved = gatherOrSend(router, state, pass, tank, remote, key, limit, filter, pull);
                 }
                 if (moved == 0) return false;
-                if (useTiming) state.putLong("timing_last_success", now);
+                if (useTiming) SettingsStore.timingSuccess(state, now);
                 return true;
             } finally {
                 if (!before.equals(state)) {

@@ -70,5 +70,7 @@ public final class RouterLogistics {
         TABS.register(modBus);
         MENUS.register(modBus);
         RouterLogisticsRecipeTypes.register(modBus);
+        io.github.xieshzai233.routerlogistics.integration.TimingSettings.register(modBus);
+        modBus.addListener(io.github.xieshzai233.routerlogistics.integration.TimingEdit::register);
     }
 }

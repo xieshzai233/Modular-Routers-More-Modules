@@ -75,9 +75,32 @@ final class SettingsStore {
         storeQuarantine(state, targetKey, Quarantine.fault(quarantine(state, targetKey), now, reason));
     }
 
-    static boolean timingReady(CompoundTag state, long now) {
+    static boolean timingReady(CompoundTag state, long now, TimingSettings settings) {
         long last = state.getLong("timing_last_success");
-        if (state.contains("timing_last_success") && last <= now) return now - last >= 20;
-        return true;
+        if (state.contains("timing_last_success") && last >= 0 && last <= now) {
+            return now - last >= settings.cooldown();
+        }
+        state.remove("timing_last_success");
+        long first = state.getLong("timing_first_attempt");
+        if (!state.contains("timing_first_attempt") || first < 0 || first > now) {
+            state.putLong("timing_first_attempt", now);
+            first = now;
+        }
+        return now - first >= settings.delay();
+    }
+
+    static void timingSuccess(CompoundTag state, long now) {
+        state.remove("timing_first_attempt");
+        state.putLong("timing_last_success", now);
+    }
+
+    static void resetTimingIfRemoved(me.desht.modularrouters.block.tile.ModularRouterBlockEntity router, ItemStack stack, boolean installed) {
+        if (installed || !(router.getLevel() instanceof net.minecraft.server.level.ServerLevel)) return;
+        var state = state(stack);
+        if (!state.contains("timing_first_attempt") && !state.contains("timing_last_success")) return;
+        state.remove("timing_first_attempt");
+        state.remove("timing_last_success");
+        saveState(stack, state);
+        router.setChanged();
     }
 }

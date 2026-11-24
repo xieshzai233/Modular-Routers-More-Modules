@@ -17,13 +17,13 @@ public final class LogisticsScreens {
     public static void register(RegisterMenuScreensEvent event) {
         event.register(RouterLogistics.LOGISTICS_MENU.get(), ChemicalDirectionScreen::new);
         event.register(RouterLogistics.FLUID_MENU.get(), StockFluidScreen::new);
-        event.<me.desht.modularrouters.container.ModuleMenu, DistributorModuleScreen>register(
+        event.<me.desht.modularrouters.container.ModuleMenu, StockDistributorScreen>register(
                 RouterLogistics.DISTRIBUTION_MENU.get(), (menu, inventory, title) -> {
             var stack = menu.getLocator().getModuleStack(inventory.player);
             if (!stack.has(ModDataComponents.DISTRIBUTOR_SETTINGS.get())) {
                 stack.set(ModDataComponents.DISTRIBUTOR_SETTINGS.get(), StockRouting.settings(stack));
             }
-            return new DistributorModuleScreen(menu, inventory, title);
+            return new StockDistributorScreen(menu, inventory, title);
         });
     }
 }

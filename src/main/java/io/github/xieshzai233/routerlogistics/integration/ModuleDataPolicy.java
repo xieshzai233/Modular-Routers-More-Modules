@@ -37,7 +37,7 @@ final class ModuleDataPolicy {
             if (!key.equals(TransferJournal.KEY) && !key.equals(TransferJournal.ARCHIVE)
                     && !key.equals("cursor") && !key.equals("fair_cursor") && !key.equals("chemical_slot_cursor")
                     && !key.equals("fairness_signature") && !key.equals("allocation_fairness") && !key.equals("timing_cooldown_until")
-                    && !key.equals("timing_last_success") && !key.equals("timing_cooldown") && !key.equals("revision") && !key.equals("pending")
+                    && !key.equals("timing_first_attempt") && !key.equals("timing_last_success") && !key.equals("timing_cooldown") && !key.equals("revision") && !key.equals("pending")
                     && !key.equals("remaining_ticks") && !key.startsWith("quarantine_")) return true;
         }
         return false;

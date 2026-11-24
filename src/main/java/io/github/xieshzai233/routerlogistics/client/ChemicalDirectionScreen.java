@@ -16,14 +16,22 @@ import net.minecraft.world.entity.player.Inventory;
 /** Stock common module GUI with only the stock distributor's input/output button. */
 final class ChemicalDirectionScreen extends ModuleScreen {
     private boolean pull;
+    private final TimingControls timing;
 
     ChemicalDirectionScreen(ModuleMenu menu, Inventory inv, Component title) {
         super(menu, inv, title);
+        timing = new TimingControls(menu, moduleItemStack);
         pull = StockRouting.settings(moduleItemStack).direction() == TransferDirection.TO_ROUTER;
     }
 
     @Override public void init() {
-        super.init();
+        boolean side = TimingControls.side(width, imageWidth);
+        int screenWidth = width, screenHeight = height;
+        if (side) width -= TimingControls.SIDE_WIDTH + TimingControls.GAP;
+        else height -= TimingControls.BOTTOM_HEIGHT + TimingControls.GAP;
+        try { super.init(); }
+        finally { width = screenWidth; height = screenHeight; }
+        timing.init(font, leftPos, topPos, imageWidth, imageHeight, side, this::addRenderableWidget);
         addRenderableWidget(new TexturedToggleButton(leftPos + 147, topPos + 43, 16, 16, pull, () -> sendToServer()) {
             {
                 setTooltips(Component.translatable("modularrouters.itemText.transfer_direction.from_router"),
@@ -42,4 +50,25 @@ final class ChemicalDirectionScreen extends ModuleScreen {
         builder.set(ModDataComponents.DISTRIBUTOR_SETTINGS.get(), new DistributorSettings(DistributionStrategy.ROUND_ROBIN,
                 pull ? TransferDirection.TO_ROUTER : TransferDirection.FROM_ROUTER));
     }
+
+    @Override protected void renderBg(net.minecraft.client.gui.GuiGraphics graphics, float partial, int mx, int my) {
+        super.renderBg(graphics, partial, mx, my);
+        timing.render(graphics, font);
+    }
+
+    @Override protected boolean hasClickedOutside(double x, double y, int left, int top, int button) {
+        return !timing.contains(x, y) && super.hasClickedOutside(x, y, left, top, button);
+    }
+
+    @Override public void containerTick() { super.containerTick(); timing.tick(); }
+    @Override public boolean mouseClicked(double x, double y, int button) {
+        timing.flush();
+        return super.mouseClicked(x, y, button);
+    }
+    @Override public boolean keyPressed(int key, int scan, int modifiers) {
+        timing.beforeKey(key);
+        return super.keyPressed(key, scan, modifiers);
+    }
+    @Override public void onClose() { timing.flush(); super.onClose(); }
+    @Override public void removed() { timing.flush(); super.removed(); }
 }

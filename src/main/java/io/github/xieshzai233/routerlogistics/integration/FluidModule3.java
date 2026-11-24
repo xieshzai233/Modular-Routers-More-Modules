@@ -92,6 +92,11 @@ public final class FluidModule3 extends ModuleItem implements ITargetedModule, I
                     SettingsStore.state(moduleStack));
         }
 
+        @Override public void onCompiled(ModularRouterBlockEntity router) {
+            super.onCompiled(router);
+            SettingsStore.resetTimingIfRemoved(router, moduleStack, getAugmentCount(RouterLogistics.TIMING_AUGMENT::get) > 0);
+        }
+
         @Override public boolean execute(ModularRouterBlockEntity router) {
             if (executing || !FluidRemainder.canRun(moduleStack.getCount()) || !(router.getLevel() instanceof ServerLevel origin)) return false;
             long now = origin.getGameTime();
@@ -105,7 +110,7 @@ public final class FluidModule3 extends ModuleItem implements ITargetedModule, I
                     return false;
                 }
                 boolean useTiming = getAugmentCount(RouterLogistics.TIMING_AUGMENT::get) > 0;
-                if (useTiming && !SettingsStore.timingReady(state, now)) return false;
+                if (useTiming && !SettingsStore.timingReady(state, now, TimingSettings.read(moduleStack))) return false;
                 var target = getTarget();
                 if (target == null) return false;
                 var blacklist = ModularRouters.getDimensionBlacklist();
@@ -135,7 +140,7 @@ public final class FluidModule3 extends ModuleItem implements ITargetedModule, I
                 }
                 if (moved == 0) return false;
                 if (!SettingsStore.quarantine(state, null).blocked(now)) SettingsStore.storeQuarantine(state, null, Quarantine.CLEAR);
-                if (useTiming) state.putLong("timing_last_success", now);
+                if (useTiming) SettingsStore.timingSuccess(state, now);
                 return true;
             } finally {
                 if (!before.equals(state)) { SettingsStore.saveState(moduleStack, state); router.setChanged(); }

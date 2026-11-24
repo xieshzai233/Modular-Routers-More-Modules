@@ -40,13 +40,29 @@ class TransferStateTest {
 
     private record TestBatch(String kind, long amount) {}
 
-    @Test void cooldownIsFixedAndNotExtendedByOldSettings() {
+    @Test void initialDelayRunsOnceAndOnlySuccessStartsCooldown() {
         var state = new CompoundTag();
-        state.putLong("timing_cooldown_until", 9000);
-        assertTrue(SettingsStore.timingReady(state, 100));
-        state.putLong("timing_last_success", 100);
-        assertFalse(SettingsStore.timingReady(state, 119));
-        assertTrue(SettingsStore.timingReady(state, 120));
+        var settings = new TimingSettings(5, 30);
+        state.putLong("timing_cooldown_until", 9000);  // old deadline is not a new timer
+        assertFalse(SettingsStore.timingReady(state, 100, settings));
+        assertFalse(SettingsStore.timingReady(state.copy(), 104, settings));
+        assertTrue(SettingsStore.timingReady(state, 105, settings));
+        assertTrue(SettingsStore.timingReady(state, 106, settings)); // attempt at 105 did not succeed
+        SettingsStore.timingSuccess(state, 106);
+        assertFalse(SettingsStore.timingReady(state, 135, settings));
+        assertTrue(SettingsStore.timingReady(state, 136, settings));
+    }
+
+    @Test void timingDefaultsAndIndependentEditsAreStable() {
+        assertEquals(new TimingSettings(0, 20), TimingSettings.DEFAULT);
+        assertEquals(new TimingSettings(0, TimingSettings.MAX_TICKS), new TimingSettings(-2, Integer.MAX_VALUE));
+        var current = new TimingSettings(10, 40);
+        var edited = TimingEdit.merge(current, TimingEdit.DELAY, new TimingSettings(10, 20), new TimingSettings(15, 20));
+        assertEquals(new TimingSettings(15, 40), edited.values());
+        assertFalse(edited.conflict());
+        var conflict = TimingEdit.merge(current, TimingEdit.DELAY, TimingSettings.DEFAULT, new TimingSettings(15, 20));
+        assertEquals(current, conflict.values());
+        assertTrue(conflict.conflict());
     }
 
     @Test void legacyFaultHistoryDoesNotAffectFiniteBackoff() {

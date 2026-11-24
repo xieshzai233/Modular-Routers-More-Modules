@@ -73,6 +73,11 @@ public final class LogisticsModule extends SenderModule2 {
             return super.shouldExecute() || FluidRemainder.canReturn(stack.getCount(), stack.getMaxStackSize(), SettingsStore.state(stack));
         }
 
+        @Override public void onCompiled(ModularRouterBlockEntity router) {
+            super.onCompiled(router);
+            SettingsStore.resetTimingIfRemoved(router, stack, getAugmentCount(RouterLogistics.TIMING_AUGMENT::get) > 0);
+        }
+
         @Override public boolean execute(ModularRouterBlockEntity router) {
             if (executing || !FluidRemainder.canRun(stack.getCount()) || !(router.getLevel() instanceof ServerLevel level)) return false;
             var before = SettingsStore.state(stack);
@@ -86,9 +91,9 @@ public final class LogisticsModule extends SenderModule2 {
                     return false;
                 }
                 boolean timing = getAugmentCount(RouterLogistics.TIMING_AUGMENT::get) > 0;
-                if (timing && !SettingsStore.timingReady(state, now)) return false;
+                if (timing && !SettingsStore.timingReady(state, now, TimingSettings.read(stack))) return false;
                 boolean moved = route(router, level, state);
-                if (moved && timing) state.putLong("timing_last_success", now);
+                if (moved && timing) SettingsStore.timingSuccess(state, now);
                 return moved;
             } finally {
                 if (!before.equals(state)) { SettingsStore.saveState(stack, state); router.setChanged(); }
