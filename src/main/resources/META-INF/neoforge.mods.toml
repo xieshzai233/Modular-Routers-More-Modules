@@ -6,7 +6,7 @@ license="MIT"
 modId="routerlogistics"
 version="${file.jarVersion}"
 displayName="Router Logistics"
-description='''Adds logistics controls and optional Mekanism chemical routing to Modular Routers.'''
+description='''Adds logistics controls, item filters, and optional Mekanism chemical and Ars Nouveau Source routing to Modular Routers.'''
 
 [[dependencies.routerlogistics]]
 modId="minecraft"
@@ -40,5 +40,12 @@ side="BOTH"
 modId="curios"
 type="optional"
 versionRange="[9.5.1,10)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.routerlogistics]]
+modId="ars_nouveau"
+type="optional"
+versionRange="[5.10.3,6)"
 ordering="AFTER"
 side="BOTH"

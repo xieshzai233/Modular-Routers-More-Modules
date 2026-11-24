@@ -4,7 +4,7 @@ plugins {
 }
 
 group = 'io.github.xieshzai233.routerlogistics'
-version = '0.5.3'
+version = '0.6.0-dev'
 
 java {
     toolchain.languageVersion = JavaLanguageVersion.of(21)
@@ -33,6 +33,7 @@ repositories {
 dependencies {
     implementation 'net.neoforged:neoforge:21.1.248'
     implementation 'maven.modrinth:modular-routers:6qMDJ0mn'
+    compileOnly 'maven.modrinth:ars-nouveau:xIV96Oiu' // Ars Nouveau 1.21.1-5.10.3
     compileOnly 'mekanism:Mekanism:1.21.1-10.7.19.85'
     compileOnly 'mezz.jei:jei-1.21.1-common-api:19.27.0.340'
     compileOnly 'mezz.jei:jei-1.21.1-neoforge-api:19.27.0.340'

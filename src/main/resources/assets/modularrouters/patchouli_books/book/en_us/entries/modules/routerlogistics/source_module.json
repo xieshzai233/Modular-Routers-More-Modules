@@ -1,0 +1,21 @@
+{
+  "name": "Source Module",
+  "category": "modularrouters:modules",
+  "icon": "routerlogistics:source_module",
+  "sortnum": 114,
+  "flag": "mod:ars_nouveau",
+  "pages": [
+    {
+      "type": "text",
+      "text": "Sneak-right-click a normal Source Jar to bind it. Put one normal jar in the router buffer. Right-click the module, or press C over it in the router, to choose Input (fill the buffer jar) or Output (fill the bound jar)."
+    },
+    {
+      "type": "text",
+      "text": "Same dimension and loaded chunks only. Base range is 64 blocks; each Range Up Augment adds 1, up to 128. Moves up to 1,000 Source per router activation, limited by available Source and free space."
+    },
+    {
+      "type": "crafting",
+      "recipe": "routerlogistics:source_module"
+    }
+  ]
+}

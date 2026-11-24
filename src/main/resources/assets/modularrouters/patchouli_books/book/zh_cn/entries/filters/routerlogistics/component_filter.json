@@ -1,0 +1,20 @@
+{
+  "name": "组件过滤器",
+  "category": "modularrouters:filters",
+  "icon": "routerlogistics:component_filter",
+  "sortnum": 80,
+  "pages": [
+    {
+      "type": "text",
+      "text": "手持右击，或在模块过滤槽上按 C／鼠标中键配置。物品 ID 可留空。存在模式只检查组件是否存在；值相等比较所选组件的完整值。"
+    },
+    {
+      "type": "text",
+      "text": "包含片段只支持 minecraft:custom_data。例如 {rarity:\"epic\"} 也匹配带其它字段的史诗物品。只用于物品；黑白名单和任意／全部仍由宿主管理。"
+    },
+    {
+      "type": "crafting",
+      "recipe": "routerlogistics:component_filter"
+    }
+  ]
+}

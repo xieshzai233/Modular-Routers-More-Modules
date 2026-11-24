@@ -1,0 +1,101 @@
+{
+  "version": 1,
+  "name": "魔源罐 · 半罐魔源",
+  "description": "保留略缩版 18×24 魔源罐与原底板；玻璃罐下半部加入紫色魔源，上半部留空，不加箭头。",
+  "layout": "item",
+  "size": [
+    32,
+    32
+  ],
+  "legend": {
+    "d": "#27282a",
+    "m": "#47494a",
+    "h": "#686b69",
+    "r": "#8a8c83",
+    "t": "#465659",
+    "g": "#798e8c",
+    "b": "#b4cfca",
+    "w": "#e1eee2",
+    "o": "#6a5922",
+    "k": "#a89535",
+    "y": "#d6ba41",
+    "Y": "#f5db55",
+    "W": "#fff397",
+    "P": "#dfbafa",
+    "L": "#b779e3",
+    "V": "#9357c9",
+    "S": "#703c9e",
+    "D": "#532e78",
+    "G": "#9c8cc0"
+  },
+  "layers": [
+    {
+      "id": "lid",
+      "op": "pixels",
+      "target": "item",
+      "x": 7,
+      "y": 4,
+      "rows": [
+        "........mm........",
+        "......mhhhhh......",
+        "....mhhrrrrhhm....",
+        "...mhhyYYykhhh....",
+        "..mhrykYWykrrhd...",
+        "..mmmhrrkkhrhmdd..",
+        "..bgmmmhhhmdddgb..",
+        "..gbgmmdmddddggt.."
+      ]
+    },
+    {
+      "id": "glass-and-source",
+      "op": "pixels",
+      "target": "item",
+      "x": 7,
+      "y": 12,
+      "rows": [
+        "..g.gbgtmddgbg.t..",
+        "..g..ggbbwbg...t..",
+        "..g..ykrbgkY...t..",
+        "..g.Ykkogtkkyy.t..",
+        "..byyookgtkkyykt..",
+        "..bkyooogtookkot..",
+        "..gYkkotgtooyYkt..",
+        "..gkYYkogyYYkkot..",
+        "..gkkkyYgYkkkotg.."
+      ]
+    },
+    {
+      "id": "base",
+      "op": "pixels",
+      "target": "item",
+      "x": 7,
+      "y": 21,
+      "rows": [
+        "ttmkkkykgtkkooodmd",
+        "mmhhkkrhhtkkoomddd",
+        ".mmokkoogtkkooddd.",
+        "...okkmgtttmooo...",
+        "....kodmtmdddo....",
+        "......mdmddd......",
+        "........md........"
+      ]
+    },
+    {
+      "id": "half-full-source",
+      "op": "pixels",
+      "target": "item",
+      "x": 7,
+      "y": 15,
+      "rows": [
+        ".......LVVVS......",
+        ".....LVLPVVVSS....",
+        "...PLLPLVVVVSSL...",
+        "...VVPLLGVVLLSD...",
+        "...VVVVPGLVSSDD...",
+        "....VVVVGSSSDD....",
+        "....SVVVSSSDD.....",
+        ".........SSDD....."
+      ]
+    }
+  ]
+}

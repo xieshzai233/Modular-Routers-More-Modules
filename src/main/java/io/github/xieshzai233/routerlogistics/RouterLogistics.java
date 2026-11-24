@@ -5,7 +5,12 @@ import java.util.List;
 import java.util.function.Supplier;
 
 import com.mojang.logging.LogUtils;
+import io.github.xieshzai233.routerlogistics.integration.ArsNouveauIntegration;
 import io.github.xieshzai233.routerlogistics.integration.ChemicalFilterEdit;
+import io.github.xieshzai233.routerlogistics.integration.ComponentFilter;
+import io.github.xieshzai233.routerlogistics.integration.ComponentFilterEdit;
+import io.github.xieshzai233.routerlogistics.integration.ComponentFilterMenu;
+import io.github.xieshzai233.routerlogistics.integration.ComponentRule;
 import io.github.xieshzai233.routerlogistics.integration.LogisticsAugments;
 import io.github.xieshzai233.routerlogistics.integration.LogisticsUpgrades;
 import io.github.xieshzai233.routerlogistics.integration.LogisticsModule;
@@ -47,6 +52,12 @@ public final class RouterLogistics {
     public static final Supplier<MenuType<ModuleMenu>> PLAYER_POWER_MENU = MENUS.register("player_power",
             () -> IMenuTypeExtension.create((id, inv, buf) -> new ModuleMenu(playerPowerMenuType(), id, inv, buf)));
 
+    public static final Supplier<MenuType<ModuleMenu>> SOURCE_MENU = MENUS.register("source_module",
+            () -> IMenuTypeExtension.create((id, inv, buf) -> new ModuleMenu(sourceMenuType(), id, inv, buf)));
+    public static final Supplier<MenuType<ComponentFilterMenu>> COMPONENT_FILTER_MENU = MENUS.register("component_filter",
+            () -> IMenuTypeExtension.create(ComponentFilterMenu::new));
+
+    private static MenuType<ModuleMenu> sourceMenuType() { return SOURCE_MENU.get(); }
     private static MenuType<ModuleMenu> playerPowerMenuType() { return PLAYER_POWER_MENU.get(); }
     private static MenuType<ModuleMenu> fluidMenuType() { return FLUID_MENU.get(); }
     private static MenuType<ModuleMenu> singleMenuType() { return LOGISTICS_MENU.get(); }
@@ -59,7 +70,8 @@ public final class RouterLogistics {
     private static final List<Supplier<? extends Item>> BASE_ITEMS = List.of(
             ITEMS.register("fluid_distribution_module", LogisticsModule::new), FLUID_MK3, TIMING_AUGMENT,
             ITEMS.register("player_power_module_mk1", () -> new PlayerPowerModule(false)),
-            ITEMS.register("player_power_module_mk2", () -> new PlayerPowerModule(true)));
+            ITEMS.register("player_power_module_mk2", () -> new PlayerPowerModule(true)),
+            ITEMS.register("component_filter", ComponentFilter::new));
 
     public RouterLogistics(IEventBus modBus) {
         // Chemical-only items stay out of the creative tab when Mekanism is absent.
@@ -69,18 +81,23 @@ public final class RouterLogistics {
             chemicalItems.add(CHEMICAL_TRANSFER_AUGMENT);
             chemicalItems.add(CHEMICAL_TRANSFER_UPGRADE);
         }
+        Supplier<? extends Item> sourceModule = ModList.get().isLoaded("ars_nouveau")
+                ? ArsNouveauIntegration.register(ITEMS) : null;
         TABS.register("logistics", () -> CreativeModeTab.builder()
                 .title(Component.translatable("itemGroup.routerlogistics"))
                 .icon(() -> new ItemStack(FLUID_MK3.get()))
                 .displayItems((parameters, output) -> {
                     BASE_ITEMS.forEach(item -> output.accept(item.get()));
                     chemicalItems.forEach(item -> output.accept(item.get()));
+                    if (sourceModule != null) output.accept(sourceModule.get());
                 }).build());
         ITEMS.register(modBus);
         TABS.register(modBus);
         MENUS.register(modBus);
         RouterLogisticsRecipeTypes.register(modBus);
         PlayerPowerSettings.register(modBus);
+        ComponentRule.register(modBus);
+        modBus.addListener(ComponentFilterEdit::register);
         modBus.addListener(PlayerPowerEdit::register);
         modBus.addListener(ChemicalFilterEdit::register);
         io.github.xieshzai233.routerlogistics.integration.TimingSettings.register(modBus);
