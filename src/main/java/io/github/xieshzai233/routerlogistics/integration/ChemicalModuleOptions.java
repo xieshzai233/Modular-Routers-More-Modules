@@ -1,6 +1,6 @@
 package io.github.xieshzai233.routerlogistics.integration;
 
-/** Command-facing contract; intentionally contains no optional mod types. */
-interface ChemicalModuleOptions {
+/** Shared chemical module contract, with no optional Mekanism types. */
+public interface ChemicalModuleOptions {
     boolean isDistribution();
 }
