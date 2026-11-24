@@ -3,10 +3,13 @@ package io.github.xieshzai233.routerlogistics.integration;
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.xieshzai233.routerlogistics.RouterLogistics;
 import java.util.Objects;
+import java.util.function.Function;
 import me.desht.modularrouters.api.matching.IItemMatcher;
+import me.desht.modularrouters.api.matching.IModuleFlags;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
@@ -14,7 +17,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -25,6 +27,7 @@ import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 public record ComponentRule(String item, String component, Mode mode, String value) {
@@ -39,7 +42,7 @@ public record ComponentRule(String item, String component, Mode mode, String val
         @Override public String getSerializedName() { return id; }
     }
 
-    private static final Codec<ComponentRule> CODEC = RecordCodecBuilder.create(b -> b.group(
+    static final Codec<ComponentRule> CODEC = RecordCodecBuilder.create(b -> b.group(
             Codec.string(0, ID_LIMIT).optionalFieldOf("item", "").forGetter(ComponentRule::item),
             Codec.string(1, ID_LIMIT).fieldOf("component").forGetter(ComponentRule::component),
             StringRepresentable.fromEnum(Mode::values).fieldOf("mode").forGetter(ComponentRule::mode),
@@ -49,7 +52,7 @@ public record ComponentRule(String item, String component, Mode mode, String val
     static final StreamCodec<RegistryFriendlyByteBuf, ComponentRule> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.stringUtf8(ID_LIMIT), ComponentRule::item,
             ByteBufCodecs.stringUtf8(ID_LIMIT), ComponentRule::component,
-            net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs.enumCodec(Mode.class), ComponentRule::mode,
+            NeoForgeStreamCodecs.enumCodec(Mode.class), ComponentRule::mode,
             ByteBufCodecs.stringUtf8(VALUE_LIMIT), ComponentRule::value, ComponentRule::new);
 
     private static final class Registration {
@@ -67,48 +70,54 @@ public record ComponentRule(String item, String component, Mode mode, String val
         return new ComponentRule(item.trim(), component.trim(), mode, mode == Mode.EXISTS ? "" : value.trim());
     }
 
-    /** Both saving and the runtime matcher go through the same validation and typed decoding. */
-    public String error(HolderLookup.Provider access) { return resolve(access).error(); }
+    String error(HolderLookup.Provider access) { return resolve(access).error(); }
 
     static IItemMatcher compile(ComponentRule rule) {
         if (rule == null) return NEVER;
-        // MR supplies registry access when it tests a stack, not when it compiles the filter.
-        // Cache the parsed, typed rule once per registry context (including null for non-value modes).
+        // Modular Routers supplies registry access at match time. Parse only on the first match for that context.
         return new IItemMatcher() {
             private HolderLookup.Provider context;
-            private Resolved resolved;
-            @Override public boolean matchItem(ItemStack stack, me.desht.modularrouters.api.matching.IModuleFlags flags,
-                                               HolderLookup.Provider access) {
+            private Resolved<Item, DataComponentType<?>> resolved;
+            @Override public boolean matchItem(ItemStack stack, IModuleFlags flags, HolderLookup.Provider access) {
+                if (stack.isEmpty()) return false;
                 if (resolved == null || context != access) {
-                    context = access;
                     resolved = rule.resolve(access);
+                    context = access;
                 }
-                return resolved.matches(stack);
+                return resolved.matches(stack, StackAccess.INSTANCE);
             }
         };
     }
 
-    private Resolved resolve(HolderLookup.Provider access) {
+    private Resolved<Item, DataComponentType<?>> resolve(HolderLookup.Provider access) {
+        return resolve(id -> BuiltInRegistries.ITEM.getOptional(id).orElse(null),
+                id -> BuiltInRegistries.DATA_COMPONENT_TYPE.getOptional(id).orElse(null), DataComponentType::codec,
+                access == null ? null : access.createSerializationContext(NbtOps.INSTANCE));
+    }
+
+    /** Same decoding path for persisted rules, new edits and matcher compilation. */
+    <I, C> Resolved<I, C> resolve(Function<ResourceLocation, I> findItem, Function<ResourceLocation, C> findComponent,
+                                Function<C, Codec<?>> codec, DynamicOps<Tag> ops) {
         if (item.length() > ID_LIMIT || component.length() > ID_LIMIT || value.length() > VALUE_LIMIT) return bad("length");
         ResourceLocation itemId = item.isEmpty() ? null : ResourceLocation.tryParse(item);
-        if (!item.isEmpty() && (itemId == null || !BuiltInRegistries.ITEM.containsKey(itemId))) return bad("item");
-        Item target = itemId == null ? null : BuiltInRegistries.ITEM.get(itemId);
+        I target = itemId == null ? null : findItem.apply(itemId);
+        if (!item.isEmpty() && target == null) return bad("item");
         ResourceLocation id = ResourceLocation.tryParse(component);
-        if (id == null || !BuiltInRegistries.DATA_COMPONENT_TYPE.containsKey(id)) return bad("component");
-        var type = BuiltInRegistries.DATA_COMPONENT_TYPE.get(id);
-        if (mode == Mode.EXISTS) return new Resolved(target, type, mode, null, null);
+        C type = id == null ? null : findComponent.apply(id);
+        if (type == null) return bad("component");
+        if (mode == Mode.EXISTS) return new Resolved<>(target, type, mode, null, null);
         if (mode == Mode.CONTAINS && !CUSTOM_DATA.equals(id)) return bad("contains_type");
         try {
             Tag raw = parseValue(value);
             if (mode == Mode.CONTAINS) {
                 if (!(raw instanceof CompoundTag fragment) || fragment.isEmpty()) return bad("fragment");
-                return new Resolved(target, type, mode, fragment, null);
+                return new Resolved<>(target, type, mode, fragment, null);
             }
-            if (type.codec() == null) return bad("no_codec");
-            // Registry-aware codecs can decode entries such as enchantments and item predicates.
-            if (access == null) return bad("value");
-            Object expected = type.codec().parse(access.createSerializationContext(NbtOps.INSTANCE), raw).result().orElse(null);
-            return expected == null ? bad("value") : new Resolved(target, type, mode, expected, null);
+            var parser = codec.apply(type);
+            if (parser == null) return bad("no_codec");
+            if (ops == null) return bad("value");
+            Object expected = parser.parse(ops, raw).result().orElse(null);
+            return expected == null ? bad("value") : new Resolved<>(target, type, mode, expected, null);
         } catch (CommandSyntaxException | RuntimeException invalid) {
             return bad(mode == Mode.CONTAINS ? "fragment" : "value");
         }
@@ -140,23 +149,34 @@ public record ComponentRule(String item, String component, Mode mode, String val
         return depth == 0 && quotation == 0;
     }
 
-    static boolean contains(CompoundTag pattern, CompoundTag actual) {
-        return !pattern.isEmpty() && NbtUtils.compareNbt(pattern, actual, true);
+    private static <I, C> Resolved<I, C> bad(String error) { return new Resolved<>(null, null, null, null, error); }
+
+    interface Candidate<S, I, C> {
+        boolean isItem(S stack, I item);
+        boolean has(S stack, C type);
+        Object value(S stack, C type);
+        boolean contains(S stack, CompoundTag fragment);
     }
 
-    private static Resolved bad(String error) { return new Resolved(null, null, null, null, error); }
-
-    private record Resolved(Item item, DataComponentType<?> type, Mode mode, Object expected, String error) {
-        boolean matches(ItemStack stack) {
-            if (error != null || stack.isEmpty() || item != null && !stack.is(item) || !stack.has(type)) return false;
+    record Resolved<I, C>(I item, C type, Mode mode, Object expected, String error) {
+        <S> boolean matches(S stack, Candidate<S, I, C> access) {
+            if (error != null || item != null && !access.isItem(stack, item) || !access.has(stack, type)) return false;
             return switch (mode) {
                 case EXISTS -> true;
-                case EQUALS -> Objects.equals(expected, stack.get(type));
-                case CONTAINS -> {
-                    var data = stack.get(DataComponents.CUSTOM_DATA);
-                    yield data != null && data.matchedBy((CompoundTag) expected);
-                }
+                case EQUALS -> Objects.equals(expected, access.value(stack, type));
+                case CONTAINS -> access.contains(stack, (CompoundTag) expected);
             };
+        }
+    }
+
+    private enum StackAccess implements Candidate<ItemStack, Item, DataComponentType<?>> {
+        INSTANCE;
+        @Override public boolean isItem(ItemStack stack, Item item) { return stack.is(item); }
+        @Override public boolean has(ItemStack stack, DataComponentType<?> type) { return stack.has(type); }
+        @Override public Object value(ItemStack stack, DataComponentType<?> type) { return stack.get(type); }
+        @Override public boolean contains(ItemStack stack, CompoundTag fragment) {
+            var data = stack.get(DataComponents.CUSTOM_DATA);
+            return data != null && data.matchedBy(fragment);
         }
     }
 }
