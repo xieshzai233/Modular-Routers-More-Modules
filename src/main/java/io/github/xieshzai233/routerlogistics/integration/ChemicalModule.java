@@ -68,8 +68,8 @@ public class ChemicalModule extends ModuleItem implements ChemicalModuleOptions 
         return stack.isEmpty() || chemicalFrom(stack) != null;
     }
 
-    private static ChemicalStack chemicalFrom(ItemStack stack) {
-        var handler = ChemicalTankSlot.onCopy(stack.copy());
+    public static ChemicalStack chemicalFrom(ItemStack stack) {
+        var handler = ChemicalTankSlot.onCopy(stack.copyWithCount(1));
         if (handler == null) return null;
         return TransferProbe.read(TransferProbe.Op.CHEMICAL_FILTER_SAMPLE, () -> {
             for (int slot = 0; slot < handler.getChemicalTanks(); slot++) {
@@ -80,15 +80,13 @@ public class ChemicalModule extends ModuleItem implements ChemicalModuleOptions 
         }, null);
     }
 
-    public static final class Bound extends ChemicalModule implements ITargetedModule, IRangedModule, IPositionProvider {
+    public static class Bound extends ChemicalModule implements ITargetedModule, IPositionProvider {
         public Bound(Variant variant) {
             super(variant);
             if (variant == Variant.ADJACENT) throw new IllegalArgumentException("Adjacent module has no stored targets");
         }
         @Override public boolean isRangeLimited() { return variant() != Variant.CROSS_DIMENSION; }
         @Override public int getMaxTargets() { return variant() == Variant.DISTRIBUTION ? 8 : 1; }
-        @Override public int getBaseRange() { return 24; }
-        @Override public int getHardMaxRange() { return 64; }
         @Override public boolean canOperateInDimension(ResourceKey<Level> dimension) {
             return !ModularRouters.getDimensionBlacklist().test(dimension.location());
         }
@@ -98,6 +96,15 @@ public class ChemicalModule extends ModuleItem implements ChemicalModuleOptions 
                     () -> context.getLevel().getCapability(ChemicalTankSlot.BLOCK, context.getClickedPos(),
                             context.getClickedFace()) != null, false);
         }
+    }
+
+    public static final class Ranged extends Bound implements IRangedModule {
+        public Ranged(Variant variant) {
+            super(variant);
+            if (variant == Variant.CROSS_DIMENSION) throw new IllegalArgumentException("Unlimited variant is not ranged");
+        }
+        @Override public int getBaseRange() { return 24; }
+        @Override public int getHardMaxRange() { return 64; }
     }
 
     private static final class Logic extends CompiledModule {

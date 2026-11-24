@@ -14,6 +14,10 @@
       "text": "潜行右击绑定目标。 缓存中须放一个兼容罐。 过滤用含样本的罐，放射性化学品不传输。"
     },
     {
+      "type": "text",
+      "text": "拿起装有化学品的容器点击过滤格，或从 JEI 拖入化学品。格内显示虚拟滴管，不消耗容器和内容物；空鼠标点击清空。拒绝放射性化学品。"
+    },
+    {
       "type": "crafting",
       "recipe": "routerlogistics:chemical_module_mk3"
     }

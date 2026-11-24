@@ -34,6 +34,12 @@ final class PlayerPowerLogic extends CompiledModule {
         powerModule = (PlayerPowerModule) stack.getItem();
     }
 
+    // Settings hidden by the new GUI must not silently affect old installed modules.
+    @Override public boolean checkRedstone(boolean powered, boolean pulsed) { return true; }
+    @Override public me.desht.modularrouters.logic.settings.ModuleTermination termination() {
+        return me.desht.modularrouters.logic.settings.ModuleTermination.NONE;
+    }
+
     @Override public boolean shouldExecute() {
         return PlayerPowerSettings.read(moduleStack) != 0 && powerModule.getOwnerProfile(moduleStack).isPresent();
     }
@@ -49,11 +55,12 @@ final class PlayerPowerLogic extends CompiledModule {
                 || denied.test(player.level().dimension().location())) return false;
 
         IEnergyStorage source = router.getEnergyStorage();
-        int limit = router.getEnergyXferRate();
+        int base = router.getEnergyXferRate();
+        int limit = PlayerPowerTransfer.batchLimit(base, router.getUpgradeCount(ModItems.SPEED_UPGRADE.get()));
         if (limit <= 0 || source.getEnergyStored() <= 0) return false;
         long now = level.getGameTime();
         var budget = BUDGETS.computeIfAbsent(router, unused -> new PlayerPowerTransfer.Budget());
-        if (budget.available(now, limit) <= 0 || source.extractEnergy(limit, true) <= 0) return false;
+        if (budget.available(now, limit) <= 0 || source.extractEnergy(base, true) <= 0) return false;
         var inventory = player.getInventory();
         int mask = PlayerPowerSettings.read(moduleStack);
         IItemHandler curios = (mask & PlayerPowerSettings.CURIOS) != 0 && PlayerPowerSettings.hasCurios()
@@ -73,8 +80,10 @@ final class PlayerPowerLogic extends CompiledModule {
             if (candidate == null) continue;
             int reserved = budget.reserve(now, limit, candidate.request());
             if (reserved <= 0) break;
-            var result = PlayerPowerTransfer.settle(reserved, n -> source.extractEnergy(n, false),
-                    n -> candidate.receiver().receiveEnergy(n, false), n -> source.receiveEnergy(n, false));
+            var result = PlayerPowerTransfer.settle(reserved,
+                    n -> PlayerPowerTransfer.inBufferBatches(n, base, amount -> source.extractEnergy(amount, false)),
+                    n -> candidate.receiver().receiveEnergy(n, false),
+                    n -> PlayerPowerTransfer.inBufferBatches(n, base, amount -> source.receiveEnergy(amount, false)));
             budget.release(reserved - PlayerPowerTransfer.used(reserved, result));
             if (result.delivered() > 0) charged = true;
             if (result.pending() != null) {
@@ -102,8 +111,7 @@ final class PlayerPowerLogic extends CompiledModule {
             section = PlayerPowerSettings.CURIOS;
             item = curios == null ? ItemStack.EMPTY : curios.getStackInSlot(slot - inventory.offhand.size());
         }
-        if ((mask & section) == 0 || item.isEmpty() || item.is(ModularRoutersTags.Items.PLAYER_MODULE_BLACKLIST)
-                || !getFilter().test(item)) return null;
+        if ((mask & section) == 0 || item.isEmpty() || item.is(ModularRoutersTags.Items.PLAYER_MODULE_BLACKLIST)) return null;
         IEnergyStorage receiver = item.getCapability(Capabilities.EnergyStorage.ITEM);
         if (receiver == null || !receiver.canReceive()) return null;
         int requested = (int) TransferSettlement.checked(receiver.receiveEnergy(allowance, true), allowance);

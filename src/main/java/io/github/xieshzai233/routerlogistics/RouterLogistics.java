@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.function.Supplier;
 
 import com.mojang.logging.LogUtils;
+import io.github.xieshzai233.routerlogistics.integration.ChemicalFilterEdit;
 import io.github.xieshzai233.routerlogistics.integration.LogisticsAugments;
 import io.github.xieshzai233.routerlogistics.integration.LogisticsUpgrades;
 import io.github.xieshzai233.routerlogistics.integration.LogisticsModule;
@@ -81,6 +82,7 @@ public final class RouterLogistics {
         RouterLogisticsRecipeTypes.register(modBus);
         PlayerPowerSettings.register(modBus);
         modBus.addListener(PlayerPowerEdit::register);
+        modBus.addListener(ChemicalFilterEdit::register);
         io.github.xieshzai233.routerlogistics.integration.TimingSettings.register(modBus);
         modBus.addListener(io.github.xieshzai233.routerlogistics.integration.TimingEdit::register);
     }

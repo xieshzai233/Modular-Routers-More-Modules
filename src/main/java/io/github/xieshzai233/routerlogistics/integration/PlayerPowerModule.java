@@ -36,6 +36,7 @@ public final class PlayerPowerModule extends ModuleItem implements IPlayerOwned 
 
     boolean crossDimension() { return crossDimension; }
     @Override public boolean isDirectional() { return false; }
+    @Override public boolean isItemValidForFilter(ItemStack stack) { return false; }
     @Override public TintColor getItemTint() { return GUI_TINT; }
     @Override public int getEnergyCost(ItemStack stack) { return 0; } // Only the actual charging transfer is billed.
     @Override public MenuType<? extends ModuleMenu> getMenuType() { return RouterLogistics.PLAYER_POWER_MENU.get(); }
@@ -98,7 +99,6 @@ public final class PlayerPowerModule extends ModuleItem implements IPlayerOwned 
     }
 
     @Override public void addSettingsInformation(ItemStack stack, List<Component> lines) {
-        super.addSettingsInformation(stack, lines);
         var owner = getOwnerProfile(stack).map(profile -> Component.literal(profile.getName()))
                 .orElseGet(() -> Component.translatable("gui.routerlogistics.player_power.unbound"));
         lines.add(Component.translatable("gui.routerlogistics.player_power.owner", owner).withStyle(ChatFormatting.YELLOW));

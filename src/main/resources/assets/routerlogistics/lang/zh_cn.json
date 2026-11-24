@@ -35,5 +35,7 @@
   "gui.routerlogistics.player_power.backpack.hint": "给背包格里的物品充能，不含快捷栏。",
   "gui.routerlogistics.player_power.curios.hint": "给实际佩戴的 Curios 饰品充能，不含外观栏。",
   "item.routerlogistics.player_power_module_mk1": "玩家供电模块 Mk1",
-  "item.routerlogistics.player_power_module_mk2": "玩家供电模块 Mk2"
+  "item.routerlogistics.player_power_module_mk2": "玩家供电模块 Mk2",
+  "gui.routerlogistics.player_power.back": "返回路由器",
+  "gui.routerlogistics.chemical_filter.invalid": "请用装有非放射性化学品的容器标记。"
 }

@@ -1,6 +1,7 @@
 package io.github.xieshzai233.routerlogistics.client;
 
 import io.github.xieshzai233.routerlogistics.RouterLogistics;
+import io.github.xieshzai233.routerlogistics.integration.ChemicalModuleOptions;
 import io.github.xieshzai233.routerlogistics.integration.StockRouting;
 import me.desht.modularrouters.core.ModDataComponents;
 import net.neoforged.api.distmarker.Dist;
@@ -23,7 +24,8 @@ public final class LogisticsScreens {
             if (!stack.has(ModDataComponents.DISTRIBUTOR_SETTINGS.get())) {
                 stack.set(ModDataComponents.DISTRIBUTOR_SETTINGS.get(), StockRouting.settings(stack));
             }
-            return new StockDistributorScreen(menu, inventory, title);
+            return stack.getItem() instanceof ChemicalModuleOptions ? new ChemicalDistributorScreen(menu, inventory, title)
+                    : new StockDistributorScreen(menu, inventory, title);
         });
     }
 }

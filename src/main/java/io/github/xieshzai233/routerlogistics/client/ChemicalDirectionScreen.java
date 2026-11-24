@@ -63,7 +63,7 @@ final class ChemicalDirectionScreen extends ModuleScreen {
     @Override public void containerTick() { super.containerTick(); timing.tick(); }
     @Override public boolean mouseClicked(double x, double y, int button) {
         timing.flush();
-        return super.mouseClicked(x, y, button);
+        return ChemicalFilterInput.click(this, x, y, button) || super.mouseClicked(x, y, button);
     }
     @Override public boolean keyPressed(int key, int scan, int modifiers) {
         timing.beforeKey(key);

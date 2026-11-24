@@ -13,8 +13,8 @@ public final class MekanismIntegration {
     public static List<Supplier<? extends Item>> registerModules(DeferredRegister.Items items) {
         return List.of(
                 items.register("chemical_module_mk1", ChemicalModule::adjacent),
-                items.register("chemical_module_mk2", () -> new ChemicalModule.Bound(ChemicalModule.Variant.REMOTE)),
+                items.register("chemical_module_mk2", () -> new ChemicalModule.Ranged(ChemicalModule.Variant.REMOTE)),
                 items.register("chemical_module_mk3", () -> new ChemicalModule.Bound(ChemicalModule.Variant.CROSS_DIMENSION)),
-                items.register("chemical_distribution_module", () -> new ChemicalModule.Bound(ChemicalModule.Variant.DISTRIBUTION)));
+                items.register("chemical_distribution_module", () -> new ChemicalModule.Ranged(ChemicalModule.Variant.DISTRIBUTION)));
     }
 }

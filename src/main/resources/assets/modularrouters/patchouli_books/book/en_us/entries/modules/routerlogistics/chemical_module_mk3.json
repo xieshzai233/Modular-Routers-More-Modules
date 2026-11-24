@@ -14,6 +14,10 @@
       "text": "Sneak-right-click to bind the target. The buffer needs one compatible chemical tank. Filters use filled sample tanks; radioactive chemicals are refused."
     },
     {
+      "type": "text",
+      "text": "Click a filter slot with a filled container on the cursor, or drag a chemical in from JEI. The slot shows a ghost gauge dropper without consuming the container or contents. Click with an empty cursor to clear it. Radioactive chemicals are refused."
+    },
+    {
       "type": "crafting",
       "recipe": "routerlogistics:chemical_module_mk3"
     }

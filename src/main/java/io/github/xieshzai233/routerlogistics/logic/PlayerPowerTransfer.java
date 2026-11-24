@@ -6,6 +6,24 @@ import java.util.function.IntUnaryOperator;
 public final class PlayerPowerTransfer {
     private PlayerPowerTransfer() {}
 
+    public static int batchLimit(int base, int speedUpgrades) {
+        int multiplier = 1 + Math.clamp(speedUpgrades, 0, 9) / 3;
+        return (int) Math.min(Integer.MAX_VALUE, (long) Math.max(0, base) * multiplier);
+    }
+
+    // MR limits each direct buffer operation to the base rate; the boost is a bounded batch of those calls.
+    public static int inBufferBatches(int requested, int base, IntUnaryOperator operation) {
+        if (requested <= 0 || base <= 0) return 0;
+        int moved = 0;
+        while (moved < requested) {
+            int offer = Math.min(base, requested - moved);
+            int n = (int) TransferSettlement.checked(operation.applyAsInt(offer), offer);
+            moved += n;
+            if (n < offer) break;
+        }
+        return moved;
+    }
+
     public static TransferSettlement.Result<Integer> settle(int request, IntUnaryOperator debit,
                                                             IntUnaryOperator charge, IntUnaryOperator refund) {
         return TransferSettlement.move(request, Integer::longValue, (a, b) -> true,

@@ -15,6 +15,7 @@ public final class TransferProbe {
     /** Every probe site has a fixed name, so the rate-limit map can never grow past this enum. */
     public enum Op {
         CHEMICAL_FILTER_SAMPLE("chemical filter sample"),
+        CHEMICAL_FILTER_DROPPER("chemical filter ghost dropper"),
         CHEMICAL_MODULE_BINDING("chemical module binding"),
         INSTALLED_CHEMICAL_TANK("installed chemical tank"),
         STAGED_CHEMICAL_TANK("staged chemical tank"),

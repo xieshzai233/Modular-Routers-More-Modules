@@ -6,7 +6,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
-final class StockDistributorScreen extends DistributorModuleScreen {
+class StockDistributorScreen extends DistributorModuleScreen {
     private final TimingControls timing;
 
     StockDistributorScreen(ModuleMenu menu, Inventory inventory, Component title) {
@@ -36,7 +36,7 @@ final class StockDistributorScreen extends DistributorModuleScreen {
     @Override public void containerTick() { super.containerTick(); timing.tick(); }
     @Override public boolean mouseClicked(double x, double y, int button) {
         timing.flush();
-        return super.mouseClicked(x, y, button);
+        return ChemicalFilterInput.click(this, x, y, button) || super.mouseClicked(x, y, button);
     }
     @Override public boolean keyPressed(int key, int scan, int modifiers) {
         timing.beforeKey(key);
