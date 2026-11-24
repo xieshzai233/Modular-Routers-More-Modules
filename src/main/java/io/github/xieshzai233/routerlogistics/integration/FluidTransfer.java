@@ -63,21 +63,39 @@ final class FluidTransfer {
 
     static int move(ModularRouterBlockEntity router, CompoundTag state, String target, String pauseKey,
                     TransferDirection direction, IFluidHandler source, IFluidHandler destination,
-                    int max, Predicate<FluidStack> filter) {
+                    int max, Predicate<FluidStack> filter, net.minecraft.world.item.ItemStack module) {
         var request = sample(source, max, filter, batch -> destination.fill(batch, FluidAction.SIMULATE));
-        if (request.isEmpty()) return 0;
+        return execute(router, state, target, pauseKey, direction, source, destination, request, false, module);
+    }
+
+    static int execute(ModularRouterBlockEntity router, CompoundTag state, String target, String pauseKey,
+                       TransferDirection direction, IFluidHandler source, IFluidHandler destination,
+                       FluidStack request, boolean world, net.minecraft.world.item.ItemStack module) {
+        if (request.isEmpty() || !FluidRemainder.canRun(module.getCount())) return 0;
+        var lookup = router.nonNullLevel().registryAccess();
+        var template = TransferProbe.read("return balance encoding", () -> request.saveOptional(lookup) instanceof CompoundTag tag
+                && !tag.isEmpty() ? tag : null, null);
+        if (template == null) return 0;
+        // Never attach new spendable volume to an item that can be split.
+        if (module.getMaxStackSize() != 1) {
+            module.set(net.minecraft.core.component.DataComponents.MAX_STACK_SIZE, 1);
+            router.setChanged();
+        }
         var origin = TransferJournal.origin(router);
         var result = TransferSettlement.move(request, FluidStack::getAmount, FluidStack::isSameFluidSameComponents,
                 batch -> source.drain(batch, FluidAction.EXECUTE), batch -> destination.fill(batch, FluidAction.EXECUTE),
-                batch -> source.fill(batch, FluidAction.EXECUTE), (stack, amount) -> stack.copyWithAmount(amount.intValue()));
+                batch -> world && direction == TransferDirection.TO_ROUTER ? 0 : source.fill(batch, FluidAction.EXECUTE),
+                (stack, amount) -> stack.copyWithAmount(amount.intValue()));
         int charge = (int) result.quotaCharge();
         if (charge > 0) router.transferredFluid(charge, direction);
         if (result.pending() != null) {
             var pending = result.pending();
-            var lookup = router.nonNullLevel().registryAccess();
-            var entry = TransferJournal.fault(router, state, origin, pauseKey, target, direction, "fluid", pending.stage(),
-                    () -> pending.sample().saveOptional(lookup), pending.amount(), result.fault());
-            TransferJournal.account(entry, result, stack -> stack.saveOptional(lookup));
+            if (pending.stage() == TransferSettlement.Stage.REFUND_REFUSED) {
+                FluidRemainder.storeAmount(state, template, (int) pending.amount());
+            } else {
+                TransferJournal.fault(router, state, origin, pauseKey, target, direction, "fluid", pending.stage(),
+                        () -> pending.sample().saveOptional(lookup), pending.amount(), result.fault());
+            }
         }
         return (int) result.delivered();
     }

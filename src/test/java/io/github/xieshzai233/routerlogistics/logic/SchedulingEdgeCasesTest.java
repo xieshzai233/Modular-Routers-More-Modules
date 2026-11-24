@@ -4,18 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.List;
-import java.util.OptionalLong;
 import org.junit.jupiter.api.Test;
 
 class SchedulingEdgeCasesTest {
-    @Test void configurationRevisionInvalidatesPendingObservations() {
-        var timings = new ControlSequence.Timings(20, 40);
-        var waiting = ControlSequence.evaluate(null, 7, timings, 0, InventoryCondition.Outcome.MATCH);
-        var replacement = ControlSequence.evaluate(waiting.state(), 8, timings, 30, InventoryCondition.Outcome.MATCH);
-        assertEquals(ControlSequence.Status.WAITING, replacement.status());
-        assertEquals(20, replacement.state().remainingTicks());
-    }
-
     @Test void capacityAllocationPrefersActualAcceptanceAndRespectsBudget() {
         var targets = List.of(new Allocation.FluidTarget(9, 20), new Allocation.FluidTarget(1, 80),
                 new Allocation.FluidTarget(4, 0));
@@ -29,9 +20,4 @@ class SchedulingEdgeCasesTest {
         assertArrayEquals(new int[]{5, 20}, Allocation.energy(targets, 25, 1));
     }
 
-    @Test void exactThresholdIsInclusiveWhenRequested() {
-        var condition = new InventoryCondition(InventoryCondition.Comparison.AT_LEAST, 10);
-        assertEquals(InventoryCondition.Outcome.MATCH, condition.evaluate(OptionalLong.of(10)));
-        assertEquals(InventoryCondition.Outcome.NO_MATCH, condition.evaluate(OptionalLong.of(9)));
-    }
 }

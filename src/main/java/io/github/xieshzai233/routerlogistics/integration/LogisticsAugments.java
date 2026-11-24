@@ -25,13 +25,13 @@ public final class LogisticsAugments {
         }
 
         @Override public int getMaxAugments(ModuleItem module) {
-            return module.getClass().getName().contains("ChemicalModule") ? 3 : 0;
+            return module instanceof ChemicalModuleOptions ? 3 : 0;
         }
     }
 
     private static boolean supports(ModuleItem module) {
         return module instanceof FluidModule3
-                || module.getClass().getName().contains("ChemicalModule")
-                || module instanceof LogisticsModule logistics && logistics.kind() == LogisticsModule.Kind.FLUID;
+                || module instanceof ChemicalModuleOptions
+                || module instanceof LogisticsModule;
     }
 }
