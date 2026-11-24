@@ -14,7 +14,7 @@
 | Mekanism | 10.7.19 或更高（可选） |
 | Patchouli | 可选，只影响游戏内说明书 |
 
-Mekanism 不装时，普通流体和计时控制功能照常可用，化学品模块及其配方不会出现。使用化学品前请保持客户端与服务端的 Mekanism 安装状态一致。
+Mekanism 不装时，普通流体和计时拓展照常可用，化学品模块及其配方不会出现。使用化学品前请保持客户端与服务端的 Mekanism 安装状态一致。
 
 ## 安装
 
@@ -33,16 +33,15 @@ Mekanism 不装时，普通流体和计时控制功能照常可用，化学品�
 | 化学品模块 Mk1 | 对路由器相邻的一面收发化学品 |
 | 化学品模块 Mk2 | 同维度、距离受限的单一绑定目标 |
 | 化学品模块 Mk3 | 单一绑定目标，可跨维度 |
-| 化学品分配模块 | 向多个绑定目标输出或从目标拉回，可选轮询、权重、按可接收量 |
+| 化学品分配模块 | 向多个绑定目标输出或从目标拉回，可选轮询、随机、最近优先、最远优先 |
 | 流体模块 Mk3 | 普通流体，跨维度单目标，双向 |
 | 流体分配模块 | 把缓存容器里的流体分给多个目标，也可反向拉回 |
-| 计时控制模块 | 按延迟/冷却输出红石信号，可选带库存条件 |
 
 ### 拓展（装在模块上）
 
 | 拓展 | 作用 |
 |---|---|
-| 计时拓展 | 宿主成功执行后进入冷却 |
+| 计时拓展 | 宿主成功传输后固定冷却 20 游戏刻（无设置项） |
 | 化学品传输拓展 | 提高化学模块单次批量 |
 
 ### 升级（装在路由器上）
@@ -58,26 +57,26 @@ Mekanism 不装时，普通流体和计时控制功能照常可用，化学品�
 1. 把**一个**兼容的化学品储罐放进路由器缓存槽。
 2. 装上化学品模块 Mk1/Mk2/Mk3 或化学品分配模块。
 3. Mk2/Mk3/分配需要先潜行右击目标罐，绑定它的某一面。
-4. 右键模块打开界面，可以在右侧调方向和冷却。化学品没有手填单次上限；基础批量由路由器速度和化学品传输拓展决定，化学品传输升级额外提速。
+4. 右键模块打开界面，可以在右侧切换输入／输出。化学品没有手填单次上限；基础批量由路由器速度和化学品传输拓展决定，化学品传输升级额外提速。
 5. 想只搬某种化学品，就把装有该化学品的罐子放进模块的过滤格；放射性化学品一律拒绝；空白名单拒绝所有化学品，空黑名单允许合规化学品。
 
 ### 流体
 
-流体模块 Mk3 使用附属的模块界面，提供方向与计时冷却，并沿用流体过滤。绑定一个支持流体能力的储罐后即可双向传输；界面不提供本体的最大传输量、调节单位或放置世界流体选项。跨维度时两端维度都要放行，且目标区块必须已经加载——附属不会替你加载区块。
+流体 Mk3 沿用 Modular Routers 原版流体界面：方向、最大传输量、调节单位（mB／%）和强制排空。可绑定储罐、桶可拾取的流体源，或用于定位放液的方块面。放液优先使用可容纳流体的绑定位置，必要时尝试绑定面外侧；储罐拒收不会改为往世界倒液。世界取放按整桶（1000 mB）处理，且目标维度的蒸发、交互权限和领地保护事件适用。两端维度都必须放行，目标区块及实际放液位置必须已加载。
 
 ### 多目标分配
 
 分配类模块先用潜行右击逐个绑定目标，再装入路由器。
 
-推出时可选轮询、权重或按可接收量；逐目标权重页按序号、坐标和绑定面区分目标。拉取固定轮询，每轮只尝试从一个可用目标取得流体或化学品成功，推出策略与权重在拉取界面隐藏。化学分配会在可传输的源罐之间轮换。
+分配模块使用原版分配器界面，仅提供方向和轮询、随机、最近优先、最远优先；推出和拉取均使用所选策略。旧版拉取／推出方向保留，旧版权重和容量策略回退为轮询。每轮最多向一个目标交付或从一个目标拉回。
 
-流体分配模块每槽只装一件；已开始推出的模块不可堆叠。推出时只按当轮分配方案抽取流体。若执行时目标少收，物品提示会显示等待退回的流体和数量。在路由器缓存槽放入一个能接收该流体且有空间的容器，并让路由器执行模块，即可退回；无需重新绑定目标，也不受推出/拉取或过滤设置影响。退回结果不明的部分不会再次退回。
+流体分配模块每槽只装一件；已开始传输的流体模块不可堆叠。推出时只按当轮分配方案抽取流体。若执行时目标少收，物品提示会显示等待退回的流体和数量。在路由器缓存槽放入一个能接收该流体且有空间的容器，并让路由器执行模块，即可退回；无需重新绑定目标，也不受推出/拉取或过滤设置影响。退回结果不明的部分不会再次退回。
 
 从 `0.4.2` 或更早版本升级时，旧版暂存会原样保留在模块上并标记「仅供核对」。旧余额可能已随拆栈复制，因此即使物品现在只有一件，也不会自动发送或退款。请勿把不同模块上显示的旧余额直接相加。
 
-### 条件与计时
+### 从 0.4.x 升级
 
-计时模块可选按物品或流体测量目标库存；流体模式可用水桶等装有流体的物品作过滤样本。未配置时，条件阈值为 1。单次上限属于流体分配设置，不是化学品设置。
+旧计时模块已废弃并删除，不会转换为计时拓展。升级前请备份存档、取下旧计时模块并检查其控制的红石线路。计时拓展仍可用，旧的自定义冷却和附属配置不再生效。
 
 ## 游戏内说明书
 
@@ -87,7 +86,7 @@ Mekanism 不装时，普通流体和计时控制功能照常可用，化学品�
 
 **装不上拓展？** 拓展只支持流体模块 Mk3、四种化学品模块和流体分配模块，原版模块上装不了。
 
-**模块突然不工作了？** 第三方容器的执行结果不可信时，模块或目标会按 100、400、1200 刻等间隔退避。待对账记录随模块存档，不计作库存，既不会补发也不会自动退款。在传输模块最后一页点「待对账」，悬停看当笔详情；核对两端库存并更换或修复故障容器后，点「归档」再点「确认归档」。累计 32 笔未处理记录时会暂时停止新搬运，归档可腾出位置；故障退避仍按原定时间结束。最近 32 笔归档可在「归档历史」中查看，服务端日志记录完整归档。旧版条目不会补造缺失的来源信息；归档不会移动或恢复任何物料。
+**模块突然不工作了？** 第三方容器的执行结果不可信时，模块或目标会按 100、400、1200 刻等间隔退避。写入结果不明确的批次不计作库存，既不会补发也不会自动退款。新版故障仅记服务端日志，不因条数而停机。旧诊断记录仍留在物品数据里，但不参与调度。退避到期后模块自动尝试新批次。
 
 **化学品模块没反应？** 确认缓存槽里是**单件**兼容储罐、过滤格里的样本罐装有目标化学品、目标区块已加载，并且没有装反拉取/推出方向。
 
@@ -108,11 +107,11 @@ Mekanism 不装时，普通流体和计时控制功能照常可用，化学品�
 
 ## English summary
 
-Router Logistics extends [Modular Routers](https://modrinth.com/mod/modular-routers) with optional Mekanism chemical transport, multi-target distribution for fluids and chemicals, a cross-dimensional fluid module, a timer module, and timing augments.
+Router Logistics extends [Modular Routers](https://modrinth.com/mod/modular-routers) with optional Mekanism chemical transport, multi-target distribution for fluids and chemicals, a cross-dimensional fluid module with bucket-style world interactions, and the fixed-delay timing augment.
 
 - Requires Minecraft 1.21.1, NeoForge 21.1.248+, Modular Routers 13.2.7.
 - Mekanism 10.7.19+ is optional and only enables the chemical items; Patchouli is optional and only adds in-game documentation.
 - Chemicals live in a single compatible tank placed in the router buffer — there is no usable hidden chemical cache. Unresolved transfers are recorded for manual reconciliation and never replayed.
-- The module journal lets you review and acknowledge pending transfers without moving stock. Pulling is round-robin; strategy and weights are push-only. There are no commands.
+- Modules use the corresponding Modular Routers controls without pages or an audit screen. Distributor strategies apply to both directions; ambiguous writes are logged without replay. Back up and remove legacy timer modules before upgrading.
 
 Licensed MIT. Includes assets from Modular Routers (Des Herriott) and Mekanism (CyanideX), both MIT.

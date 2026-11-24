@@ -37,6 +37,10 @@ public final class RouterLogistics {
     public static final Supplier<MenuType<ModuleMenu>> DISTRIBUTION_MENU = MENUS.register("logistics_distribution",
             () -> IMenuTypeExtension.create((id, inv, buf) -> new ModuleMenu(distributionMenuType(), id, inv, buf)));
 
+    public static final Supplier<MenuType<ModuleMenu>> FLUID_MENU = MENUS.register("logistics_fluid",
+            () -> IMenuTypeExtension.create((id, inv, buf) -> new ModuleMenu(fluidMenuType(), id, inv, buf)));
+
+    private static MenuType<ModuleMenu> fluidMenuType() { return FLUID_MENU.get(); }
     private static MenuType<ModuleMenu> singleMenuType() { return LOGISTICS_MENU.get(); }
     private static MenuType<ModuleMenu> distributionMenuType() { return DISTRIBUTION_MENU.get(); }
 

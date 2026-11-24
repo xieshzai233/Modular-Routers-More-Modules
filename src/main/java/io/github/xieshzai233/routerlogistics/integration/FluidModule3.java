@@ -33,7 +33,7 @@ public final class FluidModule3 extends ModuleItem implements ITargetedModule, I
     @Override public TintColor getItemTint() { return TintColor.WHITE; }
     @Override public boolean isFluidModule() { return true; }
     @Override public int getEnergyCost(ItemStack stack) { return ConfigHolder.common.energyCosts.fluidModule2EnergyCost.get(); }
-    @Override public MenuType<? extends ModuleMenu> getMenuType() { return me.desht.modularrouters.core.ModMenuTypes.FLUID_MENU.get(); }
+    @Override public MenuType<? extends ModuleMenu> getMenuType() { return RouterLogistics.FLUID_MENU.get(); }
     @Override public IItemMatcher getFilterItemMatcher(ItemStack stack) { return new FluidMatcher(stack); }
     @Override public boolean isItemValidForFilter(ItemStack stack) {
         return stack.isEmpty() || stack.getItem() instanceof SmartFilterItem || stack.getCount() == 1
@@ -47,6 +47,30 @@ public final class FluidModule3 extends ModuleItem implements ITargetedModule, I
     @Override public boolean isValidTarget(UseOnContext context) {
         // A solid face can anchor an adjacent bucket placement, even without a fluid capability.
         return context.getLevel().isLoaded(context.getClickedPos());
+    }
+
+    @Override public net.minecraft.world.InteractionResult useOn(UseOnContext context) {
+        var player = context.getPlayer();
+        if (player != null && player.isShiftKeyDown()) {
+            var hit = sourceHit(context.getLevel(), player);
+            if (hit != null) return super.useOn(new UseOnContext(player, context.getHand(), hit));
+        }
+        return super.useOn(context);
+    }
+
+    @Override public net.minecraft.world.InteractionResultHolder<ItemStack> onSneakRightClick(ItemStack stack, Level level,
+            net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand) {
+        var hit = sourceHit(level, player);
+        if (hit != null) return new net.minecraft.world.InteractionResultHolder<>(
+                super.useOn(new UseOnContext(player, hand, hit)), stack);
+        return super.onSneakRightClick(stack, level, player, hand);
+    }
+
+    private static net.minecraft.world.phys.BlockHitResult sourceHit(Level level, net.minecraft.world.entity.player.Player player) {
+        var hit = getPlayerPOVHitResult(level, player, net.minecraft.world.level.ClipContext.Fluid.SOURCE_ONLY);
+        return hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK && level.isLoaded(hit.getBlockPos())
+                && level.getFluidState(hit.getBlockPos()).isSource()
+                && level.getBlockState(hit.getBlockPos()).getBlock() instanceof net.minecraft.world.level.block.BucketPickup ? hit : null;
     }
 
     @Override public void appendHoverText(ItemStack stack, net.minecraft.world.item.Item.TooltipContext context,

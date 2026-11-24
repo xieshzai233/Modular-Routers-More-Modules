@@ -6,11 +6,11 @@
   "pages": [
     {
       "type": "text",
-      "text": "Adds a cooldown to compatible Router Logistics modules after a successful operation. Failed attempts do not start a new cooldown. The augment itself does not emit redstone."
+      "text": "Adds a fixed 20-tick cooldown after a successful transfer. Failed attempts do not start a cooldown, and this augment does not emit redstone."
     },
     {
       "type": "text",
-      "text": "Install at most one per host. Fluid Module Mk3 and the chemical modules use a 20-game-tick cooldown. The router still follows its normal scheduling, so the cooldown does not guarantee a fixed operation interval."
+      "text": "Use one per compatible fluid or chemical module from this add-on. The router still tries its modules on its normal schedule."
     },
     {
       "type": "crafting",

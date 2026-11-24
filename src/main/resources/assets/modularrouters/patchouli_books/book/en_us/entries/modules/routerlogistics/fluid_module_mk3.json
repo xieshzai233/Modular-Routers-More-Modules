@@ -6,11 +6,11 @@
   "pages": [
     {
       "type": "text",
-      "text": "Moves fluid between the router buffer container and a bound tank, even across dimensions. The add-on screen provides direction, timing cooldown and journal review; stock maximum-transfer and regulation-unit settings are not exposed here."
+      "text": "Transfers between the router buffer, a bound tank or a world fluid position, including across dimensions. Uses the stock fluid module controls."
     },
     {
       "type": "text",
-      "text": "Sneak-right-click a compatible tank to bind its side. Set the direction and filter in the module GUI. Both dimensions must be allowed, and the target chunk must already be loaded. This module does not place or collect world fluid."
+      "text": "Sneak-use to bind a tank, a source you can pick up with a bucket, or the face of a placement anchor. The target must be loaded. World actions move a whole bucket and respect rules and protection in the target dimension."
     },
     {
       "type": "crafting",

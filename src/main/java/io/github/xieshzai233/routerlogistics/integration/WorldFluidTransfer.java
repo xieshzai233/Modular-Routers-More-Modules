@@ -46,7 +46,7 @@ final class WorldFluidTransfer {
     static int move(ModularRouterBlockEntity router, ServerLevel remote, ModuleTarget target, CompoundTag state,
                     ItemStack module, IFluidHandler buffer, TransferDirection direction, boolean force,
                     int limit, Predicate<FluidStack> filter) {
-        if (limit < BUCKET || target.face == null) return 0;
+        if (!wholeBucketFits(limit) || target.face == null) return 0;
         boolean pull = direction == TransferDirection.TO_ROUTER;
         var plan = TransferProbe.read("world fluid preflight", () -> pull
                 ? planPickup(router, remote, target, buffer, filter)
@@ -55,6 +55,8 @@ final class WorldFluidTransfer {
         return FluidTransfer.execute(router, state, LogisticsModule.targetKey(target), null, direction,
                 pull ? plan.worldPort() : buffer, pull ? buffer : plan.worldPort(), plan.request(), true, module);
     }
+
+    static boolean wholeBucketFits(int limit) { return limit >= BUCKET; }
 
     private static Plan planPickup(ModularRouterBlockEntity router, ServerLevel level, ModuleTarget target,
                                    IFluidHandler buffer, Predicate<FluidStack> filter) {
@@ -73,6 +75,7 @@ final class WorldFluidTransfer {
             if (net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(breakEvent).isCanceled()
                     || !loaded(level, pos) || level.getBlockState(pos) != expected) return FluidStack.EMPTY;
             var picked = pickup.pickupBlock(actor, level, pos, expected);
+            if (!loaded(level, pos)) throw new IllegalStateException("Pickup target became unavailable");
             var after = level.getFluidState(pos);
             if (picked.isEmpty() && level.getBlockState(pos) == expected) return FluidStack.EMPTY;
             var actual = FluidUtil.getFluidContained(picked).orElse(FluidStack.EMPTY);
