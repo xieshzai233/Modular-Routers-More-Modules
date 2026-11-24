@@ -6,11 +6,11 @@
   "pages": [
     {
       "type": "text",
-      "text": "Sends ordinary fluid from the buffer container to up to eight bound targets. All targets share the router’s outgoing fluid allowance. Every setting can be changed in this module's own screen."
+      "text": "Transfers between a router buffer and up to eight same-dimension tanks. Uses the stock distributor direction and strategies."
     },
     {
       "type": "text",
-      "text": "Use the Limit field to set the per-pass cap (default 250 mB). Push strategy and weights are push-only; pulling uses round robin. Install one module per slot. If a target rejects part of an executed batch, its tooltip shows the amount waiting to return: give the router buffer a compatible container with room."
+      "text": "Each pass uses at most one tank. Use one module per slot. If a confirmed remainder cannot be returned, the tooltip shows it; leave room for it in a compatible buffer container."
     },
     {
       "type": "crafting",

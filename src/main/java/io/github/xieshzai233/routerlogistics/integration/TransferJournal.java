@@ -23,39 +23,11 @@ import net.minecraft.nbt.Tag;
 final class TransferJournal {
     static final String KEY = "pending_transfers";
     static final String ARCHIVE = "archived_transfers";
-    private static final int CAPACITY = 32;
     private static final int MAX_SAMPLE_BYTES = 2 * 1024;
-
     private TransferJournal() {}
 
-    static boolean hasRoom(CompoundTag state) { return count(state, false) < CAPACITY; }
-
-    static int count(CompoundTag state, boolean archived) {
-        return state.getList(archived ? ARCHIVE : KEY, Tag.TAG_COMPOUND).size();
-    }
-
-    static CompoundTag at(CompoundTag state, boolean archived, int index) {
-        var entries = state.getList(archived ? ARCHIVE : KEY, Tag.TAG_COMPOUND);
-        return index < 0 || index >= entries.size() ? null : entries.getCompound(index).copy();
-    }
-
-    static CompoundTag archive(CompoundTag state, int index, CompoundTag expected, UUID reviewer, long now) {
-        var entries = state.getList(KEY, Tag.TAG_COMPOUND);
-        if (index < 0 || index >= entries.size() || !entries.getCompound(index).equals(expected)) return null;
-        var archived = expected.copy();
-        archived.putUUID("reviewer", reviewer);
-        archived.putLong("archived_tick", now);
-        var history = state.getList(ARCHIVE, Tag.TAG_COMPOUND);
-        if (history.size() >= CAPACITY) history.remove(0);
-        history.add(archived);
-        entries.remove(index);
-        state.put(KEY, entries);
-        state.put(ARCHIVE, history);
-        return archived;
-    }
-
-    static CompoundTag record(CompoundTag state, String remote, TransferDirection direction, String kind,
-                              Stage stage, Supplier<? extends Tag> sample, long amount, long now) {
+    static CompoundTag describe(String remote, TransferDirection direction, String kind,
+                                Stage stage, Supplier<? extends Tag> sample, long amount, long now) {
         var entry = new CompoundTag();
         entry.putUUID("id", UUID.randomUUID());
         entry.putString("target", remote == null ? "" : remote);
@@ -70,9 +42,6 @@ final class TransferJournal {
         } catch (RuntimeException | IOException failure) {
             entry.putString("sample_error", failure.getClass().getSimpleName());
         }
-        var journal = state.getList(KEY, Tag.TAG_COMPOUND);
-        journal.add(entry);
-        state.put(KEY, journal);
         return entry;
     }
 
@@ -92,14 +61,14 @@ final class TransferJournal {
                              String pauseKey, String remote, TransferDirection direction, String kind,
                              Stage stage, Supplier<? extends Tag> sample, long amount, RuntimeException fault) {
         long now = router.nonNullLevel().getGameTime();
-        var entry = record(state, remote, direction, kind, stage, sample, amount, now);
+        var entry = describe(remote, direction, kind, stage, sample, amount, now);
         if (origin != null) {
             try { entry.put("router", origin.copy()); }
             catch (RuntimeException evidenceFailure) { entry.putString("origin_error", evidenceFailure.getClass().getSimpleName()); }
         }
         SettingsStore.markFault(state, pauseKey, now, Quarantine.Reason.WRITE_THREW);
-        RouterLogistics.LOGGER.warn("{} transfer at {} to/from {}: {} ({}){}", kind, router.getBlockPos(), remote,
-                stage, amount, hasRoom(state) ? "" : "; journal full, review the module journal to resume", fault);
+        entry.putString("failure", fault.getClass().getSimpleName());
+        RouterLogistics.LOGGER.warn("Router Logistics transfer fault (not replayed): {}", entry);
         return entry;
     }
 

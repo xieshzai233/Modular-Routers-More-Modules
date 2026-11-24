@@ -6,11 +6,11 @@
   "pages": [
     {
       "type": "text",
-      "text": "Adds a cooldown to compatible Router Logistics modules after a successful operation. Failed attempts do not start a new cooldown. The augment itself does not emit redstone."
+      "text": "Install the augment to show Delay and Cooldown in the host screen. Both use game ticks; defaults are 0 and 20 respectively."
     },
     {
       "type": "text",
-      "text": "Install at most one per host. Fluid Module Mk3 and the chemical modules use a 20-game-tick cooldown. The router still follows its normal scheduling, so the cooldown does not guarantee a fixed operation interval."
+      "text": "The delay starts the first time the router runs this host after installation. Only confirmed transfers start a cooldown. The augment does not emit redstone."
     },
     {
       "type": "crafting",

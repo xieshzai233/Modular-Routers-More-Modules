@@ -14,7 +14,6 @@ import org.junit.jupiter.api.Test;
 /** Every shipped item needs a model, a recipe, both language keys and a book entry in the MR manual. */
 class ResourceCoverageTest {
     private static final Map<String, String> ITEMS = Map.ofEntries(
-            Map.entry("timing_module", "modules"),
             Map.entry("fluid_distribution_module", "modules"),
             Map.entry("fluid_module_mk3", "modules"),
             Map.entry("chemical_module_mk1", "modules"),

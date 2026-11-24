@@ -1,11 +1,9 @@
 package io.github.xieshzai233.routerlogistics.integration;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
 
 import io.github.xieshzai233.routerlogistics.RouterLogistics;
-import io.github.xieshzai233.routerlogistics.logic.Allocation;
 import io.github.xieshzai233.routerlogistics.logic.ChemicalRates;
 import io.github.xieshzai233.routerlogistics.logic.Quarantine;
 import io.github.xieshzai233.routerlogistics.logic.SampleFilter;
@@ -24,21 +22,17 @@ import me.desht.modularrouters.logic.settings.TransferDirection;
 import mekanism.api.chemical.ChemicalStack;
 import mekanism.api.chemical.IChemicalHandler;
 import net.minecraft.core.GlobalPos;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 
 /** Chemical modules: direct handler-to-handler transfer through one compatible tank in the buffer. */
 public class ChemicalModule extends ModuleItem implements ChemicalModuleOptions {
     public enum Variant { ADJACENT, REMOTE, CROSS_DIMENSION, DISTRIBUTION }
-    private static final String STATE = "routerlogistics_chemical_state";
     private static final int UNIT_RATE = 250;
-    private static final int TIMING_COOLDOWN_TICKS = 20;
     private final Variant variant;
 
     private ChemicalModule(Variant variant) {
@@ -57,7 +51,7 @@ public class ChemicalModule extends ModuleItem implements ChemicalModuleOptions 
     @Override public TintColor getItemTint() { return TintColor.WHITE; }
 
     @Override public net.minecraft.world.inventory.MenuType<? extends me.desht.modularrouters.container.ModuleMenu> getMenuType() {
-        return RouterLogistics.LOGISTICS_MENU.get();
+        return isDistribution() ? RouterLogistics.DISTRIBUTION_MENU.get() : RouterLogistics.LOGISTICS_MENU.get();
     }
 
     @Override public int getEnergyCost(ItemStack stack) {
@@ -119,18 +113,21 @@ public class ChemicalModule extends ModuleItem implements ChemicalModuleOptions 
 
         @Override protected boolean shouldStoreRawFilterItems() { return true; }
 
+        @Override public void onCompiled(ModularRouterBlockEntity router) {
+            super.onCompiled(router);
+            SettingsStore.resetTimingIfRemoved(router, moduleStack, getAugmentCount(RouterLogistics.TIMING_AUGMENT::get) > 0);
+        }
+
         @Override public boolean execute(ModularRouterBlockEntity router) {
             if (!(router.getLevel() instanceof ServerLevel level) || executing) return false;
             long now = level.getGameTime();
             var state = SettingsStore.state(moduleStack);
             var before = state.copy();
-            if (!TransferJournal.hasRoom(state) || SettingsStore.quarantine(state, null).blocked(now)) return false;
+            if (SettingsStore.quarantine(state, null).blocked(now)) return false;
             var tank = ChemicalTankSlot.installed(router);
             if (tank == null) return false;
-            var config = SettingsStore.config(moduleStack);
+            var settings = StockRouting.settings(moduleStack);
             boolean useTiming = getAugmentCount(RouterLogistics.TIMING_AUGMENT::get) > 0;
-            var legacy = moduleStack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getCompound(STATE);
-            if (useTiming && now < Math.max(state.getLong("timing_cooldown_until"), legacy.getLong("timing_cooldown_until"))) return false;
             var samples = getFilter().getRawStacks().stream().map(ChemicalModule::chemicalFrom)
                     .filter(java.util.Objects::nonNull).toList();
             if (samples.size() != getFilter().getRawStacks().size()) return false;
@@ -143,12 +140,13 @@ public class ChemicalModule extends ModuleItem implements ChemicalModuleOptions 
             var pass = new ChemicalBudget.Pass(router, base, upgrades);
             int limit = pass.allowance();
             if (limit <= 0) return false;
-            boolean pull = config.getBoolean("pull");
+            boolean pull = settings.direction() == TransferDirection.TO_ROUTER;
             executing = true;
             try {
+                if (useTiming && !SettingsStore.timingReady(state, now, TimingSettings.read(moduleStack))) return false;
                 int moved;
                 if (variant == Variant.DISTRIBUTION) {
-                    moved = pull ? gather(router, state, pass, tank, filter, limit) : distribute(router, state, pass, tank, filter, config, limit);
+                    moved = route(router, state, pass, tank, filter, limit, settings);
                 } else {
                     var bound = variant == Variant.ADJACENT ? adjacentTarget(router, level) : getTarget();
                     if (bound == null) return false;
@@ -159,7 +157,7 @@ public class ChemicalModule extends ModuleItem implements ChemicalModuleOptions 
                     moved = gatherOrSend(router, state, pass, tank, remote, key, limit, filter, pull);
                 }
                 if (moved == 0) return false;
-                if (useTiming) state.putLong("timing_cooldown_until", now + SettingsStore.read(config, "cooldown", TIMING_COOLDOWN_TICKS));
+                if (useTiming) SettingsStore.timingSuccess(state, now);
                 return true;
             } finally {
                 if (!before.equals(state)) {
@@ -197,110 +195,33 @@ public class ChemicalModule extends ModuleItem implements ChemicalModuleOptions 
             var source = pull ? remote : tank;
             var dest = pull ? tank : remote;
             var direction = pull ? TransferDirection.TO_ROUTER : TransferDirection.FROM_ROUTER;
-            for (var candidate : ChemicalTransfer.candidates(source, limit, filter)) {
+            for (var candidate : ChemicalTransfer.candidates(source, limit, filter,
+                    pull || !variant.equals(Variant.DISTRIBUTION) ? 0 : state.getInt("chemical_slot_cursor"))) {
                 int moved = transfer(router, state, pass, source, dest, key, direction, candidate, limit);
-                if (moved > 0 || SettingsStore.quarantine(state, key).blocked(router.nonNullLevel().getGameTime())) return moved;
-            }
-            return 0;
-        }
-
-        private static final String FAIRNESS = "allocation_fairness";
-
-        private long[] fairnessCarry(CompoundTag state, List<ModuleTarget> targets) {
-            var stored = state.getCompound(FAIRNESS);
-            long[] carry = new long[targets.size()];
-            for (int i = 0; i < targets.size(); i++) carry[i] = stored.getLong(LogisticsModule.targetKey(targets.get(i)));
-            return carry;
-        }
-
-        private void storeFairness(CompoundTag state, List<ModuleTarget> targets, long[] carry) {
-            var stored = new CompoundTag();
-            for (int i = 0; i < targets.size(); i++) {
-                if (carry[i] != 0) stored.putLong(LogisticsModule.targetKey(targets.get(i)), carry[i]);
-            }
-            if (stored.isEmpty()) state.remove(FAIRNESS);
-            else state.put(FAIRNESS, stored);
-        }
-
-        private int distribute(ModularRouterBlockEntity router, CompoundTag state, ChemicalBudget.Pass pass, IChemicalHandler tank,
-                               Predicate<ChemicalStack> filter, CompoundTag config, int limit) {
-            var targets = LogisticsModule.orderedTargets(getTargets());
-            if (targets.isEmpty()) return 0;
-            long now = router.nonNullLevel().getGameTime();
-            var remotes = new ArrayList<IChemicalHandler>();
-            var weights = new ArrayList<Integer>();
-            for (var target : targets) {
-                String key = LogisticsModule.targetKey(target);
-                remotes.add(SettingsStore.quarantine(state, key).blocked(now) ? null : ChemicalTargets.resolve(router, target, false));
-                weights.add(Math.max(1, SettingsStore.targetTag(config, key).getInt("weight")));
-            }
-            var strategy = switch (config.getInt("strategy")) {
-                case 1 -> Allocation.FluidStrategy.WEIGHTED;
-                case 2 -> Allocation.FluidStrategy.AVAILABLE_CAPACITY;
-                default -> Allocation.FluidStrategy.ROUND_ROBIN;
-            };
-            String fairnessSignature = strategy.name();
-            for (int i = 0; i < targets.size(); i++) {
-                fairnessSignature += "|" + LogisticsModule.targetKey(targets.get(i)) + "=" + weights.get(i);
-            }
-            if (!fairnessSignature.equals(state.getString("fairness_signature"))) {
-                state.remove(FAIRNESS);
-                state.putString("fairness_signature", fairnessSignature);
-            }
-            String cursorKey = strategy == Allocation.FluidStrategy.ROUND_ROBIN ? "cursor" : "fair_cursor";
-            int start = Math.floorMod(state.getInt(cursorKey), targets.size());
-            long[] initialCarry = fairnessCarry(state, targets);
-            for (var candidate : ChemicalTransfer.candidates(tank, limit, filter, state.getInt("chemical_slot_cursor"))) {
-                long[] carry = initialCarry.clone();
-                var capacities = new ArrayList<Allocation.FluidTarget>();
-                for (int i = 0; i < remotes.size(); i++) {
-                    capacities.add(new Allocation.FluidTarget(weights.get(i), ChemicalTransfer.capacity(remotes.get(i), candidate.sample())));
-                }
-                int[] plan = Allocation.fluidFair(capacities, (int) candidate.sample().getAmount(), start, strategy, carry);
-                int moved = 0;
-                int next = start;
-                for (int offset = 0; offset < targets.size(); offset++) {
-                    int index = (start + offset) % targets.size();
-                    if (plan[index] == 0) continue;
-                    String key = LogisticsModule.targetKey(targets.get(index));
-                    int part = transfer(router, state, pass, tank, remotes.get(index), key, TransferDirection.FROM_ROUTER, candidate, plan[index]);
-                    moved += part;
-                    if (part > 0) next = (index + 1) % targets.size();
-                    if (SettingsStore.quarantine(state, key).blocked(now)) {
-                        state.putInt("chemical_slot_cursor", candidate.slot() + 1);
-                        if (moved > 0) {
-                            state.putInt(cursorKey, Allocation.nextFluidCursor(strategy, start, next, moved, targets.size()));
-                            storeFairness(state, targets, carry);
-                        }
-                        return moved;
-                    }
-                }
-                if (moved > 0) {
-                    state.putInt(cursorKey, Allocation.nextFluidCursor(strategy, start, next, moved, targets.size()));
-                    storeFairness(state, targets, carry);
-                    state.putInt("chemical_slot_cursor", candidate.slot() + 1);
+                if (moved > 0 || SettingsStore.quarantine(state, key).blocked(router.nonNullLevel().getGameTime())) {
+                    if (!pull && variant == Variant.DISTRIBUTION) state.putInt("chemical_slot_cursor", candidate.slot() + 1);
                     return moved;
                 }
             }
             return 0;
         }
 
-        private int gather(ModularRouterBlockEntity router, CompoundTag state, ChemicalBudget.Pass pass, IChemicalHandler tank,
-                           Predicate<ChemicalStack> filter, int limit) {
+        private int route(ModularRouterBlockEntity router, CompoundTag state, ChemicalBudget.Pass pass, IChemicalHandler tank,
+                          Predicate<ChemicalStack> filter, int limit,
+                          me.desht.modularrouters.logic.compiled.CompiledDistributorModule.DistributorSettings settings) {
             var targets = LogisticsModule.orderedTargets(getTargets());
-            if (targets.isEmpty()) return 0;
             long now = router.nonNullLevel().getGameTime();
-            int start = Math.floorMod(state.getInt("cursor"), targets.size());
-            for (int offset = 0; offset < targets.size(); offset++) {
-                int index = (start + offset) % targets.size();
-                var target = targets.get(index);
+            boolean pull = settings.direction() == TransferDirection.TO_ROUTER;
+            for (var target : StockRouting.candidates(router, targets, settings.strategy(), state.getInt("cursor"))) {
                 String key = LogisticsModule.targetKey(target);
                 if (SettingsStore.quarantine(state, key).blocked(now)) continue;
                 var remote = ChemicalTargets.resolve(router, target, false);
                 if (remote == null) continue;
-                int moved = gatherOrSend(router, state, pass, tank, remote, key, limit, filter, true);
-                if (moved > 0) state.putInt("cursor", (index + 1) % targets.size());
-                if (moved > 0 || SettingsStore.quarantine(state, key).blocked(now)) return moved;
+                int moved = gatherOrSend(router, state, pass, tank, remote, key, limit, filter, pull);
+                if (moved > 0 || SettingsStore.quarantine(state, key).blocked(now)) {
+                    state.putInt("cursor", StockRouting.after(targets, target));
+                    return moved;
+                }
             }
             return 0;
         }
