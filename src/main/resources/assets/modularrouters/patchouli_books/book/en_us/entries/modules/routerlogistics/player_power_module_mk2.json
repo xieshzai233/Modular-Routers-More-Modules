@@ -1,0 +1,20 @@
+{
+  "name": "Player Power Module Mk2",
+  "category": "modularrouters:modules",
+  "icon": "routerlogistics:player_power_module_mk2",
+  "sortnum": 112,
+  "pages": [
+    {
+      "type": "text",
+      "text": "Works across dimensions, with no distance limit. Charges the bound online player from a router with an Energy Upgrade. Does not occupy the item buffer or load chunks."
+    },
+    {
+      "type": "text",
+      "text": "Craft to bind yourself. Craft it alone to unbind. Sneak-right-click to bind again. Right-click or press C in the router to configure hotbar, equipment (including offhand), backpack, and optional Curios charging. Charging uses round robin."
+    },
+    {
+      "type": "crafting",
+      "recipe": "routerlogistics:player_power_module_mk2"
+    }
+  ]
+}

@@ -12,6 +12,9 @@ import io.github.xieshzai233.routerlogistics.integration.MekanismIntegration;
 import net.neoforged.fml.ModList;
 import io.github.xieshzai233.routerlogistics.integration.FluidModule3;
 import io.github.xieshzai233.routerlogistics.integration.RouterLogisticsRecipeTypes;
+import io.github.xieshzai233.routerlogistics.integration.PlayerPowerEdit;
+import io.github.xieshzai233.routerlogistics.integration.PlayerPowerModule;
+import io.github.xieshzai233.routerlogistics.integration.PlayerPowerSettings;
 import me.desht.modularrouters.container.ModuleMenu;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.inventory.MenuType;
@@ -40,6 +43,10 @@ public final class RouterLogistics {
     public static final Supplier<MenuType<ModuleMenu>> FLUID_MENU = MENUS.register("logistics_fluid",
             () -> IMenuTypeExtension.create((id, inv, buf) -> new ModuleMenu(fluidMenuType(), id, inv, buf)));
 
+    public static final Supplier<MenuType<ModuleMenu>> PLAYER_POWER_MENU = MENUS.register("player_power",
+            () -> IMenuTypeExtension.create((id, inv, buf) -> new ModuleMenu(playerPowerMenuType(), id, inv, buf)));
+
+    private static MenuType<ModuleMenu> playerPowerMenuType() { return PLAYER_POWER_MENU.get(); }
     private static MenuType<ModuleMenu> fluidMenuType() { return FLUID_MENU.get(); }
     private static MenuType<ModuleMenu> singleMenuType() { return LOGISTICS_MENU.get(); }
     private static MenuType<ModuleMenu> distributionMenuType() { return DISTRIBUTION_MENU.get(); }
@@ -49,7 +56,9 @@ public final class RouterLogistics {
     public static final Supplier<LogisticsAugments.ChemicalTransfer> CHEMICAL_TRANSFER_AUGMENT = ITEMS.register("chemical_transfer_augment", LogisticsAugments.ChemicalTransfer::new);
     public static final Supplier<LogisticsUpgrades.ChemicalTransfer> CHEMICAL_TRANSFER_UPGRADE = ITEMS.register("chemical_transfer_upgrade", LogisticsUpgrades.ChemicalTransfer::new);
     private static final List<Supplier<? extends Item>> BASE_ITEMS = List.of(
-            ITEMS.register("fluid_distribution_module", LogisticsModule::new), FLUID_MK3, TIMING_AUGMENT);
+            ITEMS.register("fluid_distribution_module", LogisticsModule::new), FLUID_MK3, TIMING_AUGMENT,
+            ITEMS.register("player_power_module_mk1", () -> new PlayerPowerModule(false)),
+            ITEMS.register("player_power_module_mk2", () -> new PlayerPowerModule(true)));
 
     public RouterLogistics(IEventBus modBus) {
         // Chemical-only items stay out of the creative tab when Mekanism is absent.
@@ -70,6 +79,8 @@ public final class RouterLogistics {
         TABS.register(modBus);
         MENUS.register(modBus);
         RouterLogisticsRecipeTypes.register(modBus);
+        PlayerPowerSettings.register(modBus);
+        modBus.addListener(PlayerPowerEdit::register);
         io.github.xieshzai233.routerlogistics.integration.TimingSettings.register(modBus);
         modBus.addListener(io.github.xieshzai233.routerlogistics.integration.TimingEdit::register);
     }

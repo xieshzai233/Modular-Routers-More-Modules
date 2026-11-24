@@ -15,13 +15,19 @@ public final class SafeModuleResetRecipe extends ResetModuleRecipe {
     @Override public boolean matches(CraftingInput input, Level level) {
         for (int slot = 0; slot < input.size(); slot++) {
             ItemStack stack = input.getItem(slot);
+            if (stack.getItem() instanceof PlayerPowerModule && !PlayerPowerModule.canUnbind(stack)) return false;
             if (!stack.isEmpty() && !ModuleDataPolicy.resetAllowed(stack)) return false;
         }
         return super.matches(input, level);
     }
 
     @Override public ItemStack assemble(CraftingInput input, HolderLookup.Provider registries) {
-        return matches(input, null) ? super.assemble(input, registries) : ItemStack.EMPTY;
+        if (!matches(input, null)) return ItemStack.EMPTY;
+        for (int slot = 0; slot < input.size(); slot++) {
+            ItemStack stack = input.getItem(slot);
+            if (stack.getItem() instanceof PlayerPowerModule) return PlayerPowerModule.unbind(stack);
+        }
+        return super.assemble(input, registries);
     }
 
     @Override public RecipeSerializer<?> getSerializer() { return RouterLogisticsRecipeTypes.SAFE_MODULE_RESET.get(); }

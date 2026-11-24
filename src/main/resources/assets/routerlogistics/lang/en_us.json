@@ -19,5 +19,21 @@
   "gui.routerlogistics.timing.cooldown": "Cooldown (ticks)",
   "gui.routerlogistics.timing.delay.hint": "Time before the first transfer attempt. The router must reach this module before the countdown starts.",
   "gui.routerlogistics.timing.cooldown.hint": "Time after a confirmed transfer before the next attempt. Failed attempts do not start a cooldown.",
-  "gui.routerlogistics.timing.conflict": "Timing settings changed elsewhere. Reopen the module to refresh; independent edits were kept."
+  "gui.routerlogistics.timing.conflict": "Timing settings changed elsewhere. Reopen the module to refresh; independent edits were kept.",
+  "gui.routerlogistics.player_power.hotbar": "Hotbar",
+  "gui.routerlogistics.player_power.equipment": "Armor",
+  "gui.routerlogistics.player_power.backpack": "Backpack",
+  "gui.routerlogistics.player_power.curios": "Curios",
+  "gui.routerlogistics.player_power.on": "On",
+  "gui.routerlogistics.player_power.off": "Off",
+  "gui.routerlogistics.player_power.owner": "Bound player: %s",
+  "gui.routerlogistics.player_power.unbound": "Unbound",
+  "gui.routerlogistics.player_power.same_dimension": "Same dimension, unlimited distance",
+  "gui.routerlogistics.player_power.cross_dimension": "Cross-dimensional, unlimited distance",
+  "gui.routerlogistics.player_power.hotbar.hint": "Charge items in the hotbar.",
+  "gui.routerlogistics.player_power.equipment.hint": "Charge equipped armor and the offhand.",
+  "gui.routerlogistics.player_power.backpack.hint": "Charge items in the main inventory, excluding the hotbar.",
+  "gui.routerlogistics.player_power.curios.hint": "Charge equipped Curios, excluding cosmetics.",
+  "item.routerlogistics.player_power_module_mk1": "Player Power Module Mk1",
+  "item.routerlogistics.player_power_module_mk2": "Player Power Module Mk2"
 }

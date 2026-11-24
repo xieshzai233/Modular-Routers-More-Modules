@@ -35,3 +35,10 @@ type="optional"
 versionRange="[10.7.19,)"
 ordering="AFTER"
 side="BOTH"
+
+[[dependencies.routerlogistics]]
+modId="curios"
+type="optional"
+versionRange="[9.5.1,10)"
+ordering="AFTER"
+side="BOTH"

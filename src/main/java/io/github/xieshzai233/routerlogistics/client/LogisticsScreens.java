@@ -16,6 +16,7 @@ public final class LogisticsScreens {
     public static void register(RegisterMenuScreensEvent event) {
         event.register(RouterLogistics.LOGISTICS_MENU.get(), ChemicalDirectionScreen::new);
         event.register(RouterLogistics.FLUID_MENU.get(), StockFluidScreen::new);
+        event.register(RouterLogistics.PLAYER_POWER_MENU.get(), PlayerPowerScreen::new);
         event.<me.desht.modularrouters.container.ModuleMenu, StockDistributorScreen>register(
                 RouterLogistics.DISTRIBUTION_MENU.get(), (menu, inventory, title) -> {
             var stack = menu.getLocator().getModuleStack(inventory.player);

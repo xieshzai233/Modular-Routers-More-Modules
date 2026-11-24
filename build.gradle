@@ -20,12 +20,17 @@ repositories {
         url = uri('https://modmaven.dev/')
         content { includeGroup('mekanism') }
     }
+    maven {
+        url = uri('https://maven.theillusivec4.top/')
+        content { includeGroup('top.theillusivec4.curios') }
+    }
 }
 
 dependencies {
     implementation 'net.neoforged:neoforge:21.1.248'
     implementation 'maven.modrinth:modular-routers:6qMDJ0mn'
     compileOnly 'mekanism:Mekanism:1.21.1-10.7.19.85'
+    compileOnly 'top.theillusivec4.curios:curios-neoforge:9.5.1+1.21.1'
     testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.11.4'
 }

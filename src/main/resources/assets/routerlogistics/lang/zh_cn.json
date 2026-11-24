@@ -19,5 +19,21 @@
   "gui.routerlogistics.timing.cooldown": "冷却（刻）",
   "gui.routerlogistics.timing.delay.hint": "首次传输前的等待时间，从路由器首次调度此模块时起算。",
   "gui.routerlogistics.timing.cooldown.hint": "确认传输成功后，到下次尝试前的等待时间。失败不启动冷却。",
-  "gui.routerlogistics.timing.conflict": "计时设置已在别处修改。请重新打开模块刷新；不冲突的修改已保存。"
+  "gui.routerlogistics.timing.conflict": "计时设置已在别处修改。请重新打开模块刷新；不冲突的修改已保存。",
+  "gui.routerlogistics.player_power.hotbar": "快捷栏",
+  "gui.routerlogistics.player_power.equipment": "装备栏",
+  "gui.routerlogistics.player_power.backpack": "背包",
+  "gui.routerlogistics.player_power.curios": "饰品栏",
+  "gui.routerlogistics.player_power.on": "开",
+  "gui.routerlogistics.player_power.off": "关",
+  "gui.routerlogistics.player_power.owner": "绑定玩家：%s",
+  "gui.routerlogistics.player_power.unbound": "未绑定",
+  "gui.routerlogistics.player_power.same_dimension": "同维度供电，不限距离",
+  "gui.routerlogistics.player_power.cross_dimension": "跨维度供电，不限距离",
+  "gui.routerlogistics.player_power.hotbar.hint": "给快捷栏里的物品充能。",
+  "gui.routerlogistics.player_power.equipment.hint": "给穿戴的盔甲和副手物品充能。",
+  "gui.routerlogistics.player_power.backpack.hint": "给背包格里的物品充能，不含快捷栏。",
+  "gui.routerlogistics.player_power.curios.hint": "给实际佩戴的 Curios 饰品充能，不含外观栏。",
+  "item.routerlogistics.player_power_module_mk1": "玩家供电模块 Mk1",
+  "item.routerlogistics.player_power_module_mk2": "玩家供电模块 Mk2"
 }

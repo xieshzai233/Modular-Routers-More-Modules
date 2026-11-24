@@ -20,6 +20,8 @@ class ResourceCoverageTest {
             Map.entry("chemical_module_mk2", "modules"),
             Map.entry("chemical_module_mk3", "modules"),
             Map.entry("chemical_distribution_module", "modules"),
+            Map.entry("player_power_module_mk1", "modules"),
+            Map.entry("player_power_module_mk2", "modules"),
             Map.entry("timing_augment", "augments"),
             Map.entry("chemical_transfer_augment", "augments"),
             Map.entry("chemical_transfer_upgrade", "upgrades"));

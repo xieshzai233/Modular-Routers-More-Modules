@@ -34,7 +34,9 @@ public final class TransferProbe {
         DISTRIBUTOR_TARGET("distributor target"),
         WORLD_FLUID_PREFLIGHT("world fluid preflight"),
         FLUID_FILL_SIMULATION("fluid fill simulation"),
-        FLUID_REFUND_SIMULATION("fluid refund simulation");
+        FLUID_REFUND_SIMULATION("fluid refund simulation"),
+        PLAYER_POWER_CURIOS("player power curios inventory"),
+        PLAYER_POWER_ITEM("player power item capability or simulation");
 
         private final String description;
         Op(String description) { this.description = description; }
