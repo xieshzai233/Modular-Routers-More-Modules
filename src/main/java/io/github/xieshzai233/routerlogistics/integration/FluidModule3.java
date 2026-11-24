@@ -118,19 +118,19 @@ public final class FluidModule3 extends ModuleItem implements ITargetedModule, I
                 var remote = origin.getServer().getLevel(target.gPos.dimension());
                 if (remote == null || !remote.isLoaded(target.gPos.pos())
                         || remote == origin && target.gPos.pos().equals(router.getBlockPos())) return false;
-                var item = TransferProbe.read("Fluid Mk3 buffer capability", router::getFluidHandler, null);
+                var item = TransferProbe.read(TransferProbe.Op.FLUID_MK3_BUFFER, router::getFluidHandler, null);
                 if (item == null) return false;
                 var direction = getFluidDirection();
                 int limit = Math.min(getMaxTransfer(), router.getCurrentFluidTransferAllowance(direction));
                 if (limit <= 0) return false;
                 var buffer = FluidTransfer.buffer(router, item);
                 // An errored capability lookup is not proof that the target is a world-fluid port.
-                var capability = TransferProbe.read("Fluid Mk3 bound capability", target::getFluidHandler, null);
+                var capability = TransferProbe.read(TransferProbe.Op.FLUID_MK3_TARGET, target::getFluidHandler, null);
                 if (capability == null) return false;
                 int moved;
                 if (capability.isPresent()) {
                     var handler = capability.get();
-                    if (!TransferProbe.read("Fluid Mk3 regulation", () -> regulationAllows(handler, direction), false)) return false;
+                    if (!TransferProbe.read(TransferProbe.Op.FLUID_MK3_REGULATION, () -> regulationAllows(handler, direction), false)) return false;
                     boolean pull = direction == TransferDirection.TO_ROUTER;
                     moved = FluidTransfer.move(router, state, LogisticsModule.targetKey(target), null, direction,
                             pull ? handler : buffer, pull ? buffer : handler, limit, this::allows, moduleStack);

@@ -119,7 +119,6 @@ final class TransferJournal {
         private int count;
 
         BoundedDigestOutput(MessageDigest digest, int limit) { this.digest = digest; this.limit = limit; }
-        int count() { return count; }
         @Override public void write(int value) throws IOException {
             if (count == limit) throw new IOException("Evidence exceeds configured byte limit");
             digest.update((byte) value);

@@ -31,8 +31,11 @@ final class ModuleDataPolicy {
         var pending = state.getList(TransferJournal.KEY, net.minecraft.nbt.Tag.TAG_COMPOUND);
         var archived = state.getList(TransferJournal.ARCHIVE, net.minecraft.nbt.Tag.TAG_COMPOUND);
         if (!pending.isEmpty() || !archived.isEmpty()) return true;
-        if (state.contains(FluidRemainder.RETURN_ONLY) || state.contains(FluidRemainder.LEGACY)
-                || state.contains("held_fluid")) return true;
+        if (state.contains(FluidRemainder.RETURN_ONLY) || state.contains(FluidRemainder.LEGACY)) return true;
+        // Disposable runtime keys. Several are no longer written since 0.5.0 (fair_cursor, fairness_signature,
+        // allocation_fairness, timing_cooldown*, revision, pending, remaining_ticks) but stay listed so stacks
+        // saved by older versions can still be reset. Journals are likewise only written by pre-0.5.0 builds
+        // and remain protected. Any other key fails closed.
         for (String key : state.getAllKeys()) {
             if (!key.equals(TransferJournal.KEY) && !key.equals(TransferJournal.ARCHIVE)
                     && !key.equals("cursor") && !key.equals("fair_cursor") && !key.equals("chemical_slot_cursor")

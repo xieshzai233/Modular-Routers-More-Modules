@@ -7,7 +7,9 @@ import io.github.xieshzai233.routerlogistics.logic.FluidPass;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 
-/** Executes a distribution pass from an add-on-owned, exclusively held fluid buffer. */
+/** Not called by any module since 0.5.0 (weighted/capacity strategies fall back to round-robin);
+ * kept with its tests so proportional distribution can be reconnected.
+ * Executes a distribution pass from an add-on-owned, exclusively held fluid buffer. */
 public final class FluidDistribution {
     private FluidDistribution() {}
 

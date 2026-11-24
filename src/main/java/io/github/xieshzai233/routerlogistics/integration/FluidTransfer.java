@@ -47,7 +47,7 @@ final class FluidTransfer {
 
     static FluidStack sample(IFluidHandler source, int max, Predicate<FluidStack> filter,
                              java.util.function.ToIntFunction<FluidStack> capacity) {
-        return TransferProbe.read("fluid transfer simulation", () -> {
+        return TransferProbe.read(TransferProbe.Op.FLUID_TRANSFER_SIMULATION, () -> {
             for (int i = 0; i < source.getTanks(); i++) {
                 var contents = source.getFluidInTank(i);
                 if (contents == null || contents.isEmpty() || !filter.test(contents)) continue;
@@ -73,7 +73,7 @@ final class FluidTransfer {
                        FluidStack request, boolean world, net.minecraft.world.item.ItemStack module) {
         if (request.isEmpty() || !FluidRemainder.canRun(module.getCount())) return 0;
         var lookup = router.nonNullLevel().registryAccess();
-        var template = TransferProbe.read("return balance encoding", () -> request.saveOptional(lookup) instanceof CompoundTag tag
+        var template = TransferProbe.read(TransferProbe.Op.RETURN_BALANCE_ENCODING, () -> request.saveOptional(lookup) instanceof CompoundTag tag
                 && !tag.isEmpty() ? tag : null, null);
         if (template == null) return 0;
         // Never attach new spendable volume to an item that can be split.

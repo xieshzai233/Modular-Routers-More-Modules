@@ -39,11 +39,11 @@ final class FluidRemainder {
                           net.minecraft.server.level.ServerLevel level, net.minecraft.world.item.ItemStack stack, CompoundTag state) {
         if (!canReturn(stack.getCount(), stack.getMaxStackSize(), state)) return;
         var sample = state.getCompound(RETURN_ONLY);
-        var balance = io.github.xieshzai233.routerlogistics.logic.TransferProbe.read("fluid remainder decoding", () ->
+        var balance = io.github.xieshzai233.routerlogistics.logic.TransferProbe.read(io.github.xieshzai233.routerlogistics.logic.TransferProbe.Op.FLUID_REMAINDER_DECODING, () ->
                 net.neoforged.neoforge.fluids.FluidStack.parseOptional(level.registryAccess(), sample),
                 net.neoforged.neoforge.fluids.FluidStack.EMPTY);
         if (balance.isEmpty()) return;
-        var item = io.github.xieshzai233.routerlogistics.logic.TransferProbe.read("refund buffer", router::getFluidHandler, null);
+        var item = io.github.xieshzai233.routerlogistics.logic.TransferProbe.read(io.github.xieshzai233.routerlogistics.logic.TransferProbe.Op.REFUND_BUFFER, router::getFluidHandler, null);
         if (item == null) return;
         var buffer = FluidTransfer.buffer(router, item);
         var result = io.github.xieshzai233.routerlogistics.logic.FluidPass.refund(balance.getAmount(),

@@ -71,7 +71,7 @@ public class ChemicalModule extends ModuleItem implements ChemicalModuleOptions 
     private static ChemicalStack chemicalFrom(ItemStack stack) {
         var handler = ChemicalTankSlot.onCopy(stack.copy());
         if (handler == null) return null;
-        return TransferProbe.read("chemical filter sample", () -> {
+        return TransferProbe.read(TransferProbe.Op.CHEMICAL_FILTER_SAMPLE, () -> {
             for (int slot = 0; slot < handler.getChemicalTanks(); slot++) {
                 var sample = handler.getChemicalInTank(slot);
                 if (!sample.isEmpty()) return sample.copy();
@@ -94,7 +94,7 @@ public class ChemicalModule extends ModuleItem implements ChemicalModuleOptions 
         }
         @Override public boolean isValidTarget(UseOnContext context) {
             return ChemicalTankSlot.BLOCK != null && context.getLevel().isLoaded(context.getClickedPos())
-                    && TransferProbe.read("chemical module binding",
+                    && TransferProbe.read(TransferProbe.Op.CHEMICAL_MODULE_BINDING,
                     () -> context.getLevel().getCapability(ChemicalTankSlot.BLOCK, context.getClickedPos(),
                             context.getClickedFace()) != null, false);
         }
@@ -104,6 +104,8 @@ public class ChemicalModule extends ModuleItem implements ChemicalModuleOptions 
         private final ItemStack moduleStack;
         private final Variant variant;
         private boolean executing;
+        /** Filter samples are fixed while compiled; a filter edit recompiles the module. Null until read successfully. */
+        private List<ChemicalStack> samples;
 
         Logic(ModularRouterBlockEntity router, ItemStack stack, Variant variant) {
             super(router, stack);
@@ -128,9 +130,17 @@ public class ChemicalModule extends ModuleItem implements ChemicalModuleOptions 
             if (tank == null) return false;
             var settings = StockRouting.settings(moduleStack);
             boolean useTiming = getAugmentCount(RouterLogistics.TIMING_AUGMENT::get) > 0;
-            var samples = getFilter().getRawStacks().stream().map(ChemicalModule::chemicalFrom)
-                    .filter(java.util.Objects::nonNull).toList();
-            if (samples.size() != getFilter().getRawStacks().size()) return false;
+            var samples = filterSamples();
+            if (samples == null) {
+                // An unreadable sample is not a filter result: back off and say why instead of idling silently.
+                SettingsStore.markFault(state, null, now, Quarantine.Reason.TARGET_UNREADABLE);
+                RouterLogistics.LOGGER.warn("Chemical module at {} cannot read its filter samples; retrying after backoff",
+                        router.getBlockPos());
+                SettingsStore.saveState(moduleStack, state);
+                router.setChanged();
+                return false;
+            }
+            if (SettingsStore.quarantine(state, null).active()) SettingsStore.storeQuarantine(state, null, Quarantine.CLEAR);
             boolean whitelist = getFilter().isWhiteList();
             Predicate<ChemicalStack> filter = stack -> !stack.isRadioactive()
                     && SampleFilter.allows(samples, whitelist, sample -> ChemicalStack.isSameChemical(sample, stack));
@@ -166,6 +176,15 @@ public class ChemicalModule extends ModuleItem implements ChemicalModuleOptions 
                 }
                 executing = false;
             }
+        }
+
+        private List<ChemicalStack> filterSamples() {
+            if (samples != null) return samples;
+            var raw = getFilter().getRawStacks();
+            var read = raw.stream().map(ChemicalModule::chemicalFrom).filter(java.util.Objects::nonNull).toList();
+            if (read.size() != raw.size()) return null;
+            samples = read;
+            return samples;
         }
 
         private int transfer(ModularRouterBlockEntity router, CompoundTag state, ChemicalBudget.Pass pass, IChemicalHandler source, IChemicalHandler dest,

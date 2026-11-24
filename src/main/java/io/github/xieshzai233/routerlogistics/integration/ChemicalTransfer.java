@@ -24,11 +24,11 @@ final class ChemicalTransfer {
 
     static List<Candidate> candidates(IChemicalHandler source, int max, Predicate<ChemicalStack> filter, int startSlot) {
         if (source == null || max <= 0) return List.of();
-        int tanks = TransferProbe.read("chemical tank count", source::getChemicalTanks, 0);
+        int tanks = TransferProbe.read(TransferProbe.Op.CHEMICAL_TANK_COUNT, source::getChemicalTanks, 0);
         var candidates = new ArrayList<Candidate>();
         for (int offset = 0; offset < tanks; offset++) {
             int index = Allocation.cyclicIndex(startSlot, offset, tanks);
-            var candidate = TransferProbe.read("chemical extraction simulation", () -> {
+            var candidate = TransferProbe.read(TransferProbe.Op.CHEMICAL_EXTRACTION_SIMULATION, () -> {
                 var sample = source.extractChemical(index, max, Action.SIMULATE);
                 return sample == null || sample.isEmpty() || sample.getAmount() > max
                         || sample.isRadioactive() || !filter.test(sample) ? null : sample.copy();
@@ -40,7 +40,7 @@ final class ChemicalTransfer {
 
     static int capacity(IChemicalHandler dest, ChemicalStack candidate) {
         if (dest == null) return 0;
-        return TransferProbe.read("chemical insertion simulation", () -> (int) insert(dest, candidate, Action.SIMULATE), 0);
+        return TransferProbe.read(TransferProbe.Op.CHEMICAL_INSERTION_SIMULATION, () -> (int) insert(dest, candidate, Action.SIMULATE), 0);
     }
 
     static TransferSettlement.Result<ChemicalStack> move(IChemicalHandler source, IChemicalHandler dest,

@@ -13,6 +13,10 @@
       "text": "Sneak-use to bind a tank, a source you can pick up with a bucket, or the face of a placement anchor. The target must be loaded. World actions move a whole bucket and respect rules and protection in the target dimension."
     },
     {
+      "type": "text",
+      "text": "Crafting it from a Fluid Module Mk2 gives a fresh module. The old binding, filter and settings are not kept, the same as Modular Routers' own module upgrade recipes."
+    },
+    {
       "type": "crafting",
       "recipe": "routerlogistics:fluid_module_mk3"
     }

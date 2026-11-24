@@ -42,7 +42,7 @@ public final class ChemicalTankSlot {
 
     public static IChemicalHandler installed(ModularRouterBlockEntity router) {
         if (ITEM == null) return null;
-        return TransferProbe.read("installed chemical tank", () -> {
+        return TransferProbe.read(TransferProbe.Op.INSTALLED_CHEMICAL_TANK, () -> {
             ItemStack stack = router.getBufferItemStack();
             if (stack.isEmpty() || stack.getCount() != 1) return null;
             return router.getBufferCapability(ITEM);
@@ -52,7 +52,7 @@ public final class ChemicalTankSlot {
     /** Obtain an isolated item-backed handler for planning; never commit a simulation to the router. */
     public static IChemicalHandler onCopy(ItemStack copy) {
         if (ITEM == null) return null;
-        return TransferProbe.read("staged chemical tank", () -> copy.isEmpty() || copy.getCount() != 1
+        return TransferProbe.read(TransferProbe.Op.STAGED_CHEMICAL_TANK, () -> copy.isEmpty() || copy.getCount() != 1
                 ? null : copy.getCapability(ITEM), null);
     }
 }

@@ -4,7 +4,11 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-/** Pure policies: limits are already capped by simulated acceptance; plans never mutate a handler. */
+/**
+ * Pure policies: limits are already capped by simulated acceptance; plans never mutate a handler.
+ * Since 0.5.0 only {@link #cyclicIndex} and {@link #nextFluidCursor} are reached at runtime; the energy and
+ * proportional fluid planners are kept, unwired, for a possible return of weighted distribution.
+ */
 public final class Allocation {
     private Allocation() {}
 

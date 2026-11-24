@@ -21,7 +21,7 @@ final class ChemicalTargets {
         ServerLevel level = origin.getServer().getLevel(dimension);
         if (level == null || !level.isLoaded(target.gPos.pos())
                 || level == origin && target.gPos.pos().equals(router.getBlockPos())) return null;
-        return TransferProbe.read("chemical module bound target", () -> target.getCapability(ChemicalTankSlot.BLOCK)
+        return TransferProbe.read(TransferProbe.Op.CHEMICAL_BOUND_TARGET, () -> target.getCapability(ChemicalTankSlot.BLOCK)
                 .orElse(null), null);
     }
 }

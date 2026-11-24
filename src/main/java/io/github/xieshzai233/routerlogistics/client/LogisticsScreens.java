@@ -2,7 +2,6 @@ package io.github.xieshzai233.routerlogistics.client;
 
 import io.github.xieshzai233.routerlogistics.RouterLogistics;
 import io.github.xieshzai233.routerlogistics.integration.StockRouting;
-import me.desht.modularrouters.client.gui.module.DistributorModuleScreen;
 import me.desht.modularrouters.core.ModDataComponents;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;

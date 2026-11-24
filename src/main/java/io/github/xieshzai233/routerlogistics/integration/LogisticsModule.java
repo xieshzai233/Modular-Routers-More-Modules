@@ -41,7 +41,7 @@ public final class LogisticsModule extends SenderModule2 {
     @Override public boolean isValidTarget(UseOnContext context) {
         var level = context.getLevel();
         var pos = context.getClickedPos();
-        return level.isLoaded(pos) && TransferProbe.read("fluid binding", () ->
+        return level.isLoaded(pos) && TransferProbe.read(TransferProbe.Op.FLUID_BINDING, () ->
                 level.getCapability(Capabilities.FluidHandler.BLOCK, pos, context.getClickedFace()) != null, false);
     }
 
@@ -106,7 +106,7 @@ public final class LogisticsModule extends SenderModule2 {
             var direction = settings.direction();
             int limit = router.getCurrentFluidTransferAllowance(direction);
             if (limit <= 0) return false;
-            var item = TransferProbe.read("distributor buffer", router::getFluidHandler, null);
+            var item = TransferProbe.read(TransferProbe.Op.DISTRIBUTOR_BUFFER, router::getFluidHandler, null);
             if (item == null) return false;
             var buffer = FluidTransfer.buffer(router, item);
             var targets = orderedTargets(getTargets());
@@ -115,7 +115,7 @@ public final class LogisticsModule extends SenderModule2 {
                 String key = targetKey(target);
                 if (!target.isSameWorld(level) || router.getBlockPos().equals(target.gPos.pos())
                         || !level.isLoaded(target.gPos.pos()) || SettingsStore.quarantine(state, key).blocked(now)) continue;
-                var remote = TransferProbe.read("distributor target", () -> target.getFluidHandler().orElse(null), null);
+                var remote = TransferProbe.read(TransferProbe.Op.DISTRIBUTOR_TARGET, () -> target.getFluidHandler().orElse(null), null);
                 if (remote == null) continue;
                 boolean pull = direction == TransferDirection.TO_ROUTER;
                 int moved = FluidTransfer.move(router, state, key, key, direction, pull ? remote : buffer,

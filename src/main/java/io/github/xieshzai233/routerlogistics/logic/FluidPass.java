@@ -5,7 +5,11 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.IntUnaryOperator;
 
-/** Shared by the fluid handler adapter and registry-independent tests. */
+/**
+ * Shared by the fluid handler adapter and registry-independent tests.
+ * Since 0.5.0 only {@link #refund} is called at runtime; the plan/distribute methods are kept, unwired,
+ * so proportional distribution can be reconnected.
+ */
 public final class FluidPass {
     private FluidPass() {}
 
@@ -23,7 +27,7 @@ public final class FluidPass {
         Objects.requireNonNull(strategy);
         List<Allocation.FluidTarget> capacities = new ArrayList<>(targets.size());
         for (Target target : targets) {
-            int accepted = TransferProbe.read("fluid fill simulation",
+            int accepted = TransferProbe.read(TransferProbe.Op.FLUID_FILL_SIMULATION,
                     () -> checked(target.simulate().applyAsInt(allowance), allowance), 0);
             capacities.add(new Allocation.FluidTarget(target.weight(), accepted));
         }
@@ -87,7 +91,7 @@ public final class FluidPass {
 
     public static Refund refund(int balance, IntUnaryOperator simulate, IntUnaryOperator execute, Runnable beforeExecute) {
         if (balance <= 0) return new Refund(0, 0, null);
-        int offer = TransferProbe.read("fluid refund simulation", () -> checked(simulate.applyAsInt(balance), balance), 0);
+        int offer = TransferProbe.read(TransferProbe.Op.FLUID_REFUND_SIMULATION, () -> checked(simulate.applyAsInt(balance), balance), 0);
         if (offer == 0) return new Refund(balance, 0, null);
         try {
             beforeExecute.run();

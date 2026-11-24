@@ -48,7 +48,7 @@ final class WorldFluidTransfer {
                     int limit, Predicate<FluidStack> filter) {
         if (!wholeBucketFits(limit) || target.face == null) return 0;
         boolean pull = direction == TransferDirection.TO_ROUTER;
-        var plan = TransferProbe.read("world fluid preflight", () -> pull
+        var plan = TransferProbe.read(TransferProbe.Op.WORLD_FLUID_PREFLIGHT, () -> pull
                 ? planPickup(router, remote, target, buffer, filter)
                 : planPlace(router, remote, target, buffer, filter, force), null);
         if (plan == null) return 0;
