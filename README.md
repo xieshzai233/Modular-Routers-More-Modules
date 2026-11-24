@@ -1,6 +1,6 @@
-# Router Logistics
+# Modular Routers:More Modules
 
-给 [Modular Routers](https://modrinth.com/mod/modular-routers) 补上多目标分配与可选的 Mekanism 化学品运输。
+给 [Modular Routers](https://modrinth.com/mod/modular-routers) 给模块化路由器补充了流体Mk3模块及分配模块，添加了与Mekanism的联动(补充了运输Mek的化学品部分)。
 
 如果你已经在用模块化路由器，这个附属不会改变它的玩法：新增的模块、拓展和升级都走原有的安装、过滤、绑定和红石机制，只是把「一次只能搬一个目标」扩展成更细的控制。
 
