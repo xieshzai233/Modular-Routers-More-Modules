@@ -12,7 +12,12 @@
   "item.routerlogistics.timing_augment": "Timing Augment",
   "item.routerlogistics.chemical_transfer_augment": "Chemical Transfer Augment",
   "item.routerlogistics.chemical_transfer_upgrade": "Chemical Transfer Upgrade",
-  "item.routerlogistics.timing_augment.info": "Adds a 20-tick cooldown after a successful transfer. A failed attempt does not start a new cooldown.",
+  "item.routerlogistics.timing_augment.info": "Adds an initial delay and cooldown to its host. Set both in the module screen.",
   "item.routerlogistics.chemical_transfer_augment.info": "Doubles the module’s baseline batch per augment up to ×8, subject to the module cap.",
-  "item.routerlogistics.chemical_transfer_upgrade.info": "Adds 100 units per tick to the shared chemical speed bonus, without reducing base rates."
+  "item.routerlogistics.chemical_transfer_upgrade.info": "Adds 100 units per tick to the shared chemical speed bonus, without reducing base rates.",
+  "gui.routerlogistics.timing.delay": "Delay (ticks)",
+  "gui.routerlogistics.timing.cooldown": "Cooldown (ticks)",
+  "gui.routerlogistics.timing.delay.hint": "Time before the first transfer attempt. The router must reach this module before the countdown starts.",
+  "gui.routerlogistics.timing.cooldown.hint": "Time after a confirmed transfer before the next attempt. Failed attempts do not start a cooldown.",
+  "gui.routerlogistics.timing.conflict": "Timing settings changed elsewhere. Reopen the module to refresh; independent edits were kept."
 }

@@ -12,7 +12,12 @@
   "item.routerlogistics.timing_augment": "计时拓展",
   "item.routerlogistics.chemical_transfer_augment": "化学品传输拓展",
   "item.routerlogistics.chemical_transfer_upgrade": "化学品传输升级",
-  "item.routerlogistics.timing_augment.info": "成功传输后进入 20 刻冷却；失败不会开启新一轮冷却。",
+  "item.routerlogistics.timing_augment.info": "为宿主添加首次延迟和传输冷却，可在模块界面设置。",
   "item.routerlogistics.chemical_transfer_augment.info": "每件令宿主基础批量翻倍，最高 8 倍，仍受模块上限限制。",
-  "item.routerlogistics.chemical_transfer_upgrade.info": "每件给路由器增加每刻 100 单位的共享化学品额外额度，不降低基础速度。"
+  "item.routerlogistics.chemical_transfer_upgrade.info": "每件给路由器增加每刻 100 单位的共享化学品额外额度，不降低基础速度。",
+  "gui.routerlogistics.timing.delay": "延迟（刻）",
+  "gui.routerlogistics.timing.cooldown": "冷却（刻）",
+  "gui.routerlogistics.timing.delay.hint": "首次传输前的等待时间，从路由器首次调度此模块时起算。",
+  "gui.routerlogistics.timing.cooldown.hint": "确认传输成功后，到下次尝试前的等待时间。失败不启动冷却。",
+  "gui.routerlogistics.timing.conflict": "计时设置已在别处修改。请重新打开模块刷新；不冲突的修改已保存。"
 }

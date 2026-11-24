@@ -41,7 +41,7 @@ Mekanism 不装时，普通流体和计时拓展照常可用，化学品模块�
 
 | 拓展 | 作用 |
 |---|---|
-| 计时拓展 | 宿主成功传输后固定冷却 20 游戏刻（无设置项） |
+| 计时拓展 | 在宿主界面设置首次延迟和成功传输后的冷却，默认 0／20 游戏刻 |
 | 化学品传输拓展 | 提高化学模块单次批量 |
 
 ### 升级（装在路由器上）
@@ -74,9 +74,13 @@ Mekanism 不装时，普通流体和计时拓展照常可用，化学品模块�
 
 从 `0.4.2` 或更早版本升级时，旧版暂存会原样保留在模块上并标记「仅供核对」。旧余额可能已随拆栈复制，因此即使物品现在只有一件，也不会自动发送或退款。请勿把不同模块上显示的旧余额直接相加。
 
+### 设置计时拓展
+
+给兼容模块装上计时拓展，模块界面即显示「延迟」与「冷却」数字输入框，单位都是游戏刻。延迟从路由器第一次调度到该模块时起算，只影响首次传输；之后每次确认传输成功才启动冷却，尝试失败不重计时。`0` 表示不增加这一段等待，仍受路由器自身运行周期约束。两项数值随宿主保存，不需要翻页。
+
 ### 从 0.4.x 升级
 
-旧计时模块已废弃并删除，不会转换为计时拓展。升级前请备份存档、取下旧计时模块并检查其控制的红石线路。计时拓展仍可用，旧的自定义冷却和附属配置不再生效。
+旧计时模块已废弃并删除，不会转换为计时拓展。升级前请备份存档、取下旧计时模块并检查其控制的红石线路。计时拓展仍可用，旧宿主的自定义冷却会继续使用；未配置时默认 20 游戏刻。
 
 ## 游戏内说明书
 
@@ -107,11 +111,11 @@ Mekanism 不装时，普通流体和计时拓展照常可用，化学品模块�
 
 ## English summary
 
-Router Logistics extends [Modular Routers](https://modrinth.com/mod/modular-routers) with optional Mekanism chemical transport, multi-target distribution for fluids and chemicals, a cross-dimensional fluid module with bucket-style world interactions, and the fixed-delay timing augment.
+Router Logistics extends [Modular Routers](https://modrinth.com/mod/modular-routers) with optional Mekanism chemical transport, multi-target distribution for fluids and chemicals, a cross-dimensional fluid module with bucket-style world interactions, and a timing augment with configurable startup delay and cooldown.
 
 - Requires Minecraft 1.21.1, NeoForge 21.1.248+, Modular Routers 13.2.7.
 - Mekanism 10.7.19+ is optional and only enables the chemical items; Patchouli is optional and only adds in-game documentation.
 - Chemicals live in a single compatible tank placed in the router buffer — there is no usable hidden chemical cache. Unresolved transfers are recorded for manual reconciliation and never replayed.
-- Modules use the corresponding Modular Routers controls without pages or an audit screen. Distributor strategies apply to both directions; ambiguous writes are logged without replay. Back up and remove legacy timer modules before upgrading.
+- Modules use the corresponding Modular Routers controls without pages or an audit screen. Timing fields appear only when the host has a Timing Augment. Distributor strategies apply to both directions; ambiguous writes are logged without replay. Back up and remove legacy timer modules before upgrading.
 
 Licensed MIT. Includes assets from Modular Routers (Des Herriott) and Mekanism (CyanideX), both MIT.

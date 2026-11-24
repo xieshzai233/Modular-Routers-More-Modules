@@ -24,25 +24,28 @@ public record TimingSettings(int delay, int cooldown) {
     public static final StreamCodec<RegistryFriendlyByteBuf, TimingSettings> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_INT, TimingSettings::delay, ByteBufCodecs.VAR_INT, TimingSettings::cooldown, TimingSettings::new);
 
-    private static final DeferredRegister.DataComponents COMPONENTS = DeferredRegister.createDataComponents(
-            net.minecraft.core.registries.Registries.DATA_COMPONENT_TYPE, RouterLogistics.ID);
-    private static final java.util.function.Supplier<DataComponentType<TimingSettings>> TIMING =
-            COMPONENTS.registerComponentType("timing", builder -> builder.persistent(CODEC).networkSynchronized(STREAM_CODEC));
+    // Keep plain timing values and the codec usable without bootstrapping game registries.
+    private static final class Registration {
+        private static final DeferredRegister.DataComponents COMPONENTS = DeferredRegister.createDataComponents(
+                net.minecraft.core.registries.Registries.DATA_COMPONENT_TYPE, RouterLogistics.ID);
+        private static final java.util.function.Supplier<DataComponentType<TimingSettings>> TIMING =
+                COMPONENTS.registerComponentType("timing", builder -> builder.persistent(CODEC).networkSynchronized(STREAM_CODEC));
+    }
 
     public TimingSettings {
         delay = Math.clamp(delay, 0, MAX_TICKS);
         cooldown = Math.clamp(cooldown, 0, MAX_TICKS);
     }
 
-    public static void register(IEventBus bus) { COMPONENTS.register(bus); }
+    public static void register(IEventBus bus) { Registration.COMPONENTS.register(bus); }
 
     public static TimingSettings read(ItemStack stack) {
-        var configured = stack.get(TIMING.get());
+        var configured = stack.get(Registration.TIMING.get());
         if (configured != null) return configured;
         var legacy = SettingsStore.config(stack);
         return legacy.contains("cooldown", net.minecraft.nbt.Tag.TAG_ANY_NUMERIC)
                 ? new TimingSettings(0, legacy.getInt("cooldown")) : DEFAULT;
     }
 
-    static void save(ItemStack stack, TimingSettings settings) { stack.set(TIMING.get(), settings); }
+    static void save(ItemStack stack, TimingSettings settings) { stack.set(Registration.TIMING.get(), settings); }
 }

@@ -6,11 +6,11 @@
   "pages": [
     {
       "type": "text",
-      "text": "Adds a fixed 20-tick cooldown after a successful transfer. Failed attempts do not start a cooldown, and this augment does not emit redstone."
+      "text": "Install the augment to show Delay and Cooldown in the host screen. Both use game ticks; defaults are 0 and 20 respectively."
     },
     {
       "type": "text",
-      "text": "Use one per compatible fluid or chemical module from this add-on. The router still tries its modules on its normal schedule."
+      "text": "The delay starts the first time the router runs this host after installation. Only confirmed transfers start a cooldown. The augment does not emit redstone."
     },
     {
       "type": "crafting",
