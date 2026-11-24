@@ -10,6 +10,12 @@ Both `remote_condition_module` and `remote_inventory_augment` reference the same
 
 The high-pressure fluid upgrade and its augment were cancelled by the owner and removed from registration, recipes, models, textures, and implementation. They are not supported items.
 
+## Source Module and Component Filter
+
+`source_module` reuses the handoff's 32×32 half-full Source Jar icon and its editable Texel spec (`art/source_module.skin.json`) over the standard module plate. No arrows or tier badge are added.
+
+`component_filter` reuses the handoff's 16×16 C draft at its original resolution. It is based on the Modular Routers 13.2.7 Inspection Filter sprite by Des Herriott, with only the central letter changed; see `META-INF/THIRD-PARTY-LICENSES/Modular-Routers.txt`.
+
 ## Existing module artwork
 
 | Item ID | Icon design |

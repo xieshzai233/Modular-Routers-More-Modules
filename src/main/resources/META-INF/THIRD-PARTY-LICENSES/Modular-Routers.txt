@@ -25,4 +25,7 @@ assets/routerlogistics/textures/item/base/ are nearest-neighbour 2x derivatives
 of Modular Routers 13.2.7 shared item layers. Source:
 The recolored corner motifs on both distributor module mode icons are adapted
 from the Modular Routers 13.2.7 output and input distributor sprites.
+The 16x16 Component Filter icon adapts
+assets/modularrouters/textures/item/filter/inspection_filter.png from that release;
+only the center letter is changed.
 https://github.com/desht/ModularRouters (MC 1.21.1 / MR 13.2.7).

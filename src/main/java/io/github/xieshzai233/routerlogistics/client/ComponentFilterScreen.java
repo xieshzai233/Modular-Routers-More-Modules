@@ -100,6 +100,7 @@ final class ComponentFilterScreen extends Screen implements MenuAccess<Component
     }
 
     @Override public void render(GuiGraphics g, int x, int y, float partial) {
+        renderBackground(g, x, y, partial);
         g.fill(left, top, left + WIDTH, top + HEIGHT, 0xff242221);
         g.fill(left + 1, top + 1, left + WIDTH - 1, top + HEIGHT - 1, 0xffe4ddcf);
         g.fill(left + 2, top + 2, left + WIDTH - 2, top + 18, 0xff514637);

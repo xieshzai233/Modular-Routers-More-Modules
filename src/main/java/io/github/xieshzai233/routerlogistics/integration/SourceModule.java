@@ -33,6 +33,7 @@ public final class SourceModule extends ModuleItem implements IRangedModule, ITa
     @Override public int getBaseRange() { return SourceRouting.BASE_RANGE; }
     @Override public int getHardMaxRange() { return SourceRouting.MAX_RANGE; }
     @Override public TintColor getItemTint() { return TintColor.WHITE; }
+    @Override public int getEnergyCost(ItemStack stack) { return 0; }
     @Override public int getRenderColor(int index) { return 0x80ab73df; }
     @Override public MenuType<? extends ModuleMenu> getMenuType() { return RouterLogistics.SOURCE_MENU.get(); }
     @Override public boolean isValidTarget(UseOnContext context) { return jar(context.getLevel(), context.getClickedPos()) != null; }
@@ -72,7 +73,8 @@ public final class SourceModule extends ModuleItem implements IRangedModule, ITa
             if (target == null || !target.isSameWorld(level)) return false;
             BlockPos pos = target.gPos.pos();
             var tile = jar(level, pos);
-            if (tile == null) return false;
+            if (tile == null || !level.getWorldBorder().isWithinBounds(pos)
+                    || !level.mayInteract(router.getFakePlayer(), pos)) return false;
             var original = router.getBufferItemStack();
             if (!ordinaryItem(original)) return false;
             int buffered = BlockFillContents.get(original), stored = tile.getSource(), capacity = tile.getMaxSource();
