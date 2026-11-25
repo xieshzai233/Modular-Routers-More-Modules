@@ -7,7 +7,7 @@
   ],
   "name": "化学品传输拓展 · 浅蓝灰底板",
   "description": "#C7D1E1 乘色，仅替换灰色底板的三个明暗层级；轮廓和金色触点保持不变。",
-  "asset": "routerlogistics:item/base/chemical_transfer_augment_plate",
+  "asset": "mr_more_modules:item/base/chemical_transfer_augment_plate",
   "legend": {
     "A": "#656a72",
     "B": "#838994",

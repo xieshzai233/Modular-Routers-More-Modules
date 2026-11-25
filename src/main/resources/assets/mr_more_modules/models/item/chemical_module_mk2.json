@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "modularrouters:item/module/module_layer0",
+    "layer1": "mr_more_modules:item/base/chemical_plate_mk2",
+    "layer2": "mr_more_modules:item/chemical_module_mk2"
+  }
+}

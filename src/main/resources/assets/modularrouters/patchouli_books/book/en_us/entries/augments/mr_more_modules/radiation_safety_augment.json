@@ -1,0 +1,21 @@
+{
+  "name": "Radiation Safety Augment",
+  "category": "modularrouters:augments",
+  "icon": "mr_more_modules:radiation_safety_augment",
+  "sortnum": 113,
+  "flag": "mod:mekanism",
+  "pages": [
+    {
+      "type": "text",
+      "text": "Allows the host to transfer and filter radioactive chemicals. Fits Chemical Module Mk1, Mk2, Mk3 and the Chemical Distribution Module, one per module. It does not change speed, capacity, or Mekanism radiation."
+    },
+    {
+      "type": "text",
+      "text": "Use a buffer container and target that accept the chemical in the chosen direction. With radiation enabled, ordinary Mekanism chemical tank items reject radioactive chemicals. This augment does not bypass their rules."
+    },
+    {
+      "type": "crafting",
+      "recipe": "mr_more_modules:radiation_safety_augment"
+    }
+  ]
+}

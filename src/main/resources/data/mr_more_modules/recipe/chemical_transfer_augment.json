@@ -1,0 +1,25 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "mekanism"
+    }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "mr_more_modules:chemical_module_mk1"
+    },
+    {
+      "item": "mekanism:basic_chemical_tank"
+    },
+    {
+      "item": "minecraft:redstone"
+    }
+  ],
+  "result": {
+    "id": "mr_more_modules:chemical_transfer_augment",
+    "count": 1
+  }
+}

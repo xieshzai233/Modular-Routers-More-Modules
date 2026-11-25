@@ -1,0 +1,20 @@
+{
+  "name": "Component Filter",
+  "category": "modularrouters:filters",
+  "icon": "mr_more_modules:component_filter",
+  "sortnum": 80,
+  "pages": [
+    {
+      "type": "text",
+      "text": "Right-click while holding it, or press C or middle-click over its filter slot. The item ID is optional. Exists checks for the component; Equals compares the entire value of only that component."
+    },
+    {
+      "type": "text",
+      "text": "Contains supports minecraft:custom_data only. For example, {rarity:\"epic\"} also matches items with extra fields. Items only; the host keeps its allow/deny and any/all settings."
+    },
+    {
+      "type": "crafting",
+      "recipe": "mr_more_modules:component_filter"
+    }
+  ]
+}

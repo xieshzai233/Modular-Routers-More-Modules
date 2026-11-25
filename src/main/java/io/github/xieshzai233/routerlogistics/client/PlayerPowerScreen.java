@@ -17,7 +17,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 /** A compact settings dialog. The stock ModuleMenu still supplies the locator and C-key entry point. */
 final class PlayerPowerScreen extends Screen implements MenuAccess<ModuleMenu> {
     private static final int WIDTH = 184, BUTTON_WIDTH = 74;
-    private static final String KEY = "gui.routerlogistics.player_power.";
+    private static final String KEY = "gui.mr_more_modules.player_power.";
     private final ModuleMenu menu;
     private final ItemStack icon;
     private final boolean curios = PlayerPowerSettings.hasCurios();

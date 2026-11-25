@@ -3,7 +3,7 @@
   "layout": "item",
   "name": "化学品模块 Mk2 底板",
   "description": "A 版 #e3a28e 乘色，只为 Modular Routers 的 module_layer1 灰色底板染色。",
-  "asset": "routerlogistics:item/base/chemical_plate_mk2",
+  "asset": "mr_more_modules:item/base/chemical_plate_mk2",
   "legend": {
     "s": "#735248",
     "m": "#956a5d",

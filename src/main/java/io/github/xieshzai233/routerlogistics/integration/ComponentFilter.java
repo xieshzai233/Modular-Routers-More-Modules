@@ -28,7 +28,7 @@ public final class ComponentFilter extends SmartFilterItem {
         var rule = ComponentRule.read(stack);
         addCountInfo(lines, getSize(stack));
         if (rule != null) {
-            lines.add(Component.translatable("gui.routerlogistics.component_filter.mode." + rule.mode().getSerializedName())
+            lines.add(Component.translatable("gui.mr_more_modules.component_filter.mode." + rule.mode().getSerializedName())
                     .append(": ").append(rule.component()));
             if (!rule.item().isEmpty()) lines.add(Component.literal(rule.item()));
         }

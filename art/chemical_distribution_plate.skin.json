@@ -3,7 +3,7 @@
   "layout": "item",
   "name": "化学品分配模块 · 浅苔绿底板",
   "description": "#A8D58C 乘色，只为 Modular Routers 的 module_layer1 灰色底板染色；输入和输出共用，不改变方向图案。",
-  "asset": "routerlogistics:item/base/chemical_distribution_plate",
+  "asset": "mr_more_modules:item/base/chemical_distribution_plate",
   "legend": {
     "s": "#556c47",
     "m": "#6e8c5c",

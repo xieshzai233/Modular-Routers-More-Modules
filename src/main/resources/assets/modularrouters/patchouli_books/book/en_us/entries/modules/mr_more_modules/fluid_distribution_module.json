@@ -1,0 +1,20 @@
+{
+  "name": "Fluid Distribution Module",
+  "category": "modularrouters:modules",
+  "icon": "mr_more_modules:fluid_distribution_module",
+  "sortnum": 101,
+  "pages": [
+    {
+      "type": "text",
+      "text": "Transfers between a router buffer and up to eight same-dimension tanks. Uses the stock distributor direction and strategies."
+    },
+    {
+      "type": "text",
+      "text": "Each pass uses at most one tank. Use one module per slot. If a confirmed remainder cannot be returned, the tooltip shows it; leave room for it in a compatible buffer container."
+    },
+    {
+      "type": "crafting",
+      "recipe": "mr_more_modules:fluid_distribution_module"
+    }
+  ]
+}

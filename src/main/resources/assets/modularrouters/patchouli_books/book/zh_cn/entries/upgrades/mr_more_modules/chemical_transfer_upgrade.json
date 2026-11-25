@@ -1,0 +1,21 @@
+{
+  "name": "化学品传输升级",
+  "category": "modularrouters:upgrades",
+  "icon": "mr_more_modules:chemical_transfer_upgrade",
+  "sortnum": 113,
+  "flag": "mod:mekanism",
+  "pages": [
+    {
+      "type": "text",
+      "text": "安装在路由器升级槽。每件提供每刻 100 单位的共享额外传输额度；各模块保留自己的基础吞吐量（包含拓展加成）。"
+    },
+    {
+      "type": "text",
+      "text": "与流体传输升级一样，路由器最多可装 35 件。 不扩大储罐容量，也不影响普通流体或 FE。 模块自身的限制和目标罐的状态仍会限制实际传输量。"
+    },
+    {
+      "type": "crafting",
+      "recipe": "mr_more_modules:chemical_transfer_upgrade"
+    }
+  ]
+}

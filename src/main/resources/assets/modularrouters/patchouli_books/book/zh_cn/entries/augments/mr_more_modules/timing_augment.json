@@ -1,0 +1,20 @@
+{
+  "name": "计时拓展",
+  "category": "modularrouters:augments",
+  "icon": "mr_more_modules:timing_augment",
+  "sortnum": 111,
+  "pages": [
+    {
+      "type": "text",
+      "text": "装上拓展后，在宿主界面设置「延迟」和「冷却」，单位均为游戏刻，默认分别为 0 和 20。"
+    },
+    {
+      "type": "text",
+      "text": "路由器第一次调度装有拓展的宿主时开始计算延迟。只有确认传输成功才启动冷却。拓展不输出红石。"
+    },
+    {
+      "type": "crafting",
+      "recipe": "mr_more_modules:timing_augment"
+    }
+  ]
+}

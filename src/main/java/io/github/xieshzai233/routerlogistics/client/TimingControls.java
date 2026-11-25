@@ -109,5 +109,5 @@ final class TimingControls {
         graphics.drawString(font, text("cooldown"), cooldownLeft, cooldownTop, 0x404040, false);
     }
 
-    private static Component text(String key) { return Component.translatable("gui.routerlogistics.timing." + key); }
+    private static Component text(String key) { return Component.translatable("gui.mr_more_modules.timing." + key); }
 }

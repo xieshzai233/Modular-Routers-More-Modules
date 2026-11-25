@@ -14,7 +14,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 final class ComponentFilterScreen extends Screen implements MenuAccess<ComponentFilterMenu> {
-    private static final String KEY = "gui.routerlogistics.component_filter.";
+    private static final String KEY = "gui.mr_more_modules.component_filter.";
     private static final int WIDTH = 206, HEIGHT = 181;
     private final ComponentFilterMenu menu;
     private ComponentRule draft;

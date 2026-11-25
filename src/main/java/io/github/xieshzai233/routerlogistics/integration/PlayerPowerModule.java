@@ -57,7 +57,7 @@ public final class PlayerPowerModule extends ModuleItem implements IPlayerOwned 
         if (!(player instanceof ServerPlayer) || player instanceof FakePlayer) return;
         bind(stack, player);
         player.getInventory().setChanged();
-        player.displayClientMessage(Component.translatable("gui.routerlogistics.player_power.owner", player.getDisplayName()), true);
+        player.displayClientMessage(Component.translatable("gui.mr_more_modules.player_power.owner", player.getDisplayName()), true);
     }
 
     private void bind(ItemStack stack, Player player) {
@@ -100,9 +100,9 @@ public final class PlayerPowerModule extends ModuleItem implements IPlayerOwned 
 
     @Override public void addSettingsInformation(ItemStack stack, List<Component> lines) {
         var owner = getOwnerProfile(stack).map(profile -> Component.literal(profile.getName()))
-                .orElseGet(() -> Component.translatable("gui.routerlogistics.player_power.unbound"));
-        lines.add(Component.translatable("gui.routerlogistics.player_power.owner", owner).withStyle(ChatFormatting.YELLOW));
-        lines.add(Component.translatable(crossDimension ? "gui.routerlogistics.player_power.cross_dimension"
-                : "gui.routerlogistics.player_power.same_dimension").withStyle(ChatFormatting.GRAY));
+                .orElseGet(() -> Component.translatable("gui.mr_more_modules.player_power.unbound"));
+        lines.add(Component.translatable("gui.mr_more_modules.player_power.owner", owner).withStyle(ChatFormatting.YELLOW));
+        lines.add(Component.translatable(crossDimension ? "gui.mr_more_modules.player_power.cross_dimension"
+                : "gui.mr_more_modules.player_power.same_dimension").withStyle(ChatFormatting.GRAY));
     }
 }

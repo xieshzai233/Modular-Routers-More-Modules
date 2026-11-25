@@ -5,13 +5,21 @@ import me.desht.modularrouters.container.ModuleMenu;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 class StockDistributorScreen extends DistributorModuleScreen {
     private final TimingControls timing;
+    private final ItemStack directionTarget;
 
     StockDistributorScreen(ModuleMenu menu, Inventory inventory, Component title) {
+        this(menu, inventory, title, new ItemStack(Items.WATER_BUCKET));
+    }
+
+    StockDistributorScreen(ModuleMenu menu, Inventory inventory, Component title, ItemStack directionTarget) {
         super(menu, inventory, title);
         timing = new TimingControls(menu, moduleItemStack);
+        this.directionTarget = directionTarget;
     }
 
     @Override public void init() {
@@ -26,6 +34,8 @@ class StockDistributorScreen extends DistributorModuleScreen {
 
     @Override protected void renderBg(GuiGraphics graphics, float partial, int mx, int my) {
         super.renderBg(graphics, partial, mx, my);
+        // Modular Routers renders the left-hand router itself on this screen.
+        TransferDirectionIcons.renderTarget(graphics, leftPos, topPos, directionTarget);
         timing.render(graphics, font);
     }
 

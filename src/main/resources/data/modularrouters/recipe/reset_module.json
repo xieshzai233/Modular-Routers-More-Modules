@@ -1,4 +1,4 @@
 {
-  "type": "routerlogistics:safe_module_reset",
+  "type": "mr_more_modules:safe_module_reset",
   "category": "misc"
 }

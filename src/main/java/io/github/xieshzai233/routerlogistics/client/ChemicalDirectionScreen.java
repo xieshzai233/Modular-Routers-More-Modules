@@ -9,18 +9,22 @@ import me.desht.modularrouters.core.ModDataComponents;
 import me.desht.modularrouters.logic.compiled.CompiledDistributorModule.DistributorSettings;
 import me.desht.modularrouters.logic.compiled.CompiledDistributorModule.DistributionStrategy;
 import me.desht.modularrouters.logic.settings.TransferDirection;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
 
 /** Stock common module GUI with only the stock distributor's input/output button. */
 final class ChemicalDirectionScreen extends ModuleScreen {
     private boolean pull;
     private final TimingControls timing;
+    private final ItemStack directionTarget;
 
     ChemicalDirectionScreen(ModuleMenu menu, Inventory inv, Component title) {
         super(menu, inv, title);
         timing = new TimingControls(menu, moduleItemStack);
+        directionTarget = TransferDirectionIcons.ultimateChemicalTank();
         pull = StockRouting.settings(moduleItemStack).direction() == TransferDirection.TO_ROUTER;
     }
 
@@ -32,7 +36,8 @@ final class ChemicalDirectionScreen extends ModuleScreen {
         try { super.init(); }
         finally { width = screenWidth; height = screenHeight; }
         timing.init(font, leftPos, topPos, imageWidth, imageHeight, side, this::addRenderableWidget);
-        addRenderableWidget(new TexturedToggleButton(leftPos + 147, topPos + 43, 16, 16, pull, () -> sendToServer()) {
+        addRenderableWidget(new TexturedToggleButton(leftPos + TransferDirectionIcons.BUTTON_X,
+                topPos + TransferDirectionIcons.BUTTON_Y, 16, 16, pull, this::sendToServer) {
             {
                 setTooltips(Component.translatable("modularrouters.itemText.transfer_direction.from_router"),
                         Component.translatable("modularrouters.itemText.transfer_direction.to_router"));
@@ -51,8 +56,10 @@ final class ChemicalDirectionScreen extends ModuleScreen {
                 pull ? TransferDirection.TO_ROUTER : TransferDirection.FROM_ROUTER));
     }
 
-    @Override protected void renderBg(net.minecraft.client.gui.GuiGraphics graphics, float partial, int mx, int my) {
+    @Override protected void renderBg(GuiGraphics graphics, float partial, int mx, int my) {
         super.renderBg(graphics, partial, mx, my);
+        TransferDirectionIcons.renderRouter(graphics, leftPos, topPos);
+        TransferDirectionIcons.renderTarget(graphics, leftPos, topPos, directionTarget);
         timing.render(graphics, font);
     }
 

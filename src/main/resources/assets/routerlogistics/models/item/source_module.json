@@ -1,8 +1,0 @@
-{
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "modularrouters:item/module/module_layer0",
-    "layer1": "routerlogistics:item/base/source_plate",
-    "layer2": "routerlogistics:item/source_module"
-  }
-}

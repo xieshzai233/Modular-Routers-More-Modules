@@ -1,0 +1,21 @@
+{
+  "name": "Chemical Transfer Upgrade",
+  "category": "modularrouters:upgrades",
+  "icon": "mr_more_modules:chemical_transfer_upgrade",
+  "sortnum": 113,
+  "flag": "mod:mekanism",
+  "pages": [
+    {
+      "type": "text",
+      "text": "Install this upgrade in the router. Each upgrade adds 100 chemical units per game tick to a shared bonus. Modules retain their own base throughput, including their augments."
+    },
+    {
+      "type": "text",
+      "text": "Up to 35 upgrades fit in a router, like the Fluid Transfer Upgrade. This does not expand tank capacity or affect ordinary fluids or FE. Actual chemical movement can be limited by the module and target tank."
+    },
+    {
+      "type": "crafting",
+      "recipe": "mr_more_modules:chemical_transfer_upgrade"
+    }
+  ]
+}

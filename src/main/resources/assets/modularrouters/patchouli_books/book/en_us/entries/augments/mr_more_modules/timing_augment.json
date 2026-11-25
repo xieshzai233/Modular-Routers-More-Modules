@@ -1,0 +1,20 @@
+{
+  "name": "Timing Augment",
+  "category": "modularrouters:augments",
+  "icon": "mr_more_modules:timing_augment",
+  "sortnum": 111,
+  "pages": [
+    {
+      "type": "text",
+      "text": "Install the augment to show Delay and Cooldown in the host screen. Both use game ticks; defaults are 0 and 20 respectively."
+    },
+    {
+      "type": "text",
+      "text": "The delay starts the first time the router runs this host after installation. Only confirmed transfers start a cooldown. The augment does not emit redstone."
+    },
+    {
+      "type": "crafting",
+      "recipe": "mr_more_modules:timing_augment"
+    }
+  ]
+}

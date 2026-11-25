@@ -18,5 +18,5 @@ public final class RouterLogisticsRecipeTypes {
 
     private RouterLogisticsRecipeTypes() {}
 
-    public static void register(net.neoforged.bus.api.IEventBus modBus) { SERIALIZERS.register(modBus); }
+    public static void register(net.neoforged.bus.api.IEventBus modBus) { RouterLogistics.registerWithLegacyAliases(SERIALIZERS, modBus); }
 }

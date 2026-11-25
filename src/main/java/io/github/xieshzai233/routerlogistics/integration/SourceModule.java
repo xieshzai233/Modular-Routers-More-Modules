@@ -40,9 +40,9 @@ public final class SourceModule extends ModuleItem implements IRangedModule, ITa
     @Override public boolean isItemValidForFilter(ItemStack stack) { return stack.isEmpty(); }
 
     @Override protected void addSettingsInformation(ItemStack stack, List<Component> lines) {
-        lines.add(Component.translatable("gui.routerlogistics.source." +
+        lines.add(Component.translatable("gui.mr_more_modules.source." +
                 (SourceRouting.direction(stack) == TransferDirection.TO_ROUTER ? "input" : "output")));
-        lines.add(Component.translatable("gui.routerlogistics.source.rate", SourceRouting.PER_RUN));
+        lines.add(Component.translatable("gui.mr_more_modules.source.rate", SourceRouting.PER_RUN));
     }
 
     private static SourceJarTile jar(Level level, BlockPos pos) {

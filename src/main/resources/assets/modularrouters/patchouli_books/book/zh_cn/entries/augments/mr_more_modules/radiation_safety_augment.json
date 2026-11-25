@@ -1,0 +1,21 @@
+{
+  "name": "放射性安全拓展",
+  "category": "modularrouters:augments",
+  "icon": "mr_more_modules:radiation_safety_augment",
+  "sortnum": 113,
+  "flag": "mod:mekanism",
+  "pages": [
+    {
+      "type": "text",
+      "text": "允许宿主传输放射性化学品，并将其用作过滤样本。化学品模块 Mk1、Mk2、Mk3 和化学品分配模块均可安装，每个模块限一件。不会改变速度、容量或 Mekanism 的辐射机制。"
+    },
+    {
+      "type": "text",
+      "text": "缓存容器和目标必须支持对应方向的传输。开启辐射时，Mekanism 的普通化学品储罐物品会拒收放射性化学品；本拓展不会绕过储罐限制。"
+    },
+    {
+      "type": "crafting",
+      "recipe": "mr_more_modules:radiation_safety_augment"
+    }
+  ]
+}

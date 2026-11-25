@@ -48,7 +48,7 @@ public final class LogisticsModule extends SenderModule2 {
     @Override public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> lines, TooltipFlag flag) {
         super.appendHoverText(stack, context, lines, flag);
         if (!FluidRemainder.canRun(stack.getCount())) {
-            lines.add(Component.translatable("item.routerlogistics.fluid_distribution_module.single_only").withStyle(ChatFormatting.YELLOW));
+            lines.add(Component.translatable("item.mr_more_modules.fluid_distribution_module.single_only").withStyle(ChatFormatting.YELLOW));
         }
         FluidRemainder.addNotes(stack, lines);
     }

@@ -21,7 +21,7 @@ public final class PlayerPowerSettings {
 
     private PlayerPowerSettings() {}
 
-    public static void register(IEventBus bus) { COMPONENTS.register(bus); }
+    public static void register(IEventBus bus) { RouterLogistics.registerWithLegacyAliases(COMPONENTS, bus); }
     public static boolean hasCurios() { return ModList.get().isLoaded("curios"); }
     public static int read(ItemStack stack) { return stack.getOrDefault(SECTIONS.get(), DEFAULT) & DEFAULT; }
     public static void set(ItemStack stack, int section, boolean enabled) {

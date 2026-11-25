@@ -1,0 +1,20 @@
+{
+  "name": "玩家供电模块 Mk1",
+  "category": "modularrouters:modules",
+  "icon": "mr_more_modules:player_power_module_mk1",
+  "sortnum": 111,
+  "pages": [
+    {
+      "type": "text",
+      "text": "在同一维度内不限距离。用装有能量升级的路由器 FE 缓冲给绑定的在线玩家充能，不强制加载区块，不占用物品缓存。"
+    },
+    {
+      "type": "text",
+      "text": "合成时绑定你。单独放入合成栏可解绑，潜行右键绑定自己。普通右键或在路由器中按 C 打开设置。快捷栏、装备（含副手）、背包和可选饰品栏可以分别开关。模块轮询充能。"
+    },
+    {
+      "type": "crafting",
+      "recipe": "mr_more_modules:player_power_module_mk1"
+    }
+  ]
+}

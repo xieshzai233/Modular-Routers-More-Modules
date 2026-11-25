@@ -62,7 +62,7 @@ public record ComponentRule(String item, String component, Mode mode, String val
                 "component_rule", b -> b.persistent(CODEC).networkSynchronized(STREAM_CODEC));
     }
 
-    public static void register(IEventBus bus) { Registration.TYPES.register(bus); }
+    public static void register(IEventBus bus) { RouterLogistics.registerWithLegacyAliases(Registration.TYPES, bus); }
     public static ComponentRule read(ItemStack stack) { return stack.get(Registration.RULE.get()); }
     static void write(ItemStack stack, ComponentRule rule) { stack.set(Registration.RULE.get(), rule); }
 

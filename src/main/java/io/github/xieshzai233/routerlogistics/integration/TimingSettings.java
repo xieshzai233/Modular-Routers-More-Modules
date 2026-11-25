@@ -37,7 +37,7 @@ public record TimingSettings(int delay, int cooldown) {
         cooldown = Math.clamp(cooldown, 0, MAX_TICKS);
     }
 
-    public static void register(IEventBus bus) { Registration.COMPONENTS.register(bus); }
+    public static void register(IEventBus bus) { RouterLogistics.registerWithLegacyAliases(Registration.COMPONENTS, bus); }
 
     public static TimingSettings read(ItemStack stack) {
         var configured = stack.get(Registration.TIMING.get());

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "modularrouters:item/module/module_layer0",
+    "layer1": "mr_more_modules:item/base/fluid_distribution_plate",
+    "layer2": "mr_more_modules:item/fluid_distribution_module_pull"
+  }
+}

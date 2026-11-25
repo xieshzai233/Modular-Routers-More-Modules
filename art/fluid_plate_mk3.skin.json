@@ -3,7 +3,7 @@
   "layout": "item",
   "name": "流体模块 Mk3 底板",
   "description": "已确认的亮青色 #35F4E8；仅对 Modular Routers 的 module_layer1 灰色底板乘色。",
-  "asset": "routerlogistics:item/base/fluid_plate_mk3",
+  "asset": "mr_more_modules:item/base/fluid_plate_mk3",
   "legend": {
     "s": "#1b7c76",
     "m": "#22a098",

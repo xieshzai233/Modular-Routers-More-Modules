@@ -25,6 +25,7 @@ import me.desht.modularrouters.container.ModuleMenu;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -36,7 +37,8 @@ import org.slf4j.Logger;
 
 @Mod(RouterLogistics.ID)
 public final class RouterLogistics {
-    public static final String ID = "routerlogistics";
+    public static final String ID = "mr_more_modules";
+    private static final String LEGACY_ID = "routerlogistics";
     public static final Logger LOGGER = LogUtils.getLogger();
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ID);
     private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, ID);
@@ -66,6 +68,7 @@ public final class RouterLogistics {
     private static final Supplier<FluidModule3> FLUID_MK3 = ITEMS.register("fluid_module_mk3", FluidModule3::new);
     public static final Supplier<LogisticsAugments.Timing> TIMING_AUGMENT = ITEMS.register("timing_augment", LogisticsAugments.Timing::new);
     public static final Supplier<LogisticsAugments.ChemicalTransfer> CHEMICAL_TRANSFER_AUGMENT = ITEMS.register("chemical_transfer_augment", LogisticsAugments.ChemicalTransfer::new);
+    public static final Supplier<LogisticsAugments.RadiationSafety> RADIATION_SAFETY_AUGMENT = ITEMS.register("radiation_safety_augment", LogisticsAugments.RadiationSafety::new);
     public static final Supplier<LogisticsUpgrades.ChemicalTransfer> CHEMICAL_TRANSFER_UPGRADE = ITEMS.register("chemical_transfer_upgrade", LogisticsUpgrades.ChemicalTransfer::new);
     private static final List<Supplier<? extends Item>> BASE_ITEMS = List.of(
             ITEMS.register("fluid_distribution_module", LogisticsModule::new), FLUID_MK3, TIMING_AUGMENT,
@@ -79,21 +82,22 @@ public final class RouterLogistics {
         if (ModList.get().isLoaded("mekanism")) {
             chemicalItems.addAll(MekanismIntegration.registerModules(ITEMS));
             chemicalItems.add(CHEMICAL_TRANSFER_AUGMENT);
+            chemicalItems.add(RADIATION_SAFETY_AUGMENT);
             chemicalItems.add(CHEMICAL_TRANSFER_UPGRADE);
         }
         Supplier<? extends Item> sourceModule = ModList.get().isLoaded("ars_nouveau")
                 ? ArsNouveauIntegration.register(ITEMS) : null;
         TABS.register("logistics", () -> CreativeModeTab.builder()
-                .title(Component.translatable("itemGroup.routerlogistics"))
+                .title(Component.translatable("itemGroup.mr_more_modules"))
                 .icon(() -> new ItemStack(FLUID_MK3.get()))
                 .displayItems((parameters, output) -> {
                     BASE_ITEMS.forEach(item -> output.accept(item.get()));
                     chemicalItems.forEach(item -> output.accept(item.get()));
                     if (sourceModule != null) output.accept(sourceModule.get());
                 }).build());
-        ITEMS.register(modBus);
-        TABS.register(modBus);
-        MENUS.register(modBus);
+        registerWithLegacyAliases(ITEMS, modBus);
+        registerWithLegacyAliases(TABS, modBus);
+        registerWithLegacyAliases(MENUS, modBus);
         RouterLogisticsRecipeTypes.register(modBus);
         PlayerPowerSettings.register(modBus);
         ComponentRule.register(modBus);
@@ -102,5 +106,14 @@ public final class RouterLogistics {
         modBus.addListener(ChemicalFilterEdit::register);
         io.github.xieshzai233.routerlogistics.integration.TimingSettings.register(modBus);
         modBus.addListener(io.github.xieshzai233.routerlogistics.integration.TimingEdit::register);
+    }
+
+    /** Keep the v0.5.x item and data-component names readable without duplicate registry instances. */
+    public static void registerWithLegacyAliases(DeferredRegister<?> register, IEventBus bus) {
+        for (var entry : register.getEntries()) {
+            ResourceLocation id = entry.getId();
+            register.addAlias(ResourceLocation.fromNamespaceAndPath(LEGACY_ID, id.getPath()), id);
+        }
+        register.register(bus);
     }
 }

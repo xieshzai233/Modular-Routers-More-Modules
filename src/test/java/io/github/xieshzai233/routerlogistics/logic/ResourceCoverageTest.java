@@ -26,29 +26,30 @@ class ResourceCoverageTest {
             Map.entry("component_filter", "filters"),
             Map.entry("timing_augment", "augments"),
             Map.entry("chemical_transfer_augment", "augments"),
+            Map.entry("radiation_safety_augment", "augments"),
             Map.entry("chemical_transfer_upgrade", "upgrades"));
 
     @Test void everyItemHasModelRecipeAndBothLanguages() throws Exception {
         for (var entry : ITEMS.entrySet()) {
             String id = entry.getKey();
-            String model = text("assets/routerlogistics/models/item/" + id + ".json");
-            assertTrue(model.contains("routerlogistics:item/"), id);
-            String recipe = text("data/routerlogistics/recipe/" + id + ".json");
+            String model = text("assets/mr_more_modules/models/item/" + id + ".json");
+            assertTrue(model.contains("mr_more_modules:item/"), id);
+            String recipe = text("data/mr_more_modules/recipe/" + id + ".json");
             if (List.of("chemical_module_mk2", "chemical_module_mk3", "chemical_distribution_module").contains(id)) {
-                assertTrue(recipe.contains("\"type\": \"routerlogistics:chemical_tier\""), id);
-            } else assertTrue(recipe.contains("routerlogistics:" + id), id);
+                assertTrue(recipe.contains("\"type\": \"mr_more_modules:chemical_tier\""), id);
+            } else assertTrue(recipe.contains("mr_more_modules:" + id), id);
             for (String lang : List.of("en_us", "zh_cn")) {
-                assertTrue(text("assets/routerlogistics/lang/" + lang + ".json").contains("item.routerlogistics." + id), id);
+                assertTrue(text("assets/mr_more_modules/lang/" + lang + ".json").contains("item.mr_more_modules." + id), id);
             }
         }
     }
 
     @Test void stateSensitiveRecipesUseGuardedSerializers() throws Exception {
         assertTrue(text("data/modularrouters/recipe/reset_module.json")
-                .contains("\"type\": \"routerlogistics:safe_module_reset\""));
+                .contains("\"type\": \"mr_more_modules:safe_module_reset\""));
         for (String id : List.of("chemical_module_mk2", "chemical_module_mk3", "chemical_distribution_module")) {
-            assertTrue(text("data/routerlogistics/recipe/" + id + ".json")
-                    .contains("\"type\": \"routerlogistics:chemical_tier\""), id);
+            assertTrue(text("data/mr_more_modules/recipe/" + id + ".json")
+                    .contains("\"type\": \"mr_more_modules:chemical_tier\""), id);
         }
     }
 
@@ -57,27 +58,50 @@ class ResourceCoverageTest {
             String id = entry.getKey();
             String folder = entry.getValue();
             for (String lang : List.of("en_us", "zh_cn")) {
-                String path = "assets/modularrouters/patchouli_books/book/" + lang + "/entries/" + folder + "/routerlogistics/" + id + ".json";
+                String path = "assets/modularrouters/patchouli_books/book/" + lang + "/entries/" + folder + "/mr_more_modules/" + id + ".json";
                 String book = text(path);
                 assertTrue(book.contains("\"category\": \"modularrouters:" + folder + "\""), path);
-                assertTrue(book.contains("\"icon\": \"routerlogistics:" + id + "\""), path);
-                assertTrue(book.contains("\"recipe\": \"routerlogistics:" + id + "\""), path);
+                assertTrue(book.contains("\"icon\": \"mr_more_modules:" + id + "\""), path);
+                assertTrue(book.contains("\"recipe\": \"mr_more_modules:" + id + "\""), path);
             }
         }
     }
 
     @Test void chemicalEntriesAreHiddenWithoutMekanism() throws Exception {
         for (String id : List.of("chemical_module_mk1", "chemical_module_mk2", "chemical_module_mk3",
-                "chemical_distribution_module", "chemical_transfer_augment", "chemical_transfer_upgrade")) {
-            String folder = id.contains("augment") || id.contains("upgrade") ? (id.endsWith("upgrade") ? "upgrades" : "augments") : "modules";
-            String path = "assets/modularrouters/patchouli_books/book/en_us/entries/" + folder + "/routerlogistics/" + id + ".json";
-            assertTrue(text(path).contains("\"flag\": \"mod:mekanism\""), path);
+                "chemical_distribution_module", "chemical_transfer_augment", "chemical_transfer_upgrade",
+                "radiation_safety_augment")) {
+            String folder = ITEMS.get(id);
+            for (String lang : List.of("en_us", "zh_cn")) {
+                String path = "assets/modularrouters/patchouli_books/book/" + lang + "/entries/" + folder + "/mr_more_modules/" + id + ".json";
+                assertTrue(text(path).contains("\"flag\": \"mod:mekanism\""), path);
+            }
+        }
+    }
+
+    @Test void radiationSafetyAugmentUsesTheLeadRecipeAndApprovedTextureDimensions() throws Exception {
+        String id = "radiation_safety_augment";
+        var recipe = com.google.gson.JsonParser.parseString(text("data/mr_more_modules/recipe/" + id + ".json")).getAsJsonObject();
+        assertEquals("minecraft:crafting_shapeless", recipe.get("type").getAsString());
+        var gate = recipe.getAsJsonArray("neoforge:conditions").get(0).getAsJsonObject();
+        assertEquals("neoforge:mod_loaded", gate.get("type").getAsString());
+        assertEquals("mekanism", gate.get("modid").getAsString());
+        var ingredients = recipe.getAsJsonArray("ingredients");
+        assertEquals(3, ingredients.size());
+        assertEquals("mr_more_modules:chemical_transfer_augment", ingredients.get(0).getAsJsonObject().get("item").getAsString());
+        assertEquals("c:ingots/lead", ingredients.get(1).getAsJsonObject().get("tag").getAsString());
+        assertEquals(ingredients.get(1), ingredients.get(2));
+        try (InputStream in = stream("assets/mr_more_modules/textures/item/" + id + ".png")) {
+            var image = ImageIO.read(in);
+            assertNotNull(image, id);
+            assertEquals(32, image.getWidth(), id);
+            assertEquals(32, image.getHeight(), id);
         }
     }
 
     @Test void basePlatesAreThirtyTwoPixels() throws Exception {
         for (String plate : List.of("module_plate_32", "augment_plate_32", "upgrade_plate_32")) {
-            try (InputStream in = stream("assets/routerlogistics/textures/item/base/" + plate + ".png")) {
+            try (InputStream in = stream("assets/mr_more_modules/textures/item/base/" + plate + ".png")) {
                 var image = ImageIO.read(in);
                 assertNotNull(image, plate);
                 assertEquals(32, image.getWidth(), plate);
@@ -88,18 +112,18 @@ class ResourceCoverageTest {
 
     @Test void distributorsHaveDistinctInputAndOutputArtworkOnTheSamePlate() throws Exception {
         for (String id : List.of("chemical_distribution_module", "fluid_distribution_module")) {
-            String models = "assets/routerlogistics/models/item/";
-            String textures = "assets/routerlogistics/textures/item/";
+            String models = "assets/mr_more_modules/models/item/";
+            String textures = "assets/mr_more_modules/textures/item/";
             var output = com.google.gson.JsonParser.parseString(text(models + id + ".json")).getAsJsonObject();
             var input = com.google.gson.JsonParser.parseString(text(models + id + "_pull.json")).getAsJsonObject();
             var override = output.getAsJsonArray("overrides").get(0).getAsJsonObject();
-            assertEquals(1f, override.getAsJsonObject("predicate").get("routerlogistics:distribution_input").getAsFloat());
-            assertEquals("routerlogistics:item/" + id + "_pull", override.get("model").getAsString());
+            assertEquals(1f, override.getAsJsonObject("predicate").get("mr_more_modules:distribution_input").getAsFloat());
+            assertEquals("mr_more_modules:item/" + id + "_pull", override.get("model").getAsString());
             var outgoing = output.getAsJsonObject("textures");
             var incoming = input.getAsJsonObject("textures");
             for (String layer : List.of("layer0", "layer1")) assertEquals(outgoing.get(layer), incoming.get(layer));
-            assertEquals("routerlogistics:item/" + id, outgoing.get("layer2").getAsString());
-            assertEquals("routerlogistics:item/" + id + "_pull", incoming.get("layer2").getAsString());
+            assertEquals("mr_more_modules:item/" + id, outgoing.get("layer2").getAsString());
+            assertEquals("mr_more_modules:item/" + id + "_pull", incoming.get("layer2").getAsString());
             try (InputStream outPng = stream(textures + id + ".png"); InputStream inPng = stream(textures + id + "_pull.png")) {
                 var outImage = ImageIO.read(outPng);
                 var inImage = ImageIO.read(inPng);
