@@ -18,10 +18,7 @@ final class ChemicalTransfer {
 
     record Candidate(int slot, ChemicalStack sample) {}
 
-    static List<Candidate> candidates(IChemicalHandler source, int max, Predicate<ChemicalStack> filter) {
-        return candidates(source, max, filter, 0);
-    }
-
+    /** The caller supplies the complete host policy, including the radiation gate. */
     static List<Candidate> candidates(IChemicalHandler source, int max, Predicate<ChemicalStack> filter, int startSlot) {
         if (source == null || max <= 0) return List.of();
         int tanks = TransferProbe.read(TransferProbe.Op.CHEMICAL_TANK_COUNT, source::getChemicalTanks, 0);
@@ -31,7 +28,7 @@ final class ChemicalTransfer {
             var candidate = TransferProbe.read(TransferProbe.Op.CHEMICAL_EXTRACTION_SIMULATION, () -> {
                 var sample = source.extractChemical(index, max, Action.SIMULATE);
                 return sample == null || sample.isEmpty() || sample.getAmount() > max
-                        || sample.isRadioactive() || !filter.test(sample) ? null : sample.copy();
+                        || !filter.test(sample) ? null : sample.copy();
             }, null);
             if (candidate != null) candidates.add(new Candidate(index, candidate));
         }

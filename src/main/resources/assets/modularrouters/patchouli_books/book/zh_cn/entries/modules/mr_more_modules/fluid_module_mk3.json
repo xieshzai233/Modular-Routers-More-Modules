@@ -1,0 +1,24 @@
+{
+  "name": "流体模块 Mk3",
+  "category": "modularrouters:modules",
+  "icon": "mr_more_modules:fluid_module_mk3",
+  "sortnum": 100,
+  "pages": [
+    {
+      "type": "text",
+      "text": "在缓存容器、绑定储罐或世界流体位置之间传输，可跨维度。使用原版流体模块界面。"
+    },
+    {
+      "type": "text",
+      "text": "潜行右击绑定储罐、桶可拾取的流体源或放液锚点方块的面。操作位置必须已加载；世界取放按整桶结算，并遵守目标维度及领地保护规则。"
+    },
+    {
+      "type": "text",
+      "text": "用流体模块 Mk2 合成会得到一件全新的模块，原模块的绑定、过滤和设置不会保留，这与 Modular Routers 原版的模块升级配方相同。"
+    },
+    {
+      "type": "crafting",
+      "recipe": "mr_more_modules:fluid_module_mk3"
+    }
+  ]
+}

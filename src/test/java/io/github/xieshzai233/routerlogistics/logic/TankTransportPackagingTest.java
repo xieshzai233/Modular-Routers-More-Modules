@@ -12,32 +12,32 @@ class TankTransportPackagingTest {
     }
 
     @Test void retiredUpgradeHasNoCraftingRecipe() {
-        assertNull(getClass().getResource("/data/routerlogistics/recipe/chemical_mode_upgrade.json"));
+        assertNull(getClass().getResource("/data/mr_more_modules/recipe/chemical_mode_upgrade.json"));
     }
 
     @Test void eachTransportModuleShipsWithVisualsAndRecipe() throws Exception {
         for (String id : List.of("chemical_module_mk1", "chemical_module_mk2", "chemical_module_mk3",
                 "chemical_distribution_module", "fluid_module_mk3")) {
-            assertTrue(text("assets/routerlogistics/models/item/" + id + ".json").contains("routerlogistics:item/" + id));
-            assertNotNull(getClass().getResource("/assets/routerlogistics/textures/item/" + id + ".png"));
-            assertTrue(text("data/routerlogistics/recipe/" + id + ".json").contains("routerlogistics:" + id));
+            assertTrue(text("assets/mr_more_modules/models/item/" + id + ".json").contains("mr_more_modules:item/" + id));
+            assertNotNull(getClass().getResource("/assets/mr_more_modules/textures/item/" + id + ".png"));
+            assertTrue(text("data/mr_more_modules/recipe/" + id + ".json").contains("mr_more_modules:" + id));
         }
     }
 
     @Test void fluidDistributionKeepsItsIdAfterTheTranslationChange() throws Exception {
-        assertTrue(text("assets/routerlogistics/lang/zh_cn.json").contains("\"item.routerlogistics.fluid_distribution_module\": \"流体分配模块\""));
+        assertTrue(text("assets/mr_more_modules/lang/zh_cn.json").contains("\"item.mr_more_modules.fluid_distribution_module\": \"流体分配模块\""));
     }
 
     @Test void mekanismIsOptionalAndOnlyChemicalRecipesRequireIt() throws Exception {
         assertTrue(text("META-INF/neoforge.mods.toml").contains("modId=\"mekanism\"\ntype=\"optional\""));
         for (String id : List.of("chemical_module_mk1", "chemical_module_mk2", "chemical_module_mk3",
                 "chemical_distribution_module")) {
-            String recipe = text("data/routerlogistics/recipe/" + id + ".json");
+            String recipe = text("data/mr_more_modules/recipe/" + id + ".json");
             assertTrue(recipe.contains("\"neoforge:conditions\"") && recipe.contains("\"neoforge:mod_loaded\"")
                     && recipe.contains("\"modid\": \"mekanism\""), id);
         }
         for (String id : List.of("fluid_module_mk3", "fluid_distribution_module", "timing_augment")) {
-            assertFalse(text("data/routerlogistics/recipe/" + id + ".json").contains("mekanism"), id);
+            assertFalse(text("data/mr_more_modules/recipe/" + id + ".json").contains("mekanism"), id);
         }
     }
 

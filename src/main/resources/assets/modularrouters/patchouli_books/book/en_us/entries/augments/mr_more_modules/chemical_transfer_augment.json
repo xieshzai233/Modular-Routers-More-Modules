@@ -1,0 +1,21 @@
+{
+  "name": "Chemical Transfer Augment",
+  "category": "modularrouters:augments",
+  "icon": "mr_more_modules:chemical_transfer_augment",
+  "sortnum": 112,
+  "flag": "mod:mekanism",
+  "pages": [
+    {
+      "type": "text",
+      "text": "Fits the four chemical modules. It raises the host’s requested chemical batch size, not the router’s total allowance or tank capacity."
+    },
+    {
+      "type": "text",
+      "text": "The current batch multiplier doubles for the first three augments, up to ×8. The module request is capped at 4,000 chemical units. The buffer, target, and any shared allowance can further limit the actual transfer."
+    },
+    {
+      "type": "crafting",
+      "recipe": "mr_more_modules:chemical_transfer_augment"
+    }
+  ]
+}

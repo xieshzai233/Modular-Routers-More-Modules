@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "layout": "item",
+  "name": "流体模块 Mk3 底板",
+  "description": "已确认的亮青色 #35F4E8；仅对 Modular Routers 的 module_layer1 灰色底板乘色。",
+  "asset": "mr_more_modules:item/base/fluid_plate_mk3",
+  "legend": {
+    "s": "#1b7c76",
+    "m": "#22a098",
+    "h": "#2ccec4"
+  },
+  "layers": [
+    {
+      "id": "tinted-plate",
+      "op": "pixels",
+      "target": "item",
+      "rows": [
+        "................",
+        ".....hhhhhh.....",
+        "...hhmmmmmmhh...",
+        "..hmmmmmmmmmms..",
+        "..hmmmmmmmmmms..",
+        ".hmmmmmmmmmmmms.",
+        ".hmmmmmmmmmmmms.",
+        ".hmmmmmmmmmmmms.",
+        ".hmmmmmmmmmmmms.",
+        ".hmmmmmmmmmmmms.",
+        ".hmmmmmmmmmmmms.",
+        ".hmmmmmmmmmmmms.",
+        ".hmmmmmmmmmmmms.",
+        "..mmmmmmmmmmmm..",
+        "...ssssssssss...",
+        "................"
+      ]
+    }
+  ]
+}

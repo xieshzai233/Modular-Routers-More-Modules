@@ -1,0 +1,25 @@
+{
+  "name": "化学品分配模块",
+  "category": "modularrouters:modules",
+  "icon": "mr_more_modules:chemical_distribution_module",
+  "sortnum": 108,
+  "flag": "mod:mekanism",
+  "pages": [
+    {
+      "type": "text",
+      "text": "在一个兼容缓存储罐和同维度最多八个绑定罐之间传输化学品。使用原版分配器的方向和策略；放射性化学品需要放射性安全拓展。"
+    },
+    {
+      "type": "text",
+      "text": "每轮至多处理一个目标。推出时轮换可用源罐；空白名单拒绝全部化学品。"
+    },
+    {
+      "type": "text",
+      "text": "拿起装有化学品的容器点击过滤格，或从 JEI 拖入化学品。格内显示虚拟滴管，不消耗容器和内容物；空鼠标点击清空。放射性化学品需要放射性安全拓展。"
+    },
+    {
+      "type": "crafting",
+      "recipe": "mr_more_modules:chemical_distribution_module"
+    }
+  ]
+}

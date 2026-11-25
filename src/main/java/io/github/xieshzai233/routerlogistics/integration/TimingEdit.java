@@ -53,7 +53,7 @@ public record TimingEdit(int menuId, int fieldMask, TimingSettings expected, Tim
             if (router != null) router.setChanged();
             else player.getInventory().setChanged();
         }
-        if (merged.conflict()) player.displayClientMessage(Component.translatable("gui.routerlogistics.timing.conflict"), false);
+        if (merged.conflict()) player.displayClientMessage(Component.translatable("gui.mr_more_modules.timing.conflict"), false);
     }
 
     record Merge(TimingSettings values, boolean conflict) {}

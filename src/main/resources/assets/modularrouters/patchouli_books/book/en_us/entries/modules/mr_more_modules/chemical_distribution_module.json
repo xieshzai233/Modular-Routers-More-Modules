@@ -1,0 +1,25 @@
+{
+  "name": "Chemical Distribution Module",
+  "category": "modularrouters:modules",
+  "icon": "mr_more_modules:chemical_distribution_module",
+  "sortnum": 108,
+  "flag": "mod:mekanism",
+  "pages": [
+    {
+      "type": "text",
+      "text": "Transfers chemicals between one compatible buffer tank and up to eight bound same-dimension tanks. Uses the stock distributor direction and strategies. Radioactive chemicals require a Radiation Safety Augment."
+    },
+    {
+      "type": "text",
+      "text": "Each pass uses at most one target. When pushing, eligible source tanks of the buffer rotate. An empty whitelist refuses all chemicals."
+    },
+    {
+      "type": "text",
+      "text": "Click a filter slot with a filled container on the cursor, or drag a chemical in from JEI. The slot shows a ghost gauge dropper without consuming the container or contents. Click with an empty cursor to clear it. Radioactive chemicals require a Radiation Safety Augment."
+    },
+    {
+      "type": "crafting",
+      "recipe": "mr_more_modules:chemical_distribution_module"
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 package io.github.xieshzai233.routerlogistics.integration;
 
+import io.github.xieshzai233.routerlogistics.logic.ChemicalRadiationPolicy;
 import io.github.xieshzai233.routerlogistics.logic.TransferProbe;
 import mekanism.api.MekanismAPI;
 import mekanism.api.chemical.ChemicalStack;
@@ -11,16 +12,21 @@ import net.minecraft.world.item.ItemStack;
 public final class ChemicalFilterSamples {
     private ChemicalFilterSamples() {}
 
-    public static ResourceLocation idFromContainer(ItemStack sample) {
-        var chemical = ChemicalModule.chemicalFrom(sample);
-        return chemical == null || chemical.isRadioactive() ? null : chemical.getTypeRegistryName();
+    public static ResourceLocation idFromContainer(ItemStack sample, boolean radiationSafety) {
+        return sampleId(ChemicalModule.chemicalFrom(sample), radiationSafety);
     }
 
-    static ItemStack dropper(ResourceLocation id) {
+    public static ResourceLocation sampleId(ChemicalStack sample, boolean radiationSafety) {
+        return sample == null || sample.isEmpty()
+                || !ChemicalRadiationPolicy.allowsRadioactivity(sample.isRadioactive(), radiationSafety)
+                ? null : sample.getTypeRegistryName();
+    }
+
+    static ItemStack dropper(ResourceLocation id, boolean radiationSafety) {
         var registry = MekanismAPI.CHEMICAL_REGISTRY;
         return registry.getHolder(id).map(holder -> {
             var sample = new ChemicalStack(holder, 1);
-            if (sample.isEmpty() || sample.isRadioactive()) return ItemStack.EMPTY;
+            if (sampleId(sample, radiationSafety) == null) return ItemStack.EMPTY;
             return TransferProbe.read(TransferProbe.Op.CHEMICAL_FILTER_DROPPER, () -> {
                 var dropper = MekanismItems.GAUGE_DROPPER.asStack();
                 var handler = ChemicalTankSlot.onCopy(dropper);

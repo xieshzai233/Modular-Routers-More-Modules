@@ -1,0 +1,25 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "mekanism"
+    }
+  ],
+  "type": "mr_more_modules:chemical_tier",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "mr_more_modules:chemical_module_mk2"
+    },
+    {
+      "item": "minecraft:hopper"
+    },
+    {
+      "item": "mekanism:basic_chemical_tank"
+    }
+  ],
+  "result": {
+    "id": "mr_more_modules:chemical_distribution_module",
+    "count": 1
+  }
+}

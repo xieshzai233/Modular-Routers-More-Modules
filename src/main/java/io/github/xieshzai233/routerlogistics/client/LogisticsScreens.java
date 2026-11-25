@@ -2,6 +2,7 @@ package io.github.xieshzai233.routerlogistics.client;
 
 import io.github.xieshzai233.routerlogistics.RouterLogistics;
 import io.github.xieshzai233.routerlogistics.integration.ChemicalModuleOptions;
+import io.github.xieshzai233.routerlogistics.integration.ComponentFilterEdit;
 import io.github.xieshzai233.routerlogistics.integration.StockRouting;
 import me.desht.modularrouters.core.ModDataComponents;
 import me.desht.modularrouters.logic.settings.TransferDirection;
@@ -21,6 +22,7 @@ public final class LogisticsScreens {
     @SubscribeEvent
     public static void registerDistributorModels(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
+            ComponentFilterEdit.setClientReceiver(ComponentFilterScreen::receive);
             var property = ResourceLocation.fromNamespaceAndPath(RouterLogistics.ID, "distribution_input");
             for (String id : java.util.List.of("chemical_distribution_module", "fluid_distribution_module")) {
                 // The chemical distributor is not registered if Mekanism is absent.
@@ -36,6 +38,8 @@ public final class LogisticsScreens {
         event.register(RouterLogistics.LOGISTICS_MENU.get(), ChemicalDirectionScreen::new);
         event.register(RouterLogistics.FLUID_MENU.get(), StockFluidScreen::new);
         event.register(RouterLogistics.PLAYER_POWER_MENU.get(), PlayerPowerScreen::new);
+        event.register(RouterLogistics.SOURCE_MENU.get(), SourceModuleScreen::new);
+        event.register(RouterLogistics.COMPONENT_FILTER_MENU.get(), ComponentFilterScreen::new);
         event.<me.desht.modularrouters.container.ModuleMenu, StockDistributorScreen>register(
                 RouterLogistics.DISTRIBUTION_MENU.get(), (menu, inventory, title) -> {
             var stack = menu.getLocator().getModuleStack(inventory.player);

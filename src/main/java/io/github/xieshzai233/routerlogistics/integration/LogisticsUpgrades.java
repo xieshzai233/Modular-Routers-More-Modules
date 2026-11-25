@@ -13,7 +13,7 @@ public final class LogisticsUpgrades {
 
     public static final class ChemicalTransfer extends UpgradeItem {
         @Override protected void addExtraInformation(ItemStack stack, List<Component> tooltip) {
-            tooltip.add(Component.translatable("item.routerlogistics.chemical_transfer_upgrade.info"));
+            tooltip.add(Component.translatable("item.mr_more_modules.chemical_transfer_upgrade.info"));
         }
 
         @Override public TintColor getItemTint() { return TintColor.WHITE; }

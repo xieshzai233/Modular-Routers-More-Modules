@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "mr_more_modules:item/radiation_safety_augment"
+  }
+}

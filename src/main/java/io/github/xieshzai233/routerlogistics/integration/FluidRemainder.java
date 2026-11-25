@@ -30,7 +30,7 @@ final class FluidRemainder {
         for (String key : new String[]{LEGACY, RETURN_ONLY}) {
             var sample = state.getCompound(key);
             if (!sample.isEmpty()) lines.add(net.minecraft.network.chat.Component.translatable(
-                    "item.routerlogistics.fluid_distribution_module." + (key.equals(LEGACY) ? "legacy_balance" : "return_balance"),
+                    "item.mr_more_modules.fluid_distribution_module." + (key.equals(LEGACY) ? "legacy_balance" : "return_balance"),
                     sample.getInt("amount"), sample.getString("id")).withStyle(net.minecraft.ChatFormatting.YELLOW));
         }
     }

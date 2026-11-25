@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "modularrouters:item/module/module_layer0",
+    "layer1": "mr_more_modules:item/base/chemical_distribution_plate",
+    "layer2": "mr_more_modules:item/chemical_distribution_module_pull"
+  }
+}

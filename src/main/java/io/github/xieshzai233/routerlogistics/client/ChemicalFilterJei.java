@@ -7,6 +7,7 @@ import java.util.Optional;
 import io.github.xieshzai233.routerlogistics.RouterLogistics;
 import io.github.xieshzai233.routerlogistics.integration.ChemicalFilterEdit;
 import io.github.xieshzai233.routerlogistics.integration.ChemicalFilterSamples;
+import io.github.xieshzai233.routerlogistics.integration.LogisticsAugments;
 import me.desht.modularrouters.client.gui.module.ModuleScreen;
 import me.desht.modularrouters.container.FilterSlot;
 import me.desht.modularrouters.logic.filter.Filter;
@@ -16,6 +17,7 @@ import mezz.jei.api.gui.handlers.IGhostIngredientHandler;
 import mezz.jei.api.ingredients.ITypedIngredient;
 import mezz.jei.api.registration.IGuiHandlerRegistration;
 import mekanism.api.chemical.ChemicalStack;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
@@ -37,14 +39,17 @@ public final class ChemicalFilterJei implements IModPlugin {
 
     private static final class Ghosts<S extends ModuleScreen> implements IGhostIngredientHandler<S> {
         @Override public <I> List<Target<I>> getTargetsTyped(S screen, ITypedIngredient<I> ingredient, boolean doStart) {
+            var menu = screen.getMenu();
+            var player = Minecraft.getInstance().player;
+            if (player == null) return List.of();
+            boolean radiationSafety = LogisticsAugments.RadiationSafety.isInstalled(menu.getLocator().getModuleStack(player));
             ResourceLocation id = switch (ingredient.getIngredient()) {
-                case ChemicalStack stack when !stack.isEmpty() && !stack.isRadioactive() -> stack.getTypeRegistryName();
-                case ItemStack stack -> ChemicalFilterSamples.idFromContainer(stack);
+                case ChemicalStack stack -> ChemicalFilterSamples.sampleId(stack, radiationSafety);
+                case ItemStack stack -> ChemicalFilterSamples.idFromContainer(stack, radiationSafety);
                 default -> null;
             };
             if (id == null) return List.of();
             List<Target<I>> targets = new ArrayList<>();
-            var menu = screen.getMenu();
             for (int i = 0; i < Filter.FILTER_SIZE; i++) {
                 if (!(menu.getSlot(i) instanceof FilterSlot slot)) continue;
                 int index = i;

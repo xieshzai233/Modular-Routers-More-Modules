@@ -10,7 +10,7 @@
 | 化学品分配模块 | 向多个绑定目标输出；轮询、权重、按实际可接收量 |
 | 流体模块 Mk3 | 普通流体、跨维度单目标、双向；沿用本体过滤和共享配额；不将世界流体回退到同坐标的错误维度 |
 
-既有 `routerlogistics:fluid_distribution_module` 中文显示名改为「流体分配模块」，英文 `Fluid Distribution Module` 已符合，不改注册 ID、资源路径或行为。
+既有 `mr_more_modules:fluid_distribution_module` 中文显示名改为「流体分配模块」，英文 `Fluid Distribution Module` 已符合，不改注册 ID、资源路径或行为。
 
 化学模块只通过缓存槽内单件兼容罐的物品化学品能力读写。正式切换时删除隐藏缓存、旧模式专用代码、独立 RouterUpgradeCore 的编译及运行依赖。没有旧隐藏库存的读取或迁移；从 Alpha 2 更新前需主动排空并备份。接入方式参考 Mekanistic Routers 的公开示例，实际实现自行编写；若后续复制上游实现，先确认来源并随包保留 MIT 许可与原版权。
 

@@ -59,6 +59,7 @@ final class StockFluidScreen extends FluidModuleScreen {
     private void flush() { if (pendingTicks > 0) sendToServer(); }
 
     @Override protected void renderBg(net.minecraft.client.gui.GuiGraphics graphics, float partial, int mx, int my) {
+        // The stock fluid background already draws the router and water bucket around its arrow.
         super.renderBg(graphics, partial, mx, my);
         timing.render(graphics, font);
     }

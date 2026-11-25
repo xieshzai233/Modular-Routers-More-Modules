@@ -66,7 +66,7 @@ Java 根包：`io.github.xieshzai233.routerlogistics`。
 
 接手时应保留以下类别的所有改动（不要按“只是美术”而清理）：
 
-1. **9 件物品贴图及源稿**：`art/*.grid`、`art/*.mcpx` 与 `src/main/resources/assets/routerlogistics/textures/item/*.png` 已有本轮重绘。`.grid`/`.mcpx`/PNG 应成套维护。
+1. **9 件物品贴图及源稿**：`art/*.grid`、`art/*.mcpx` 与 `src/main/resources/assets/mr_more_modules/textures/item/*.png` 已有本轮重绘。`.grid`/`.mcpx`/PNG 应成套维护。
 2. **化学品罐分级图标**：Mk1 是 Mekanism Basic（绿阀）；Mk2 是 Advanced（红阀）；化学分配是 Elite（青蓝阀）；Mk3 是 Ultimate（紫阀）。罐身正面采用 Mekanism 原始 UV 像素，不缩放、不改色；四款沿用同一罐身，只换对应原版阀颜色并保留功能标记。负责人最近一次修正是“分配=精英”，已落实。后续若改，先问负责人，不要把 Mk1 或其他罐级重新着色。
 3. **Fluid Mk3 模型**：`fluid_module_mk3.json` 的 `layer2` 指向 MR 原版 `fluid_module_2` 桶贴图，原创跨维度徽记单独作为 `layer3`。设计意图是保留原版桶的每个像素，不把 MR 桶 PNG 复制进本模组。游戏中实际 layer3 显示尚未验证。
 4. **配方改动**：`chemical_module_mk3.json` 中下界之星改成末影珍珠；配方其余数量、输出及 Mekanism 条件保留。这是已有未提交差异，不要擅自还原或扩大改动。
