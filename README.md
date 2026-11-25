@@ -10,7 +10,6 @@
 | NeoForge | 21.1.248 或更高 |
 | Modular Routers | 13.2.7（必需） |
 | Mekanism | 10.7.19 或更高（可选） |
-| Patchouli | 可选，只影响游戏内说明书 |
 
 
 ## 新增物品
@@ -43,7 +42,7 @@
 
 ## 游戏内说明书
 
-装了 Patchouli 后，Modular Routers 原有的说明书里会直接出现本附属的条目：每个模块、拓展、升级都有用途、操作和合成说明，化学品相关内容只在装了 Mekanism 时显示。不需要额外的书。
+装了 Patchouli 后，Modular Routers 原有的说明书里会直接出现本附属的条目
 
 ## 许可与致谢
 
