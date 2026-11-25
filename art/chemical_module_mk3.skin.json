@@ -1,7 +1,7 @@
 {
   "version": 1,
   "name": "化学品 Mk3 · 终极罐",
-  "description": "32×32 透明模块前景，依据提供的四级化学品罐 3D 图绘制，保留凹槽阀门、两面金属壳和暗红侧标。",
+  "description": "32×32 透明模块前景，依据提供的四级化学品罐 3D 图绘制，保留凹槽阀门、两面金属壳和暗红侧标。 加入 Modular Routers 同级发送模块的黄端红线；Mk1 左侧、Mk2 增右侧、Mk3 再增顶部。",
   "layout": "item",
   "size": [
     32,
@@ -86,6 +86,77 @@
         "RRr",
         "Rrr",
         "rr."
+      ]
+    },
+    {
+      "id": "tier-rail-left",
+      "op": "pixels",
+      "target": "item",
+      "x": 2,
+      "y": 10,
+      "legend": {
+        "G": "#fad64a",
+        "g": "#e9b115",
+        "d": "#720000",
+        "r": "#aa0f01"
+      },
+      "rows": [
+        "GG",
+        "GG",
+        "dd",
+        "dd",
+        "rr",
+        "rr",
+        "rr",
+        "rr",
+        "dd",
+        "dd",
+        "gg",
+        "gg"
+      ]
+    },
+    {
+      "id": "tier-rail-right",
+      "op": "pixels",
+      "target": "item",
+      "x": 28,
+      "y": 10,
+      "legend": {
+        "g": "#e9b115",
+        "A": "#dc9613",
+        "d": "#720000",
+        "r": "#aa0f01"
+      },
+      "rows": [
+        "gg",
+        "gg",
+        "dd",
+        "dd",
+        "rr",
+        "rr",
+        "rr",
+        "rr",
+        "dd",
+        "dd",
+        "AA",
+        "AA"
+      ]
+    },
+    {
+      "id": "tier-rail-top",
+      "op": "pixels",
+      "target": "item",
+      "x": 10,
+      "y": 2,
+      "legend": {
+        "G": "#fad64a",
+        "g": "#e9b115",
+        "d": "#720000",
+        "r": "#aa0f01"
+      },
+      "rows": [
+        "GGddrrrrddgg",
+        "GGddrrrrddgg"
       ]
     }
   ]

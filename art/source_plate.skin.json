@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "layout": "item",
+  "name": "魔源模块 · 莓紫底板",
+  "description": "使用确认的 A 版莓紫 #CE8CBB 为 Modular Routers 的 module_layer1 灰色底板乘色。",
+  "asset": "routerlogistics:item/base/source_plate",
+  "legend": {
+    "s": "#69475f",
+    "m": "#875c7b",
+    "h": "#ae769e"
+  },
+  "layers": [
+    {
+      "id": "tinted-plate",
+      "op": "pixels",
+      "target": "item",
+      "rows": [
+        "................",
+        ".....hhhhhh.....",
+        "...hhmmmmmmhh...",
+        "..hmmmmmmmmmms..",
+        "..hmmmmmmmmmms..",
+        ".hmmmmmmmmmmmms.",
+        ".hmmmmmmmmmmmms.",
+        ".hmmmmmmmmmmmms.",
+        ".hmmmmmmmmmmmms.",
+        ".hmmmmmmmmmmmms.",
+        ".hmmmmmmmmmmmms.",
+        ".hmmmmmmmmmmmms.",
+        ".hmmmmmmmmmmmms.",
+        "..mmmmmmmmmmmm..",
+        "...ssssssssss...",
+        "................"
+      ]
+    }
+  ]
+}

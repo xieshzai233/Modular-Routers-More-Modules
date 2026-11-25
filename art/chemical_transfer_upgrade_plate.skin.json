@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "layout": "item",
+  "size": [
+    32,
+    32
+  ],
+  "name": "化学品传输升级 · 深蓝灰底板",
+  "description": "#94A9C4 乘色，仅替换灰色底板的三个明暗层级；轮廓和金色触点保持不变。",
+  "asset": "routerlogistics:item/base/chemical_transfer_upgrade_plate",
+  "legend": {
+    "A": "#4b5663",
+    "B": "#616f81",
+    "C": "#b26411",
+    "D": "#7d8fa6",
+    "E": "#dc9613",
+    "F": "#e9b115",
+    "G": "#fad64a",
+    "H": "#fdf55f"
+  },
+  "layers": [
+    {
+      "id": "tinted-plate",
+      "op": "pixels",
+      "target": "item",
+      "rows": [
+        "................................",
+        "................................",
+        "..HHGGDDDDDDDDDDDDDDDDDDDDGGFF..",
+        "..HHGGDDDDDDDDDDDDDDDDDDDDGGFF..",
+        "..GGBBBBBBBBBBBBBBBBBBBBBBBBEE..",
+        "..GGBBBBBBBBBBBBBBBBBBBBBBBBEE..",
+        "..DDBBBBBBBBBBBBBBBBBBBBBBBBAA..",
+        "..DDBBBBBBBBBBBBBBBBBBBBBBBBAA..",
+        "..DDBBBBBBBBBBBBBBBBBBBBBBBBAA..",
+        "..DDBBBBBBBBBBBBBBBBBBBBBBBBAA..",
+        "..DDBBBBBBBBBBBBBBBBBBBBBBBBAA..",
+        "..DDBBBBBBBBBBBBBBBBBBBBBBBBAA..",
+        "..DDBBBBBBBBBBBBBBBBBBBBBBBBAA..",
+        "..DDBBBBBBBBBBBBBBBBBBBBBBBBAA..",
+        "..GGBBBBBBBBBBBBBBBBBBBBBBBBAA..",
+        "..GGBBBBBBBBBBBBBBBBBBBBBBBBAA..",
+        "....DDBBBBBBBBBBBBBBBBBBBBBBAA..",
+        "....DDBBBBBBBBBBBBBBBBBBBBBBAA..",
+        "......DDBBBBBBBBBBBBBBBBBBBBAA..",
+        "......DDBBBBBBBBBBBBBBBBBBBBAA..",
+        "........DDBBBBBBBBBBBBBBBBBBAA..",
+        "........DDBBBBBBBBBBBBBBBBBBAA..",
+        "..........DDBBBBBBBBBBBBBBBBAA..",
+        "..........DDBBBBBBBBBBBBBBBBAA..",
+        "............DDBBBBBBBBBBBBBBAA..",
+        "............DDBBBBBBBBBBBBBBAA..",
+        "..............DDBBBBBBBBBBBBEE..",
+        "..............DDBBBBBBBBBBBBEE..",
+        "................EEAAAAAAAAEECC..",
+        "................EEAAAAAAAAEECC..",
+        "................................",
+        "................................"
+      ]
+    }
+  ]
+}

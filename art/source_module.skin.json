@@ -1,7 +1,7 @@
 {
   "version": 1,
   "name": "魔源罐 · 半罐魔源",
-  "description": "保留略缩版 18×24 魔源罐与原底板；玻璃罐下半部加入紫色魔源，上半部留空，不加箭头。",
+  "description": "保留原来的半罐魔源图案，左右加入与 Mk2 对齐的黄端红线，顶部不加；莓紫底板由模型独立叠加。",
   "layout": "item",
   "size": [
     32,
@@ -95,6 +95,60 @@
         "....VVVVGSSSDD....",
         "....SVVVSSSDD.....",
         ".........SSDD....."
+      ]
+    },
+    {
+      "id": "tier-rail-left",
+      "op": "pixels",
+      "target": "item",
+      "x": 2,
+      "y": 10,
+      "legend": {
+        "G": "#fad64a",
+        "g": "#e9b115",
+        "d": "#720000",
+        "r": "#aa0f01"
+      },
+      "rows": [
+        "GG",
+        "GG",
+        "dd",
+        "dd",
+        "rr",
+        "rr",
+        "rr",
+        "rr",
+        "dd",
+        "dd",
+        "gg",
+        "gg"
+      ]
+    },
+    {
+      "id": "tier-rail-right",
+      "op": "pixels",
+      "target": "item",
+      "x": 28,
+      "y": 10,
+      "legend": {
+        "g": "#e9b115",
+        "A": "#dc9613",
+        "d": "#720000",
+        "r": "#aa0f01"
+      },
+      "rows": [
+        "gg",
+        "gg",
+        "dd",
+        "dd",
+        "rr",
+        "rr",
+        "rr",
+        "rr",
+        "dd",
+        "dd",
+        "AA",
+        "AA"
       ]
     }
   ]

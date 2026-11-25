@@ -25,6 +25,14 @@ assets/routerlogistics/textures/item/base/ are nearest-neighbour 2x derivatives
 of Modular Routers 13.2.7 shared item layers. Source:
 The recolored corner motifs on both distributor module mode icons are adapted
 from the Modular Routers 13.2.7 output and input distributor sprites.
+The yellow-tipped red traces added to chemical Mk1–Mk3, Fluid Mk3, Player
+Power Mk1/Mk2, and the Source Module are taken from
+assets/modularrouters/textures/item/module/sender_module_1.png through
+sender_module_3.png from that release, with 2x nearest-neighbour sampling for
+32x32 foregrounds. The colored chemical, Fluid Mk3, Source Module, and
+both distributor plate layers are recolors of that release's module_layer1.png.
+The tinted chemical transfer augment and upgrade plates are recolors of the
+shared augment and upgrade plate textures noted above.
 The 16x16 Component Filter icon adapts
 assets/modularrouters/textures/item/filter/inspection_filter.png from that release;
 only the center letter is changed.

@@ -2,17 +2,16 @@
   "version": 1,
   "layout": "item",
   "name": "Fluid distributor (input)",
-  "description": "32×32 模块前景：小型水滴，四角沿用参考图的向内形状。仅预览。",
+  "description": "32×32 模块前景，居中水滴以 16 像素网格手绘；使用深蓝轮廓、蓝色块面和一抹高光，四角保持向内。",
   "size": [
     32,
     32
   ],
   "legend": {
-    "o": "#273c69",
-    "H": "#d1f0ff",
-    "L": "#8cd2ff",
-    "P": "#4d99ed",
-    "S": "#3465af",
+    "o": "#243b65",
+    "L": "aBlue",
+    "P": "#559fe9",
+    "S": "#365e9d",
     "a": "#98d7ff",
     "q": "#4f9ef6",
     "c": "#2c5da7"
@@ -25,22 +24,22 @@
       "x": 10,
       "y": 8,
       "rows": [
-        ".....o......",
-        ".....oo.....",
-        "....oLo.....",
-        "....oLPo....",
-        "...oLLPSo...",
-        "...oLLPPSo..",
-        "..oLLHPPSo..",
-        "..oLLHPPPSo.",
-        ".oLLHPPPPSSo",
-        ".oLHHPPPSSSo",
-        ".oLPPPPSSSSo",
-        ".oPPPPPSSSSo",
-        "..oPPPSSSSo.",
-        "...oSSSSoo..",
+        "....oo......",
+        "....oo......",
         "....oooo....",
-        "............"
+        "....oooo....",
+        "..ooLLPPoo..",
+        "..ooLLPPoo..",
+        "..ooLLPPoo..",
+        "..ooLLPPoo..",
+        "ooLLPPPPSSoo",
+        "ooLLPPPPSSoo",
+        "ooPPPPPPSSoo",
+        "ooPPPPPPSSoo",
+        "..ooSSSSoo..",
+        "..ooSSSSoo..",
+        "....oooo....",
+        "....oooo...."
       ]
     },
     {
@@ -111,5 +110,8 @@
         "cc...."
       ]
     }
-  ]
+  ],
+  "palette": {
+    "aBlue": "#98d7ff"
+  }
 }

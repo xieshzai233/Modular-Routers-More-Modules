@@ -5,8 +5,8 @@
     32,
     32
   ],
-  "name": "Player Power Module Mk1 — preview",
-  "description": "Same-dimension charging; approved base icon unchanged.",
+  "name": "Player Power Module Mk1",
+  "description": "同维度供电；图标左右使用与原版发送模块 Mk2 对齐的黄端红线。",
   "legend": {
     "A": "#d8b079",
     "B": "#a8895e",
@@ -110,12 +110,66 @@
         "..EDD..",
         ".EDD...",
         "EDDD...",
-        "EDDDDDD",
+        "EDDDDD.",
         "...GDD.",
         "...ED..",
         "..EDD..",
         "..ED...",
         ".ED...."
+      ]
+    },
+    {
+      "id": "tier-rail-left",
+      "op": "pixels",
+      "target": "item",
+      "x": 2,
+      "y": 10,
+      "legend": {
+        "G": "#fad64a",
+        "g": "#e9b115",
+        "d": "#720000",
+        "r": "#aa0f01"
+      },
+      "rows": [
+        "GG",
+        "GG",
+        "dd",
+        "dd",
+        "rr",
+        "rr",
+        "rr",
+        "rr",
+        "dd",
+        "dd",
+        "gg",
+        "gg"
+      ]
+    },
+    {
+      "id": "tier-rail-right",
+      "op": "pixels",
+      "target": "item",
+      "x": 28,
+      "y": 10,
+      "legend": {
+        "g": "#e9b115",
+        "A": "#dc9613",
+        "d": "#720000",
+        "r": "#aa0f01"
+      },
+      "rows": [
+        "gg",
+        "gg",
+        "dd",
+        "dd",
+        "rr",
+        "rr",
+        "rr",
+        "rr",
+        "dd",
+        "dd",
+        "AA",
+        "AA"
       ]
     }
   ]

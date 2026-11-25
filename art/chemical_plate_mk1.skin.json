@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "layout": "item",
+  "name": "化学品模块 Mk1 底板",
+  "description": "A 版 #88d8c6 乘色，只为 Modular Routers 的 module_layer1 灰色底板染色。",
+  "asset": "routerlogistics:item/base/chemical_plate_mk1",
+  "legend": {
+    "s": "#456e64",
+    "m": "#598e82",
+    "h": "#73b6a7"
+  },
+  "layers": [
+    {
+      "id": "tinted-plate",
+      "op": "pixels",
+      "target": "item",
+      "rows": [
+        "................",
+        ".....hhhhhh.....",
+        "...hhmmmmmmhh...",
+        "..hmmmmmmmmmms..",
+        "..hmmmmmmmmmms..",
+        ".hmmmmmmmmmmmms.",
+        ".hmmmmmmmmmmmms.",
+        ".hmmmmmmmmmmmms.",
+        ".hmmmmmmmmmmmms.",
+        ".hmmmmmmmmmmmms.",
+        ".hmmmmmmmmmmmms.",
+        ".hmmmmmmmmmmmms.",
+        ".hmmmmmmmmmmmms.",
+        "..mmmmmmmmmmmm..",
+        "...ssssssssss...",
+        "................"
+      ]
+    }
+  ]
+}

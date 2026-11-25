@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "layout": "item",
+  "name": "流体分配模块 · 雾蓝底板",
+  "description": "#8FB5F3 乘色，只为 Modular Routers 的 module_layer1 灰色底板染色；输入和输出共用，不改变方向图案。",
+  "asset": "routerlogistics:item/base/fluid_distribution_plate",
+  "legend": {
+    "s": "#485c7b",
+    "m": "#5e77a0",
+    "h": "#7999cd"
+  },
+  "layers": [
+    {
+      "id": "tinted-plate",
+      "op": "pixels",
+      "target": "item",
+      "rows": [
+        "................",
+        ".....hhhhhh.....",
+        "...hhmmmmmmhh...",
+        "..hmmmmmmmmmms..",
+        "..hmmmmmmmmmms..",
+        ".hmmmmmmmmmmmms.",
+        ".hmmmmmmmmmmmms.",
+        ".hmmmmmmmmmmmms.",
+        ".hmmmmmmmmmmmms.",
+        ".hmmmmmmmmmmmms.",
+        ".hmmmmmmmmmmmms.",
+        ".hmmmmmmmmmmmms.",
+        ".hmmmmmmmmmmmms.",
+        "..mmmmmmmmmmmm..",
+        "...ssssssssss...",
+        "................"
+      ]
+    }
+  ]
+}

@@ -3,8 +3,8 @@
   "ambientocclusion": false,
   "textures": {
     "particle": "#plate",
-    "plate": "routerlogistics:item/base/upgrade_plate_32",
-    "tank": "routerlogistics:item/chemical_tank_icon"
+    "plate": "routerlogistics:item/base/chemical_transfer_upgrade_plate",
+    "tank": "routerlogistics:item/advanced_chemical_tank_icon"
   },
   "display": {
     "ground": {
@@ -124,23 +124,23 @@
     },
     {
       "from": [
-        5.25,
-        3.3125,
+        4.25,
+        3,
         8.03125
       ],
       "to": [
-        12.25,
-        14.6875,
+        13.25,
+        15,
         8.03125
       ],
       "shade": false,
       "faces": {
         "south": {
           "uv": [
-            4,
-            1.5,
-            12,
-            14.5
+            3.5,
+            2,
+            12.5,
+            14
           ],
           "texture": "#tank"
         }
@@ -148,23 +148,23 @@
     },
     {
       "from": [
-        5.25,
-        3.3125,
+        4.25,
+        3,
         7.96875
       ],
       "to": [
-        12.25,
-        14.6875,
+        13.25,
+        15,
         7.96875
       ],
       "shade": false,
       "faces": {
         "north": {
           "uv": [
-            4,
-            1.5,
-            12,
-            14.5
+            3.5,
+            2,
+            12.5,
+            14
           ],
           "texture": "#tank"
         }

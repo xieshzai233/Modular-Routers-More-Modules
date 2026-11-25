@@ -1,0 +1,93 @@
+{
+  "version": 1,
+  "name": "高级化学品罐 · 斜视图",
+  "description": "复用化学品 Mk2 的红阀门高级罐前景，不含等级线；供化学品传输拓展和升级共用。",
+  "layout": "item",
+  "size": [
+    32,
+    32
+  ],
+  "palette": {
+    "valveLight": "#f58f81",
+    "valve": "#d15452",
+    "valveShade": "#903736"
+  },
+  "legend": {
+    "H": "#a2a5a6",
+    "h": "#838689",
+    "m": "#707377",
+    "s": "#54585e",
+    "d": "#393d44",
+    "f": "#44474b",
+    "B": "#aa8549",
+    "b": "#6b4f2e",
+    "L": "valveLight",
+    "V": "valve",
+    "v": "valveShade",
+    "R": "#90443c",
+    "r": "#633333"
+  },
+  "layers": [
+    {
+      "id": "steel-shell",
+      "op": "pixels",
+      "target": "item",
+      "x": 7,
+      "y": 4,
+      "rows": [
+        "........HH........",
+        "......HHmmHH......",
+        "....HHmssssmHH....",
+        "..HHmssssssssmHH..",
+        "..HmmsssffssmmHd..",
+        "..HHmmffffffmHsd..",
+        ".mHHHHmmffmHHsddm.",
+        "mHmmmHHmmHHsddmmmd",
+        "HHmmmmmHHHmsdmmmsd",
+        "mmHHmmmmmHHmmmssdd",
+        "mmmmHHmmmhHmmssssd",
+        "mhmmmmHHmhHmmssssd",
+        "mhmmmmmmHHHmmssssd",
+        "mhmmmmmmhHhmmssssd",
+        "mhmmmmmmhHhmmssssd",
+        "mhmmmmmmhHhmmssssd",
+        "mhmmmmmmhHhmmssssd",
+        "mhmmmmmmhHhmmssssd",
+        "mmHHmmmmhHhmssmssd",
+        ".mmHHmmmmHhssmmdd.",
+        "...mmHHmmHhmmdd...",
+        ".....mmHHmsdd.....",
+        ".......mmdd.......",
+        "........dd........"
+      ]
+    },
+    {
+      "id": "tier-valve",
+      "op": "pixels",
+      "target": "item",
+      "x": 12,
+      "y": 8,
+      "rows": [
+        "..LLVV..",
+        ".LLVVvv.",
+        "..VVvvBb",
+        "....vbB."
+      ]
+    },
+    {
+      "id": "side-label",
+      "op": "pixels",
+      "target": "item",
+      "x": 20,
+      "y": 16,
+      "rows": [
+        "..R",
+        ".RR",
+        "RRr",
+        "Rrr",
+        "rr."
+      ]
+    }
+  ],
+  "asset": "routerlogistics:item/advanced_chemical_tank_icon"
+}

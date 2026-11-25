@@ -5,8 +5,8 @@
     32,
     32
   ],
-  "name": "Player Power Module Mk2 — preview",
-  "description": "Cross-dimensional charging; approved base plus a violet portal at the lower right.",
+  "name": "Player Power Module Mk2",
+  "description": "跨维度供电；图标左右和顶部使用与原版发送模块 Mk3 对齐的黄端红线，去掉紫色角标。",
   "legend": {
     "A": "#d8b079",
     "B": "#a8895e",
@@ -30,11 +30,7 @@
     "T": "#815339",
     "U": "#8f5e3e",
     "V": "#774235",
-    "W": "#6f452c",
-    "h": "#dac0ff",
-    "l": "#a375df",
-    "v": "#7550a9",
-    "d": "#462d64"
+    "W": "#6f452c"
   },
   "layers": [
     {
@@ -114,7 +110,7 @@
         "..EDD..",
         ".EDD...",
         "EDDD...",
-        "EDDDDDD",
+        "EDDDDD.",
         "...GDD.",
         "...ED..",
         "..EDD..",
@@ -123,20 +119,74 @@
       ]
     },
     {
-      "id": "dimensional-portal",
+      "id": "tier-rail-left",
       "op": "pixels",
       "target": "item",
-      "x": 22,
-      "y": 22,
+      "x": 2,
+      "y": 10,
+      "legend": {
+        "G": "#fad64a",
+        "g": "#e9b115",
+        "d": "#720000",
+        "r": "#aa0f01"
+      },
       "rows": [
-        "..hhll..",
-        "..hhll..",
-        "llvvlldd",
-        "llvvlldd",
-        "ddvvllvv",
-        "ddvvllvv",
-        "..dddd..",
-        "..dddd.."
+        "GG",
+        "GG",
+        "dd",
+        "dd",
+        "rr",
+        "rr",
+        "rr",
+        "rr",
+        "dd",
+        "dd",
+        "gg",
+        "gg"
+      ]
+    },
+    {
+      "id": "tier-rail-right",
+      "op": "pixels",
+      "target": "item",
+      "x": 28,
+      "y": 10,
+      "legend": {
+        "g": "#e9b115",
+        "A": "#dc9613",
+        "d": "#720000",
+        "r": "#aa0f01"
+      },
+      "rows": [
+        "gg",
+        "gg",
+        "dd",
+        "dd",
+        "rr",
+        "rr",
+        "rr",
+        "rr",
+        "dd",
+        "dd",
+        "AA",
+        "AA"
+      ]
+    },
+    {
+      "id": "tier-rail-top",
+      "op": "pixels",
+      "target": "item",
+      "x": 10,
+      "y": 2,
+      "legend": {
+        "G": "#fad64a",
+        "g": "#e9b115",
+        "d": "#720000",
+        "r": "#aa0f01"
+      },
+      "rows": [
+        "GGddrrrrddgg",
+        "GGddrrrrddgg"
       ]
     }
   ]
