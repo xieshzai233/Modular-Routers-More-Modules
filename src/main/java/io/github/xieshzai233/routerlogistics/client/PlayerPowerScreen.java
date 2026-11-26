@@ -64,8 +64,9 @@ final class PlayerPowerScreen extends Screen implements MenuAccess<ModuleMenu> {
                 .withColor(enabled ? 0xb5ed94 : 0xd3d3d3);
     }
 
-    @Override public void render(GuiGraphics g, int x, int y, float partial) {
-        renderBackground(g, x, y, partial);
+    @Override public void renderBackground(GuiGraphics g, int x, int y, float partial) {
+        // Screen renders the background before its widgets. Draw the panel after the world blur.
+        super.renderBackground(g, x, y, partial);
         g.fill(left, top, left + WIDTH, top + panelHeight, 0xff242221);
         g.fill(left + 1, top + 1, left + WIDTH - 1, top + panelHeight - 1, 0xffc4b8a3);
         g.fill(left + 2, top + 2, left + WIDTH - 2, top + 26, 0xff564637);
@@ -77,7 +78,6 @@ final class PlayerPowerScreen extends Screen implements MenuAccess<ModuleMenu> {
         drawSection(g, "equipment", 56);
         drawSection(g, "backpack", 78);
         if (curios) drawSection(g, "curios", 100);
-        super.render(g, x, y, partial);
     }
 
     private void drawSection(GuiGraphics g, String name, int y) {

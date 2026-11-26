@@ -7,7 +7,6 @@ import java.util.Optional;
 import io.github.xieshzai233.routerlogistics.RouterLogistics;
 import io.github.xieshzai233.routerlogistics.integration.ChemicalFilterEdit;
 import io.github.xieshzai233.routerlogistics.integration.ChemicalFilterSamples;
-import io.github.xieshzai233.routerlogistics.integration.LogisticsAugments;
 import me.desht.modularrouters.client.gui.module.ModuleScreen;
 import me.desht.modularrouters.container.FilterSlot;
 import me.desht.modularrouters.logic.filter.Filter;
@@ -17,7 +16,6 @@ import mezz.jei.api.gui.handlers.IGhostIngredientHandler;
 import mezz.jei.api.ingredients.ITypedIngredient;
 import mezz.jei.api.registration.IGuiHandlerRegistration;
 import mekanism.api.chemical.ChemicalStack;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
@@ -40,12 +38,9 @@ public final class ChemicalFilterJei implements IModPlugin {
     private static final class Ghosts<S extends ModuleScreen> implements IGhostIngredientHandler<S> {
         @Override public <I> List<Target<I>> getTargetsTyped(S screen, ITypedIngredient<I> ingredient, boolean doStart) {
             var menu = screen.getMenu();
-            var player = Minecraft.getInstance().player;
-            if (player == null) return List.of();
-            boolean radiationSafety = LogisticsAugments.RadiationSafety.isInstalled(menu.getLocator().getModuleStack(player));
             ResourceLocation id = switch (ingredient.getIngredient()) {
-                case ChemicalStack stack -> ChemicalFilterSamples.sampleId(stack, radiationSafety);
-                case ItemStack stack -> ChemicalFilterSamples.idFromContainer(stack, radiationSafety);
+                case ChemicalStack stack -> ChemicalFilterSamples.sampleId(stack);
+                case ItemStack stack -> ChemicalFilterSamples.idFromContainer(stack);
                 default -> null;
             };
             if (id == null) return List.of();

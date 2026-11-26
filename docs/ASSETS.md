@@ -8,8 +8,6 @@ Both `remote_condition_module` and `remote_inventory_augment` reference the same
 
 `chemical_transfer_augment` and `chemical_transfer_upgrade` share `advanced_chemical_tank_icon.png`, the exact 32×32 isometric Advanced Chemical Tank from the chemical Mk2 foreground without its tier rails. The augment has a pale blue-gray (`#c7d1e1`) plate; the upgrade uses a deeper slate blue-gray (`#94a9c4`) plate and retains its diagonal cut. Gold contacts and the two plate outlines are unchanged. The editable Texel sources are `art/advanced_chemical_tank_icon.skin.json` and `art/chemical_transfer_*_plate.skin.json`. The old front-facing `chemical_tank_icon` is kept only as a reference. Mekanism attribution remains in `META-INF/THIRD-PARTY-LICENSES/Mekanism.txt`.
 
-`radiation_safety_augment` uses the approved 32×32 pale yellow (`#f8e187`) plate, original gold contacts, and black biohazard symbol (shape reference: Wikimedia Commons, `File:Biohazard symbol.svg`). Source: `art/radiation_safety_augment.skin.json` (Texel).
-
 The high-pressure fluid upgrade and its augment were cancelled by the owner and removed from registration, recipes, models, textures, and implementation. They are not supported items.
 
 ## Source Module and Component Filter

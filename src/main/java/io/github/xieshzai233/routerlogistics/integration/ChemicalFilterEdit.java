@@ -54,9 +54,8 @@ public record ChemicalFilterEdit(int menuId, int slot, Optional<ResourceLocation
         ItemStack cursor = menu.getCarried();
         ItemStack sample = ItemStack.EMPTY;
         if (ingredient.isPresent() || !cursor.isEmpty()) {
-            boolean radiationSafety = LogisticsAugments.RadiationSafety.isInstalled(module);
-            ResourceLocation chemical = ingredient.orElseGet(() -> ChemicalFilterSamples.idFromContainer(cursor, radiationSafety));
-            if (chemical != null) sample = ChemicalFilterSamples.dropper(chemical, radiationSafety);
+            ResourceLocation chemical = ingredient.orElseGet(() -> ChemicalFilterSamples.idFromContainer(cursor));
+            if (chemical != null) sample = ChemicalFilterSamples.dropper(chemical);
             if (sample.isEmpty()) {
                 player.displayClientMessage(Component.translatable("gui.mr_more_modules.chemical_filter.invalid"), true);
                 return;

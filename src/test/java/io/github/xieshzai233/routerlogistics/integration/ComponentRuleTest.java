@@ -43,6 +43,13 @@ class ComponentRuleTest {
         assertFalse(matches(rule, new Stack(STICK, Map.of(DATA, TagParser.parseTag("{meta:{rarity:'rare'}}")))));
     }
 
+    @Test void selectedCustomDataFieldsMustBothMatchButUnselectedFieldsDoNotMatter() throws Exception {
+        var rule = new ComponentRule("", DATA, CONTAINS, "{grade:3,owner:'Alex'}");
+        assertTrue(matches(rule, new Stack(STONE, Map.of(DATA, TagParser.parseTag("{grade:3,owner:'Alex',note:'ignored'}")))));
+        assertFalse(matches(rule, new Stack(STONE, Map.of(DATA, TagParser.parseTag("{grade:3}")))));
+        assertFalse(matches(rule, new Stack(STONE, Map.of(DATA, TagParser.parseTag("{grade:3,owner:'Steve'}")))));
+    }
+
     @Test void rejectsInvalidModesAndValuesBeforeSave() {
         assertEquals("component", resolve(new ComponentRule("", "example:missing", EXISTS, "")).error());
         assertEquals("item", resolve(new ComponentRule("example:missing", DATA, EXISTS, "")).error());

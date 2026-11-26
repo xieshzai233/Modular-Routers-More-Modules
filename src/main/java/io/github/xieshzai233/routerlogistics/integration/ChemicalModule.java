@@ -4,9 +4,9 @@ import java.util.List;
 import java.util.function.Predicate;
 
 import io.github.xieshzai233.routerlogistics.RouterLogistics;
-import io.github.xieshzai233.routerlogistics.logic.ChemicalRadiationPolicy;
 import io.github.xieshzai233.routerlogistics.logic.ChemicalRates;
 import io.github.xieshzai233.routerlogistics.logic.Quarantine;
+import io.github.xieshzai233.routerlogistics.logic.SampleFilter;
 import io.github.xieshzai233.routerlogistics.logic.TransferProbe;
 import me.desht.modularrouters.ModularRouters;
 import me.desht.modularrouters.block.tile.ModularRouterBlockEntity;
@@ -65,9 +65,7 @@ public class ChemicalModule extends ModuleItem implements ChemicalModuleOptions 
     }
 
     @Override public boolean isItemValidForFilter(ItemStack stack) {
-        if (stack.isEmpty()) return true;
-        // Native MR clicks do not provide the owning module here. Radioactive edits use our checked ghost packet.
-        return ChemicalFilterSamples.idFromContainer(stack, false) != null;
+        return stack.isEmpty() || ChemicalFilterSamples.idFromContainer(stack) != null;
     }
 
     public static ChemicalStack chemicalFrom(ItemStack stack) {
@@ -151,10 +149,8 @@ public class ChemicalModule extends ModuleItem implements ChemicalModuleOptions 
             }
             if (SettingsStore.quarantine(state, null).active()) SettingsStore.storeQuarantine(state, null, Quarantine.CLEAR);
             boolean whitelist = getFilter().isWhiteList();
-            boolean radiationSafety = getAugmentCount(RouterLogistics.RADIATION_SAFETY_AUGMENT::get) > 0;
-            Predicate<ChemicalStack> filter = stack -> ChemicalRadiationPolicy.allowsTransfer(
-                    samples, whitelist, stack.isRadioactive(), radiationSafety,
-                    sample -> ChemicalStack.isSameChemical(sample, stack));
+            Predicate<ChemicalStack> filter = stack -> !stack.isRadioactive()
+                    && SampleFilter.allows(samples, whitelist, sample -> ChemicalStack.isSameChemical(sample, stack));
             int batchMultiplier = 1 << Math.min(3, getAugmentCount(RouterLogistics.CHEMICAL_TRANSFER_AUGMENT::get));
             int base = (int) Math.min(ChemicalRates.MODULE_CAP, (long) UNIT_RATE * getItemsPerTick(router) * batchMultiplier);
             int upgrades = router.getUpgradeCount(RouterLogistics.CHEMICAL_TRANSFER_UPGRADE.get());

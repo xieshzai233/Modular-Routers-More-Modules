@@ -26,7 +26,6 @@ class ResourceCoverageTest {
             Map.entry("component_filter", "filters"),
             Map.entry("timing_augment", "augments"),
             Map.entry("chemical_transfer_augment", "augments"),
-            Map.entry("radiation_safety_augment", "augments"),
             Map.entry("chemical_transfer_upgrade", "upgrades"));
 
     @Test void everyItemHasModelRecipeAndBothLanguages() throws Exception {
@@ -69,33 +68,12 @@ class ResourceCoverageTest {
 
     @Test void chemicalEntriesAreHiddenWithoutMekanism() throws Exception {
         for (String id : List.of("chemical_module_mk1", "chemical_module_mk2", "chemical_module_mk3",
-                "chemical_distribution_module", "chemical_transfer_augment", "chemical_transfer_upgrade",
-                "radiation_safety_augment")) {
+                "chemical_distribution_module", "chemical_transfer_augment", "chemical_transfer_upgrade")) {
             String folder = ITEMS.get(id);
             for (String lang : List.of("en_us", "zh_cn")) {
                 String path = "assets/modularrouters/patchouli_books/book/" + lang + "/entries/" + folder + "/mr_more_modules/" + id + ".json";
                 assertTrue(text(path).contains("\"flag\": \"mod:mekanism\""), path);
             }
-        }
-    }
-
-    @Test void radiationSafetyAugmentUsesTheLeadRecipeAndApprovedTextureDimensions() throws Exception {
-        String id = "radiation_safety_augment";
-        var recipe = com.google.gson.JsonParser.parseString(text("data/mr_more_modules/recipe/" + id + ".json")).getAsJsonObject();
-        assertEquals("minecraft:crafting_shapeless", recipe.get("type").getAsString());
-        var gate = recipe.getAsJsonArray("neoforge:conditions").get(0).getAsJsonObject();
-        assertEquals("neoforge:mod_loaded", gate.get("type").getAsString());
-        assertEquals("mekanism", gate.get("modid").getAsString());
-        var ingredients = recipe.getAsJsonArray("ingredients");
-        assertEquals(3, ingredients.size());
-        assertEquals("mr_more_modules:chemical_transfer_augment", ingredients.get(0).getAsJsonObject().get("item").getAsString());
-        assertEquals("c:ingots/lead", ingredients.get(1).getAsJsonObject().get("tag").getAsString());
-        assertEquals(ingredients.get(1), ingredients.get(2));
-        try (InputStream in = stream("assets/mr_more_modules/textures/item/" + id + ".png")) {
-            var image = ImageIO.read(in);
-            assertNotNull(image, id);
-            assertEquals(32, image.getWidth(), id);
-            assertEquals(32, image.getHeight(), id);
         }
     }
 

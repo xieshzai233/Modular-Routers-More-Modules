@@ -35,7 +35,7 @@
 
 组件过滤器用于普通物品模块，支持检查组件是否存在、完整值是否相等，或用片段匹配 `minecraft:custom_data`。详见[魔源与组件过滤器](docs/SOURCE-AND-COMPONENT-FILTER.md)。
 
-流体、化学品和魔源界面的输入／输出按钮用两侧模型标示传输端点。切换方向时箭头翻转，模型位置不变。
+流体、化学品和魔源界面的输入／输出按钮用两侧模型标示传输端点。切换方向时箭头翻转，模型位置不变。化学品模块不传输放射性化学品，也不接受放射性过滤样本。
 
 ### 拓展（装在模块上）
 
@@ -43,9 +43,6 @@
 |---|---|
 | 计时拓展 | 在宿主界面设置首次延迟和成功传输后的冷却，默认 0／20 游戏刻 |
 | 化学品传输拓展 | 提高化学模块单次批量 |
-| 放射性安全拓展 | 化学品模块每个限装一件；允许传输放射性化学品并将其用作过滤样本 |
-
-用 1 个化学品传输拓展和 2 个铅锭无序合成放射性安全拓展。装在需要放行的化学品模块上，不改变速率或辐射机制；缓存容器和目标仍须各自支持该化学品。开启辐射时，Mekanism 的普通化学品储罐物品仍会拒收。
 
 从旧版升级前请备份存档，并让客户端和服务端一起换版。新版 `modId` 为 `mr_more_modules`，为旧物品和数据组件注册了 `routerlogistics` 兼容别名；自定义数据包、资源包与 KubeJS 脚本应改用新命名空间。
 
@@ -76,7 +73,7 @@ Modular Routers:More Module extends [Modular Routers](https://modrinth.com/mod/m
 
 - Requires Minecraft 1.21.1, NeoForge 21.1.248+, Modular Routers 13.2.7.
 - Mekanism 10.7.19+ is optional and only enables the chemical items; Patchouli is optional and only adds in-game documentation.
-- Chemicals live in a single compatible tank placed in the router buffer — there is no usable hidden chemical cache. Radioactive chemicals require a Radiation Safety Augment on the host and compatible tanks; the augment does not override tank restrictions. Unresolved transfers are recorded for manual reconciliation and never replayed.
+- Chemicals live in a single compatible tank placed in the router buffer — there is no usable hidden chemical cache. Radioactive chemicals cannot be transferred or used as filter samples. Unresolved transfers are recorded for manual reconciliation and never replayed.
 - Modules use the corresponding Modular Routers controls without pages or an audit screen. Timing fields appear only when the host has a Timing Augment. Distributor strategies apply to both directions; ambiguous writes are logged without replay. Back up and remove legacy timer modules before upgrading.
 
 Licensed MIT. Includes assets from Modular Routers (Des Herriott) and Mekanism (CyanideX), both MIT.

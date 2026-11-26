@@ -68,7 +68,6 @@ public final class RouterLogistics {
     private static final Supplier<FluidModule3> FLUID_MK3 = ITEMS.register("fluid_module_mk3", FluidModule3::new);
     public static final Supplier<LogisticsAugments.Timing> TIMING_AUGMENT = ITEMS.register("timing_augment", LogisticsAugments.Timing::new);
     public static final Supplier<LogisticsAugments.ChemicalTransfer> CHEMICAL_TRANSFER_AUGMENT = ITEMS.register("chemical_transfer_augment", LogisticsAugments.ChemicalTransfer::new);
-    public static final Supplier<LogisticsAugments.RadiationSafety> RADIATION_SAFETY_AUGMENT = ITEMS.register("radiation_safety_augment", LogisticsAugments.RadiationSafety::new);
     public static final Supplier<LogisticsUpgrades.ChemicalTransfer> CHEMICAL_TRANSFER_UPGRADE = ITEMS.register("chemical_transfer_upgrade", LogisticsUpgrades.ChemicalTransfer::new);
     private static final List<Supplier<? extends Item>> BASE_ITEMS = List.of(
             ITEMS.register("fluid_distribution_module", LogisticsModule::new), FLUID_MK3, TIMING_AUGMENT,
@@ -82,7 +81,6 @@ public final class RouterLogistics {
         if (ModList.get().isLoaded("mekanism")) {
             chemicalItems.addAll(MekanismIntegration.registerModules(ITEMS));
             chemicalItems.add(CHEMICAL_TRANSFER_AUGMENT);
-            chemicalItems.add(RADIATION_SAFETY_AUGMENT);
             chemicalItems.add(CHEMICAL_TRANSFER_UPGRADE);
         }
         Supplier<? extends Item> sourceModule = ModList.get().isLoaded("ars_nouveau")
