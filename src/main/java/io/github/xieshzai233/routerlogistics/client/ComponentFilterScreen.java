@@ -132,7 +132,7 @@ final class ComponentFilterScreen extends Screen implements MenuAccess<Component
                 if (choice != null) {
                     String prefix = (picker.isSelected(choice) ? "[✓] " : "[ ] ") + (choice.nbt() ? "NBT: " : "");
                     b.setMessage(Component.literal(font.plainSubstrByWidth(prefix + choice.id(), 116)));
-                    var tooltip = (choice.nbt() ? label("nbt_field") : label("component"))
+                    var tooltip = (choice.nbt() ? label("nbt_field") : label("component")).copy()
                             .append(": ").append(shorten(choice.id())).append("\n");
                     b.setTooltip(Tooltip.create(choice.value() == null ? tooltip.append(label("mode.exists"))
                             : tooltip.append(shorten(choice.value().toString()))));
