@@ -42,7 +42,7 @@ public final class ComponentFilter extends SmartFilterItem {
             lines.add(Component.translatable("gui.mr_more_modules.component_filter.sample_info",
                     ComponentSampleMatch.sample(stack).getHoverName(),
                     Component.translatable("gui.mr_more_modules.component_filter.nbt_mode." + match.nbtMode().getSerializedName()),
-                    onOff(match.matchDurability), onOff(match.matchComponents)));
+                    onOff(match.matchDurability()), onOff(match.matchComponents())));
             return;
         }
         var rule = ComponentRule.read(stack);
