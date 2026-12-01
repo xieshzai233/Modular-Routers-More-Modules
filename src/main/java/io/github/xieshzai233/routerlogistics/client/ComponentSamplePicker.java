@@ -36,10 +36,16 @@ final class ComponentSamplePicker {
         for (String key : data.getAllKeys().stream().sorted().toList()) {
             available.add(new Choice(key, data.get(key), true));
         }
-        // Prefer the actual stack's overrides, not the defaults common to every item (max stack size, rarity, etc.).
-        var components = sample.getComponentsPatch().entrySet().stream()
-                .map(java.util.Map.Entry::getKey).filter(type -> type != DataComponents.CUSTOM_DATA)
-                .filter(sample::has).sorted(java.util.Comparator.comparing(type -> String.valueOf(BuiltInRegistries.DATA_COMPONENT_TYPE.getKey(type))))
+        // A pristine stack has an empty components patch: every visible value comes from the item's defaults.
+        // Compare against a pristine reference so a damage value, rename, enchantment or any modded
+        // component difference still offers a rule, instead of an empty choice list.
+        var pristine = new ItemStack(sample.getItem());
+        var components = BuiltInRegistries.DATA_COMPONENT_TYPE.stream()
+                .filter(type -> type != DataComponents.CUSTOM_DATA)
+                .filter(sample::has)
+                .filter(type -> sample.getComponentsPatch().has(type)
+                        || !java.util.Objects.equals(encode(sample, type, registries), encode(pristine, type, registries)))
+                .sorted(java.util.Comparator.comparing(type -> String.valueOf(BuiltInRegistries.DATA_COMPONENT_TYPE.getKey(type))))
                 .toList();
         for (var type : components) {
             var id = BuiltInRegistries.DATA_COMPONENT_TYPE.getKey(type);
