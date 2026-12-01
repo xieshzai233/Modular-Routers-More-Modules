@@ -47,32 +47,37 @@ public record ComponentSampleMatch(boolean matchDurability, boolean matchCompone
             ByteBufCodecs.BOOL, ComponentSampleMatch::matchComponents,
             NeoForgeStreamCodecs.enumCodec(NbtMode.class), ComponentSampleMatch::nbtMode, ComponentSampleMatch::new);
 
-    private static final DeferredRegister.DataComponents TYPES = DeferredRegister.createDataComponents(
-            Registries.DATA_COMPONENT_TYPE, RouterLogistics.ID);
-    private static final java.util.function.Supplier<DataComponentType<ComponentSampleMatch>> SETTINGS =
-            TYPES.registerComponentType("component_sample_match",
-                    b -> b.persistent(CODEC).networkSynchronized(STREAM_CODEC));
-    private static final java.util.function.Supplier<DataComponentType<ItemStack>> SAMPLE =
-            TYPES.registerComponentType("component_sample",
-                    b -> b.persistent(ItemStack.CODEC).networkSynchronized(ItemStack.STREAM_CODEC));
+    /** Held separately so the comparison rules load without the registry events used during mod loading. */
+    private static final class Registration {
+        private static final DeferredRegister.DataComponents TYPES = DeferredRegister.createDataComponents(
+                Registries.DATA_COMPONENT_TYPE, RouterLogistics.ID);
+        private static final java.util.function.Supplier<DataComponentType<ComponentSampleMatch>> SETTINGS =
+                TYPES.registerComponentType("component_sample_match",
+                        b -> b.persistent(CODEC).networkSynchronized(STREAM_CODEC));
+        private static final java.util.function.Supplier<DataComponentType<ItemStack>> SAMPLE =
+                TYPES.registerComponentType("component_sample",
+                        b -> b.persistent(ItemStack.CODEC).networkSynchronized(ItemStack.STREAM_CODEC));
+    }
 
-    public static void register(IEventBus bus) { RouterLogistics.registerWithLegacyAliases(TYPES, bus); }
+    public static void register(IEventBus bus) { RouterLogistics.registerWithLegacyAliases(Registration.TYPES, bus); }
 
-    public static ItemStack sample(ItemStack filter) { return filter.getOrDefault(SAMPLE.get(), ItemStack.EMPTY); }
+    public static ItemStack sample(ItemStack filter) {
+        return filter.getOrDefault(Registration.SAMPLE.get(), ItemStack.EMPTY);
+    }
 
     /** The sample component codec rejects empty stacks, so clearing removes the component instead. */
     static void storeSample(ItemStack filter, ItemStack sample) {
         if (sample == null || sample.isEmpty()) clearSample(filter);
-        else filter.set(SAMPLE.get(), sample.copyWithCount(1));
+        else filter.set(Registration.SAMPLE.get(), sample.copyWithCount(1));
     }
 
-    static void clearSample(ItemStack filter) { filter.remove(SAMPLE.get()); }
+    static void clearSample(ItemStack filter) { filter.remove(Registration.SAMPLE.get()); }
 
     public static ComponentSampleMatch read(ItemStack filter) {
-        return filter.getOrDefault(SETTINGS.get(), DEFAULT);
+        return filter.getOrDefault(Registration.SETTINGS.get(), DEFAULT);
     }
 
-    static void write(ItemStack filter, ComponentSampleMatch match) { filter.set(SETTINGS.get(), match); }
+    static void write(ItemStack filter, ComponentSampleMatch match) { filter.set(Registration.SETTINGS.get(), match); }
 
     static boolean hasSample(ItemStack filter) { return !sample(filter).isEmpty(); }
 
