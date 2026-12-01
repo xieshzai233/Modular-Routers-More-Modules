@@ -11,6 +11,7 @@ import io.github.xieshzai233.routerlogistics.integration.ComponentFilter;
 import io.github.xieshzai233.routerlogistics.integration.ComponentFilterEdit;
 import io.github.xieshzai233.routerlogistics.integration.ComponentFilterMenu;
 import io.github.xieshzai233.routerlogistics.integration.ComponentRule;
+import io.github.xieshzai233.routerlogistics.integration.ComponentSampleMatch;
 import io.github.xieshzai233.routerlogistics.integration.LogisticsAugments;
 import io.github.xieshzai233.routerlogistics.integration.LogisticsUpgrades;
 import io.github.xieshzai233.routerlogistics.integration.LogisticsModule;
