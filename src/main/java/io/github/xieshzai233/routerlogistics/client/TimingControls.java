@@ -79,7 +79,16 @@ final class TimingControls {
 
     void tick() {
         refreshVisibility();
+        // Screens only tick while open: a leftover entry whose screen is gone can never be found again
+        // by its containerId, so drop it to keep the map bounded. Self keeps ticking while open.
+        OPEN.entrySet().removeIf(entry -> entry.getValue() != this && !entry.getValue().menuStillOpen());
         if (debounce > 0 && --debounce == 0) flush();
+    }
+
+    private boolean menuStillOpen() {
+        var screen = net.minecraft.client.Minecraft.getInstance().screen;
+        return screen instanceof me.desht.modularrouters.client.gui.module.ModuleScreen moduleScreen
+                && moduleScreen.getMenu().containerId == menu.containerId;
     }
 
     private void edit(int field, int value) {
