@@ -13,6 +13,10 @@
       "text": "Contains supports minecraft:custom_data only. For example, {rarity:\"epic\"} also matches items with extra fields. Items only; the host keeps its allow/deny and any/all settings."
     },
     {
+      "type": "text",
+      "text": "Exact mode: click an inventory item to store a ghost sample. Matches that item, optionally its durability, and optionally its components - component mode All (AND) requires every sample component to match, Any (OR) requires just one."
+    },
+    {
       "type": "crafting",
       "recipe": "mr_more_modules:component_filter"
     }

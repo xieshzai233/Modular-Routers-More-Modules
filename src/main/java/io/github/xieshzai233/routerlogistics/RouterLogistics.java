@@ -99,6 +99,7 @@ public final class RouterLogistics {
         RouterLogisticsRecipeTypes.register(modBus);
         PlayerPowerSettings.register(modBus);
         ComponentRule.register(modBus);
+        ComponentSampleMatch.register(modBus);
         modBus.addListener(ComponentFilterEdit::register);
         modBus.addListener(PlayerPowerEdit::register);
         modBus.addListener(ChemicalFilterEdit::register);

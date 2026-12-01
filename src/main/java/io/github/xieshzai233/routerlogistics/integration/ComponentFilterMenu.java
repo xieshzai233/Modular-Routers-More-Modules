@@ -85,6 +85,36 @@ public final class ComponentFilterMenu extends AbstractInvSmartFilterMenu {
         return ComponentFilterEdit.Result.SAVED;
     }
 
+    /** Copies the given server-side inventory slot (or clears with -1) as the ghost sample on the filter. */
+    void setSample(ServerPlayer player, int inventorySlot) {
+        if (saved || !stillValid(player)) return;
+        var current = locator.getTargetItem(player);
+        var sample = inventorySlot >= 0 && inventorySlot < player.getInventory().getContainerSize()
+                ? player.getInventory().getItem(inventorySlot) : ItemStack.EMPTY;
+        if (!sample.isEmpty() && !sample.getItem().canFitInsideContainerItems()) return;
+        ComponentSampleMatch.storeSample(current, sample);
+        commit(current, player);
+    }
+
+    void setMatch(ServerPlayer player, ComponentSampleMatch settings) {
+        if (saved || !stillValid(player) || settings == null) return;
+        var current = locator.getTargetItem(player);
+        ComponentSampleMatch.write(current, settings);
+        commit(current, player);
+    }
+
+    private void commit(ItemStack updated, ServerPlayer player) {
+        if (locator.filterSlot() >= 0) {
+            var copy = updated.copy();
+            new ModuleFilterHandler(holder, null).setStackInSlot(locator.filterSlot(), copy);
+            if (router != null) {
+                router.recompileNeeded(ModularRouterBlockEntity.RecompileFlag.MODULES);
+                router.setChanged();
+            }
+        }
+        player.getInventory().setChanged();
+    }
+
     void closeEditor(ServerPlayer player) {
         if (locator.filterSlot() >= 0 && stillValid(player)) {
             var parent = locator.routerPos() != null ? MFLocator.moduleInRouter(locator.routerPos(), locator.routerSlot())

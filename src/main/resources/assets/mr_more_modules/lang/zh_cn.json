@@ -68,5 +68,19 @@
   "gui.mr_more_modules.component_filter.error.contains_type": "仅 custom_data 支持片段匹配。",
   "gui.mr_more_modules.component_filter.error.fragment": "请输入非空 SNBT 对象。",
   "gui.mr_more_modules.component_filter.error.no_codec": "此组件仅支持「存在」。",
-  "gui.mr_more_modules.component_filter.error.value": "条件不是该组件的有效值。"
+  "gui.mr_more_modules.component_filter.error.value": "条件不是该组件的有效值。",
+  "gui.mr_more_modules.component_filter.edit_exact": "编辑精确匹配",
+  "gui.mr_more_modules.component_filter.pick_exact_sample": "点击背包中的物品设置精确匹配样本",
+  "gui.mr_more_modules.component_filter.settings": "选项",
+  "gui.mr_more_modules.component_filter.match_durability": "匹配耐久",
+  "gui.mr_more_modules.component_filter.match_durability_hint": "同时比较耐久度（仅对有耐久的物品有意义）",
+  "gui.mr_more_modules.component_filter.match_components": "匹配组件",
+  "gui.mr_more_modules.component_filter.match_components_hint": "与样本比较数据组件（等同精妙存储的匹配NBT）",
+  "gui.mr_more_modules.component_filter.nbt_mode": "组件模式",
+  "gui.mr_more_modules.component_filter.nbt_mode.all": "全部（与）",
+  "gui.mr_more_modules.component_filter.nbt_mode.any": "任一（或）",
+  "gui.mr_more_modules.component_filter.nbt_mode_hint": "与：样本所有组件都须匹配；或：任一组件匹配即可",
+  "gui.mr_more_modules.component_filter.sample_info": "样本：%s | 模式：%2$s | 耐久：%3$s | 组件：%4$s",
+  "gui.mr_more_modules.component_filter.on": "开",
+  "gui.mr_more_modules.component_filter.off": "关"
 }

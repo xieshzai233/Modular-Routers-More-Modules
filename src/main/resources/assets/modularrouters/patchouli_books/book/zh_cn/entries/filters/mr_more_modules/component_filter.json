@@ -13,6 +13,10 @@
       "text": "包含片段只支持 minecraft:custom_data。例如 {rarity:\"epic\"} 也匹配带其它字段的史诗物品。只用于物品；黑白名单和任意／全部仍由宿主管理。"
     },
     {
+      "type": "text",
+      "text": "精确模式：点击背包中的物品存入样本。匹配同种物品，可选匹配耐久与组件——组件模式「全部（与）」要求样本所有组件都一致，「任一（或）」只要求一项一致。"
+    },
+    {
       "type": "crafting",
       "recipe": "mr_more_modules:component_filter"
     }
