@@ -4,6 +4,7 @@ import io.github.xieshzai233.routerlogistics.RouterLogistics;
 import io.github.xieshzai233.routerlogistics.integration.ChemicalModuleOptions;
 import io.github.xieshzai233.routerlogistics.integration.ComponentFilterEdit;
 import io.github.xieshzai233.routerlogistics.integration.StockRouting;
+import io.github.xieshzai233.routerlogistics.integration.TimingEdit;
 import me.desht.modularrouters.core.ModDataComponents;
 import me.desht.modularrouters.logic.settings.TransferDirection;
 import net.minecraft.client.renderer.item.ItemProperties;
@@ -23,6 +24,7 @@ public final class LogisticsScreens {
     public static void registerDistributorModels(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
             ComponentFilterEdit.setClientReceiver(ComponentFilterScreen::receive);
+            TimingEdit.setClientReceiver(TimingControls::receive);
             var property = ResourceLocation.fromNamespaceAndPath(RouterLogistics.ID, "distribution_input");
             for (String id : java.util.List.of("chemical_distribution_module", "fluid_distribution_module")) {
                 // The chemical distributor is not registered if Mekanism is absent.

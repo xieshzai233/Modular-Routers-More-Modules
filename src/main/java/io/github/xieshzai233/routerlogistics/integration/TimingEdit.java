@@ -24,12 +24,16 @@ public record TimingEdit(int menuId, int fieldMask, TimingSettings expected, Tim
 
     @Override public Type<TimingEdit> type() { return TYPE; }
 
+    /** Installed during client setup; the integration package stays free of client classes. */
+    private static volatile java.util.function.Consumer<Rejected> clientReceiver = rejected -> {};
+
+    public static void setClientReceiver(java.util.function.Consumer<Rejected> receiver) { clientReceiver = receiver; }
+
     public static void register(RegisterPayloadHandlersEvent event) {
         event.registrar("1")
                 .playToServer(TYPE, CODEC, TimingEdit::handle)
                 .playToClient(Rejected.TYPE, Rejected.CODEC,
-                        (rejected, context) -> context.enqueueWork(() ->
-                                io.github.xieshzai233.routerlogistics.client.TimingControls.receive(rejected)));
+                        (rejected, context) -> context.enqueueWork(() -> clientReceiver.accept(rejected)));
     }
 
     private static void handle(TimingEdit edit, IPayloadContext context) {
@@ -61,7 +65,8 @@ public record TimingEdit(int menuId, int fieldMask, TimingSettings expected, Tim
         if (merged.conflict()) {
             player.displayClientMessage(Component.translatable("gui.mr_more_modules.timing.conflict"), false);
             // Return the winning values so the editing client resyncs instead of resending its stale draft forever.
-            PacketDistributor.sendToPlayer(player, new Rejected(menu.containerId, merged.values()));
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(
+                    (net.minecraft.server.level.ServerPlayer) player, new Rejected(menu.containerId, merged.values()));
         }
     }
 
