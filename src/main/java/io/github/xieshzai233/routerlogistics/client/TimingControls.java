@@ -28,6 +28,8 @@ final class TimingControls {
     private int delayLeft, cooldownLeft, delayTop, cooldownTop, debounce, mask;
     private int x, y, width, height;
     private boolean visible;
+    /** Controls open on this container id, so the server's conflict reply can find its editor. */
+    private static final java.util.Map<Integer, TimingControls> OPEN = new java.util.HashMap<>();
 
     TimingControls(ModuleMenu menu, ItemStack stack) {
         this.menu = menu;
@@ -54,6 +56,7 @@ final class TimingControls {
         cooldown.setResponder(text -> edit(TimingEdit.COOLDOWN, cooldown.getIntValue()));
         add.accept(delay);
         add.accept(cooldown);
+        OPEN.put(menu.containerId, this);
         refreshVisibility();
     }
 
@@ -92,6 +95,33 @@ final class TimingControls {
         PacketDistributor.sendToServer(new TimingEdit(menu.containerId, mask, expected, values));
         mask = 0;
         debounce = 0;
+    }
+
+    /** The server refused an edit: adopt its values so the next flush compares against fresh expectations. */
+    static void receive(TimingEdit.Rejected rejected) {
+        OPEN.entrySet().removeIf(entry -> {
+            var screen = net.minecraft.client.Minecraft.getInstance().screen;
+            return !(screen instanceof me.desht.modularrouters.client.gui.module.ModuleScreen moduleScreen)
+                    || moduleScreen.getMenu().containerId != entry.getKey();
+        });
+        var controls = OPEN.get(rejected.menuId());
+        if (controls != null) controls.resync(rejected.values());
+    }
+
+    private void resync(TimingSettings serverValues) {
+        values = serverValues;
+        expected = serverValues;
+        mask = 0;
+        debounce = 0;
+        if (delay != null) {
+            // Suppress the field responders so the resync is not re-sent as a fresh edit.
+            delay.setResponder(text -> {});
+            cooldown.setResponder(text -> {});
+            delay.setValue(String.valueOf(serverValues.delay()));
+            cooldown.setValue(String.valueOf(serverValues.cooldown()));
+            delay.setResponder(text -> edit(TimingEdit.DELAY, delay.getIntValue()));
+            cooldown.setResponder(text -> edit(TimingEdit.COOLDOWN, cooldown.getIntValue()));
+        }
     }
 
     void beforeKey(int key) {

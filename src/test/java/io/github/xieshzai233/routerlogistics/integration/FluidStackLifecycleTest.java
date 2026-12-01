@@ -26,10 +26,20 @@ class FluidStackLifecycleTest {
         var state = new CompoundTag();
         FluidRemainder.store(state, water(30));
         var restored = roundTrip(state);
-        assertEquals(30, restored.getCompound(FluidRemainder.RETURN_ONLY).getInt("amount"));
+        assertEquals(30, FluidRemainder.storedAmount(restored.getCompound(FluidRemainder.RETURN_ONLY)));
         assertTrue(FluidRemainder.canReturn(1, 1, restored));
         assertFalse(FluidRemainder.canReturn(2, 1, restored));
         assertFalse(FluidRemainder.canReturn(1, 64, restored));
+    }
+
+    @Test void storedAmountReadsBothCodecAndLegacyKeys() {
+        var codecStyle = water(1_000);
+        codecStyle.putLong("Amount", 1_000);
+        assertEquals(1_000, FluidRemainder.storedAmount(codecStyle));
+        assertEquals(250, FluidRemainder.storedAmount(water(250)));
+        var both = water(250);
+        both.putLong("Amount", 1_000);
+        assertEquals(1_000, FluidRemainder.storedAmount(both));
     }
 
     private static CompoundTag roundTrip(CompoundTag state) throws IOException {

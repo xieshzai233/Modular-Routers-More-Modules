@@ -10,6 +10,7 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
+import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
@@ -24,7 +25,11 @@ public record TimingEdit(int menuId, int fieldMask, TimingSettings expected, Tim
     @Override public Type<TimingEdit> type() { return TYPE; }
 
     public static void register(RegisterPayloadHandlersEvent event) {
-        event.registrar("1").playToServer(TYPE, CODEC, TimingEdit::handle);
+        event.registrar("1")
+                .playToServer(TYPE, CODEC, TimingEdit::handle)
+                .playToClient(Rejected.TYPE, Rejected.CODEC,
+                        (rejected, context) -> context.enqueueWork(() ->
+                                io.github.xieshzai233.routerlogistics.client.TimingControls.receive(rejected)));
     }
 
     private static void handle(TimingEdit edit, IPayloadContext context) {
@@ -53,7 +58,18 @@ public record TimingEdit(int menuId, int fieldMask, TimingSettings expected, Tim
             if (router != null) router.setChanged();
             else player.getInventory().setChanged();
         }
-        if (merged.conflict()) player.displayClientMessage(Component.translatable("gui.mr_more_modules.timing.conflict"), false);
+        if (merged.conflict()) {
+            player.displayClientMessage(Component.translatable("gui.mr_more_modules.timing.conflict"), false);
+            // Return the winning values so the editing client resyncs instead of resending its stale draft forever.
+            PacketDistributor.sendToPlayer(player, new Rejected(menu.containerId, merged.values()));
+        }
+    }
+
+    public record Rejected(int menuId, TimingSettings values) implements CustomPacketPayload {
+        private static final Type<Rejected> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(RouterLogistics.ID, "timing_rejected"));
+        private static final StreamCodec<RegistryFriendlyByteBuf, Rejected> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, Rejected::menuId, TimingSettings.STREAM_CODEC, Rejected::values, Rejected::new);
+        @Override public Type<Rejected> type() { return TYPE; }
     }
 
     record Merge(TimingSettings values, boolean conflict) {}

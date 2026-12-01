@@ -161,7 +161,7 @@ public final class FluidModule3 extends ModuleItem implements ITargetedModule, I
                 amount += remote.getFluidInTank(tank).getAmount();
                 if (!isRegulateAbsolute()) capacity += remote.getTankCapacity(tank);
             }
-            long level = isRegulateAbsolute() ? amount : capacity <= 0 ? 0 : (long) (100.0 * amount / capacity);
+            long level = isRegulateAbsolute() ? amount : capacity <= 0 ? 0 : amount * 100 / capacity;
             return direction == TransferDirection.TO_ROUTER ? level > threshold : level < threshold;
         }
     }

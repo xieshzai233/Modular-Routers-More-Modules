@@ -80,10 +80,18 @@ final class PlayerPowerLogic extends CompiledModule {
             if (candidate == null) continue;
             int reserved = budget.reserve(now, limit, candidate.request());
             if (reserved <= 0) break;
-            var result = PlayerPowerTransfer.settle(reserved,
-                    n -> PlayerPowerTransfer.inBufferBatches(n, base, amount -> source.extractEnergy(amount, false)),
-                    n -> candidate.receiver().receiveEnergy(n, false),
-                    n -> PlayerPowerTransfer.inBufferBatches(n, base, amount -> source.receiveEnergy(amount, false)));
+            TransferSettlement.Result<Integer> result;
+            try {
+                result = PlayerPowerTransfer.settle(reserved,
+                        n -> PlayerPowerTransfer.inBufferBatches(n, base, amount -> source.extractEnergy(amount, false)),
+                        n -> candidate.receiver().receiveEnergy(n, false),
+                        n -> PlayerPowerTransfer.inBufferBatches(n, base, amount -> source.receiveEnergy(amount, false)));
+            } catch (RuntimeException fault) {
+                // A misbehaving item must not abort the router's whole module pass.
+                logFault(router, new TransferSettlement.Result<>(0, 0, 0,
+                        new TransferSettlement.Pending<>(TransferSettlement.Stage.DELIVERY_UNKNOWN, reserved, reserved), fault));
+                break;
+            }
             budget.release(reserved - PlayerPowerTransfer.used(reserved, result));
             if (result.delivered() > 0) charged = true;
             if (result.pending() != null) {
