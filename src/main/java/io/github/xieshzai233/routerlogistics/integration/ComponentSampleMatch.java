@@ -5,6 +5,8 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.xieshzai233.routerlogistics.RouterLogistics;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Set;
+import java.util.function.Predicate;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
@@ -24,9 +26,9 @@ import net.neoforged.neoforge.registries.DeferredRegister;
  */
 public record ComponentSampleMatch(boolean matchDurability, boolean matchComponents, NbtMode nbtMode) {
     public enum NbtMode implements StringRepresentable {
-        /** Every patched component of the sample must be present and equal on the target. */
+        /** Every compared component of the sample must be present and equal on the target. */
         ALL,
-        /** At least one patched component of the sample must be present and equal on the target. */
+        /** At least one compared component of the sample must be present and equal on the target. */
         ANY;
 
         @Override public String getSerializedName() { return name().toLowerCase(Locale.ROOT); }
@@ -58,9 +60,13 @@ public record ComponentSampleMatch(boolean matchDurability, boolean matchCompone
 
     public static ItemStack sample(ItemStack filter) { return filter.getOrDefault(SAMPLE.get(), ItemStack.EMPTY); }
 
+    /** The sample component codec rejects empty stacks, so clearing removes the component instead. */
     static void storeSample(ItemStack filter, ItemStack sample) {
-        filter.set(SAMPLE.get(), sample.isEmpty() ? ItemStack.EMPTY : sample.copyWithCount(1));
+        if (sample == null || sample.isEmpty()) clearSample(filter);
+        else filter.set(SAMPLE.get(), sample.copyWithCount(1));
     }
+
+    static void clearSample(ItemStack filter) { filter.remove(SAMPLE.get()); }
 
     public static ComponentSampleMatch read(ItemStack filter) {
         return filter.getOrDefault(SETTINGS.get(), DEFAULT);
@@ -70,26 +76,63 @@ public record ComponentSampleMatch(boolean matchDurability, boolean matchCompone
 
     static boolean hasSample(ItemStack filter) { return !sample(filter).isEmpty(); }
 
-    /** Mirrors Sophisticated Storage's FilterLogic.stackMatchesFilter, plus the AND/OR component mode. */
-    public boolean matches(ItemStack stack, ItemStack filter) {
-        var sample = sample(filter);
-        if (sample.isEmpty() || !stack.is(sample.getItem())) return false;
-        if (matchDurability && stack.getDamageValue() != sample.getDamageValue()) return false;
-        if (!matchComponents) return true;
-        var patched = sample.getComponentsPatch();
-        if (patched.isEmpty()) return nbtMode == NbtMode.ALL;
-        for (var entry : patched.entrySet()) {
-            boolean equal = componentEquals(sample, stack, entry.getKey());
-            if (nbtMode == NbtMode.ANY ? equal : !equal) return nbtMode == NbtMode.ANY;
-        }
-        return nbtMode == NbtMode.ALL;
+    /**
+     * Rejects samples that would keep growing (a filter holding a sample, or anything that cannot travel in a
+     * container). Nesting filters would otherwise copy the whole stack again on every save.
+     */
+    static boolean acceptableSample(ItemStack sample) {
+        if (sample == null || sample.isEmpty()) return true;
+        if (sample.getItem() instanceof ComponentFilter || hasSample(sample)) return false;
+        return sample.getItem().canFitInsideContainerItems();
     }
 
-    private static boolean componentEquals(ItemStack sample, ItemStack target, DataComponentType<?> type) {
-        if (type == DataComponents.CUSTOM_DATA) {
-            // Modded identity data: compare the raw tag; count, damage and other runtime fields stay out.
-            return Objects.equals(sample.get(DataComponents.CUSTOM_DATA), target.get(DataComponents.CUSTOM_DATA));
+    /** Read-only view of the fields the comparison needs, so the matching rules stay unit-testable. */
+    interface SampleAccess<S> {
+        boolean sameItem(S sample, S target);
+        int damage(S stack);
+        Set<DataComponentType<?>> patchedKeys(S stack);
+        Object component(S stack, DataComponentType<?> type);
+    }
+
+    private static final class Stacks implements SampleAccess<ItemStack> {
+        @Override public boolean sameItem(ItemStack sample, ItemStack target) { return target.is(sample.getItem()); }
+        @Override public int damage(ItemStack stack) { return stack.getDamageValue(); }
+        @Override public Set<DataComponentType<?>> patchedKeys(ItemStack stack) {
+            Set<DataComponentType<?>> keys = new java.util.LinkedHashSet<>();
+            for (var entry : stack.getComponentsPatch().entrySet()) keys.add(entry.getKey());
+            return keys;
         }
-        return Objects.equals(sample.get(type), target.get(type));
+        @Override public Object component(ItemStack stack, DataComponentType<?> type) { return stack.get(type); }
+    }
+
+    private static final Stacks STACKS = new Stacks();
+
+    /**
+     * Shared comparison rules (mirrors Sophisticated Storage's FilterLogic.stackMatchesFilter plus the AND/OR
+     * component mode). Components matched by {@code ignored} never take part, so disabling durability matching
+     * stops DataComponents.DAMAGE from deciding the result.
+     */
+    static <S> boolean matchCore(SampleAccess<S> access, S sample, S target, boolean matchDurability,
+                                 boolean matchComponents, NbtMode mode, Predicate<DataComponentType<?>> ignored) {
+        if (!access.sameItem(sample, target)) return false;
+        if (matchDurability && access.damage(sample) != access.damage(target)) return false;
+        if (!matchComponents) return true;
+        boolean comparedAny = false;
+        for (var type : access.patchedKeys(sample)) {
+            if (ignored.test(type)) continue;
+            comparedAny = true;
+            boolean equal = Objects.equals(access.component(sample, type), access.component(target, type));
+            if (mode == NbtMode.ANY && equal) return true;
+            if (mode == NbtMode.ALL && !equal) return false;
+        }
+        // Nothing to compare means no component constraint: both modes accept the item.
+        return mode == NbtMode.ALL || !comparedAny;
+    }
+
+    public boolean matches(ItemStack stack, ItemStack filter) {
+        var sample = sample(filter);
+        if (sample.isEmpty() || stack.isEmpty()) return false;
+        return matchCore(STACKS, sample, stack, matchDurability, matchComponents, nbtMode,
+                type -> !matchDurability && type == DataComponents.DAMAGE);
     }
 }

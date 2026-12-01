@@ -59,15 +59,18 @@ public final class SourceModule extends ModuleItem implements IRangedModule, ITa
 
     private static final class Logic extends CompiledModule {
         private final boolean inbound;
+        private final ItemStack moduleStack;
         private boolean executing, uncertain;
 
         private Logic(ModularRouterBlockEntity router, ItemStack stack) {
             super(router, stack);
+            moduleStack = stack;
             inbound = SourceRouting.direction(stack) == TransferDirection.TO_ROUTER;
         }
 
         @Override public boolean execute(ModularRouterBlockEntity router) {
-            if (executing || uncertain || !(router.getLevel() instanceof ServerLevel level) || router.isRemoved()
+            if (moduleStack.getCount() != 1 || executing || uncertain
+                    || !(router.getLevel() instanceof ServerLevel level) || router.isRemoved()
                     || ModularRouters.getDimensionBlacklist().test(level.dimension().location())) return false;
             var target = getTarget();
             if (target == null || !target.isSameWorld(level)) return false;

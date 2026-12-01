@@ -82,5 +82,6 @@
   "gui.mr_more_modules.component_filter.nbt_mode_hint": "与：样本所有组件都须匹配；或：任一组件匹配即可",
   "gui.mr_more_modules.component_filter.sample_info": "样本：%s | 模式：%2$s | 耐久：%3$s | 组件：%4$s",
   "gui.mr_more_modules.component_filter.on": "开",
-  "gui.mr_more_modules.component_filter.off": "关"
+  "gui.mr_more_modules.component_filter.off": "关",
+  "gui.mr_more_modules.component_filter.error.sample": "该物品不能作为精确样本（槽位为空、物体是过滤器，或属于容器类物品）。"
 }

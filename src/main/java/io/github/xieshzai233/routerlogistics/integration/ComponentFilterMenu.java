@@ -71,9 +71,11 @@ public final class ComponentFilterMenu extends AbstractInvSmartFilterMenu {
         if (locator.filterSlot() < 0) {
             // Keep the held stack identity until the menu closes (the inventory syncs its component patch).
             ComponentRule.write(current, normalized);
+            ComponentSampleMatch.clearSample(current);
         } else {
             var updated = current.copy();
             ComponentRule.write(updated, normalized);
+            ComponentSampleMatch.clearSample(updated);
             new ModuleFilterHandler(holder, null).setStackInSlot(locator.filterSlot(), updated);
             if (router != null) {
                 router.recompileNeeded(ModularRouterBlockEntity.RecompileFlag.MODULES);
@@ -85,22 +87,34 @@ public final class ComponentFilterMenu extends AbstractInvSmartFilterMenu {
         return ComponentFilterEdit.Result.SAVED;
     }
 
-    /** Copies the given server-side inventory slot (or clears with -1) as the ghost sample on the filter. */
-    void setSample(ServerPlayer player, int inventorySlot) {
-        if (saved || !stillValid(player)) return;
+    /**
+     * Saves exact-sample mode in one step: the sample (copied from this server's view of the player inventory)
+     * and the match settings land together, and the rule component is cleared so only one mode is active.
+     *
+     * @param updateSample false keeps the sample already on the filter, which is what a settings-only edit needs
+     * @param inventorySlot real inventory index, or -1 to clear the sample when updateSample is true
+     */
+    ComponentFilterEdit.Result saveExact(ServerPlayer player, boolean updateSample, int inventorySlot,
+                                         ComponentSampleMatch settings) {
+        if (saved || !stillValid(player) || settings == null) return ComponentFilterEdit.Result.STALE;
         var current = locator.getTargetItem(player);
-        var sample = inventorySlot >= 0 && inventorySlot < player.getInventory().getContainerSize()
-                ? player.getInventory().getItem(inventorySlot) : ItemStack.EMPTY;
-        if (!sample.isEmpty() && !sample.getItem().canFitInsideContainerItems()) return;
-        ComponentSampleMatch.storeSample(current, sample);
-        commit(current, player);
-    }
-
-    void setMatch(ServerPlayer player, ComponentSampleMatch settings) {
-        if (saved || !stillValid(player) || settings == null) return;
-        var current = locator.getTargetItem(player);
+        if (!ItemStack.matches(current, originalFilter)) return ComponentFilterEdit.Result.STALE;
+        if (updateSample) {
+            if (inventorySlot < -1 || inventorySlot >= player.getInventory().getContainerSize()) {
+                return ComponentFilterEdit.Result.SAMPLE;
+            }
+            var sample = inventorySlot < 0 ? ItemStack.EMPTY : player.getInventory().getItem(inventorySlot);
+            if (inventorySlot >= 0 && sample.isEmpty()) return ComponentFilterEdit.Result.SAMPLE;
+            if (!ComponentSampleMatch.acceptableSample(sample)) return ComponentFilterEdit.Result.SAMPLE;
+            ComponentSampleMatch.storeSample(current, sample);
+        } else if (!ComponentSampleMatch.hasSample(current)) {
+            return ComponentFilterEdit.Result.SAMPLE;
+        }
+        ComponentRule.clear(current);
         ComponentSampleMatch.write(current, settings);
         commit(current, player);
+        saved = true;
+        return ComponentFilterEdit.Result.SAVED;
     }
 
     private void commit(ItemStack updated, ServerPlayer player) {

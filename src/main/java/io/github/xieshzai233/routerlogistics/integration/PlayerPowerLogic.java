@@ -4,8 +4,8 @@ import io.github.xieshzai233.routerlogistics.RouterLogistics;
 import io.github.xieshzai233.routerlogistics.logic.PlayerPowerTransfer;
 import io.github.xieshzai233.routerlogistics.logic.TransferProbe;
 import io.github.xieshzai233.routerlogistics.logic.TransferSettlement;
-import java.util.EnumMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.WeakHashMap;
 import me.desht.modularrouters.ModularRouters;
 import me.desht.modularrouters.ModularRoutersTags;
@@ -23,7 +23,7 @@ import net.neoforged.neoforge.items.IItemHandler;
 final class PlayerPowerLogic extends CompiledModule {
     // Server-thread-only. Weak keys avoid retaining unloaded router block entities.
     private static final Map<ModularRouterBlockEntity, PlayerPowerTransfer.Budget> BUDGETS = new WeakHashMap<>();
-    private static final Map<TransferSettlement.Stage, Long> LOGGED_AT = new EnumMap<>(TransferSettlement.Stage.class);
+    private static final Map<TransferSettlement.Stage, Long> LOGGED_AT = new ConcurrentHashMap<>();
     private final ItemStack moduleStack;
     private final PlayerPowerModule powerModule;
     private int cursor;
@@ -129,9 +129,9 @@ final class PlayerPowerLogic extends CompiledModule {
     private static void logFault(ModularRouterBlockEntity router, TransferSettlement.Result<Integer> result) {
         var pending = result.pending();
         long now = System.nanoTime();
-        Long last = LOGGED_AT.get(pending.stage());
-        if (last != null && now - last < 60_000_000_000L) return;
-        LOGGED_AT.put(pending.stage(), now);
+        // compute: keep the previous timestamp when still throttled, otherwise claim this report.
+        if (LOGGED_AT.compute(pending.stage(),
+                (stage, last) -> last != null && now - last < 60_000_000_000L ? last : now) != now) return;
         RouterLogistics.LOGGER.warn("Player power at {}: {} ({} FE)", router.getBlockPos(), pending.stage(), pending.amount(), result.fault());
     }
 

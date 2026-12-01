@@ -5,7 +5,7 @@ license="MIT"
 [[mods]]
 modId="mr_more_modules"
 version="${file.jarVersion}"
-displayName="Modular Routers:More Module"
+displayName="Modular Routers: More Modules"
 description='''Adds logistics controls, item filters, and optional Mekanism chemical and Ars Nouveau Source routing to Modular Routers.'''
 
 [[dependencies.mr_more_modules]]

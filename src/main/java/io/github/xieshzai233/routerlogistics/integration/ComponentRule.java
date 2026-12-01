@@ -65,6 +65,8 @@ public record ComponentRule(String item, String component, Mode mode, String val
     public static void register(IEventBus bus) { RouterLogistics.registerWithLegacyAliases(Registration.TYPES, bus); }
     public static ComponentRule read(ItemStack stack) { return stack.get(Registration.RULE.get()); }
     static void write(ItemStack stack, ComponentRule rule) { stack.set(Registration.RULE.get(), rule); }
+    /** Exact-sample mode and rule mode are mutually exclusive; saving one clears the other. */
+    static void clear(ItemStack stack) { stack.remove(Registration.RULE.get()); }
 
     ComponentRule normalized() {
         return new ComponentRule(item.trim(), component.trim(), mode, mode == Mode.EXISTS ? "" : value.trim());
