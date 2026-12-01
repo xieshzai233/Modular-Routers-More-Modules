@@ -40,10 +40,12 @@ final class ComponentSamplePicker {
         // Compare against a pristine reference so a damage value, rename, enchantment or any modded
         // component difference still offers a rule, instead of an empty choice list.
         var pristine = new ItemStack(sample.getItem());
+        var patched = sample.getComponentsPatch().entrySet().stream()
+                .map(java.util.Map.Entry::getKey).collect(java.util.stream.Collectors.toSet());
         var components = BuiltInRegistries.DATA_COMPONENT_TYPE.stream()
                 .filter(type -> type != DataComponents.CUSTOM_DATA)
                 .filter(sample::has)
-                .filter(type -> sample.getComponentsPatch().has(type)
+                .filter(type -> patched.contains(type)
                         || !java.util.Objects.equals(encode(sample, type, registries), encode(pristine, type, registries)))
                 .sorted(java.util.Comparator.comparing(type -> String.valueOf(BuiltInRegistries.DATA_COMPONENT_TYPE.getKey(type))))
                 .toList();
