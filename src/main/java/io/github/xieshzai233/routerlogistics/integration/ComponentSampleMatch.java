@@ -86,15 +86,18 @@ public record ComponentSampleMatch(boolean matchDurability, boolean matchCompone
         return sample.getItem().canFitInsideContainerItems();
     }
 
-    /** Read-only view of the fields the comparison needs, so the matching rules stay unit-testable. */
-    interface SampleAccess<S> {
+    /**
+     * Read-only view of the fields the comparison needs. The key type is generic so unit tests can use plain
+     * strings instead of component types (which cannot be built without the game's registries).
+     */
+    interface SampleAccess<S, K> {
         boolean sameItem(S sample, S target);
         int damage(S stack);
-        Set<DataComponentType<?>> patchedKeys(S stack);
-        Object component(S stack, DataComponentType<?> type);
+        Set<K> patchedKeys(S stack);
+        Object component(S stack, K type);
     }
 
-    private static final class Stacks implements SampleAccess<ItemStack> {
+    private static final class Stacks implements SampleAccess<ItemStack, DataComponentType<?>> {
         @Override public boolean sameItem(ItemStack sample, ItemStack target) { return target.is(sample.getItem()); }
         @Override public int damage(ItemStack stack) { return stack.getDamageValue(); }
         @Override public Set<DataComponentType<?>> patchedKeys(ItemStack stack) {
@@ -112,8 +115,8 @@ public record ComponentSampleMatch(boolean matchDurability, boolean matchCompone
      * component mode). Components matched by {@code ignored} never take part, so disabling durability matching
      * stops DataComponents.DAMAGE from deciding the result.
      */
-    static <S> boolean matchCore(SampleAccess<S> access, S sample, S target, boolean matchDurability,
-                                 boolean matchComponents, NbtMode mode, Predicate<DataComponentType<?>> ignored) {
+    static <S, K> boolean matchCore(SampleAccess<S, K> access, S sample, S target, boolean matchDurability,
+                                    boolean matchComponents, NbtMode mode, Predicate<K> ignored) {
         if (!access.sameItem(sample, target)) return false;
         if (matchDurability && access.damage(sample) != access.damage(target)) return false;
         if (!matchComponents) return true;
