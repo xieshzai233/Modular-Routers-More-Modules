@@ -8,7 +8,6 @@ NeoForge 1.21.1 的 [Modular Routers](https://modrinth.com/mod/modular-routers) 
 
 内容具体请看即将上传的modrinth和curseforge仓库...
 或游戏内说明书
---由于沙沟GPT的README写的太烂，作者不得已自己手写README--
 
 ## 协议与致谢
 
