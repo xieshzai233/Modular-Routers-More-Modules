@@ -19,4 +19,4 @@ NeoForge 1.21.1 的 [Modular Routers](https://modrinth.com/mod/modular-routers) 
 
 ## 碎碎念
 
-~~由于沙沟GPT的README写的太烂，作者不得已自己手写README~~
+~~由于沙沟GPT的README写的太烂，作者不得已才自己手写README~~
