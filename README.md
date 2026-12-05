@@ -18,4 +18,5 @@ NeoForge 1.21.1 的 [Modular Routers](https://modrinth.com/mod/modular-routers) 
 
 ## 碎碎念
 
+本项目代码的编写，上传和GitHub Action云端编译，Release的发布均由GPT6.2Sol和deepseekv4.1flash完成，README部分人工编写
 ~~由于沙沟GPT的README写的太烂，作者不得已才自己手写README~~
