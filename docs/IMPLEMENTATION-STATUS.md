@@ -1,6 +1,6 @@
 # Router Logistics — Implementation Notes
 
-本文件记录当前工作树中的代码与资源状态，不替代 `docs/HANDOFF.md` 的项目背景。
+本文件记录当前工作树中的代码与资源状态。
 
 ## 当前实现
 
