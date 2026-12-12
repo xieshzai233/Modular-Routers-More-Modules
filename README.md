@@ -6,8 +6,8 @@ NeoForge 1.21.1 的 [Modular Routers](https://modrinth.com/mod/modular-routers) 
 
 ## 内容
 
-内容具体请看即将上传的modrinth和curseforge仓库...
-或游戏内说明书
+下载：[CurseForge](https://www.curseforge.com/minecraft/mc-mods/modular-routers-more-modules)  
+具体玩法看游戏内说明书。
 
 ## 协议与致谢
 
