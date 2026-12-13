@@ -2,7 +2,7 @@ name: NeoForge CI
 
 on:
   push:
-    branches: [NeoForge1.21.1]
+    branches: [NeoForge1.21.1, feature/advanced-regulator]
   workflow_dispatch:
 
 permissions:
