@@ -5,10 +5,12 @@
 - 修复精确样本过滤中相同耐久会误触发组件“任一”匹配的问题。
 - 补全流体和化学品传输故障日志中的请求、抽取、送达与退回信息。
 - 预编译样本组件列表，正常传输时省去构建来源诊断 NBT 的开销。
+- 重绘组件过滤器与玩家供电 Mk1、Mk2 界面，支持直接切换过滤页签，显示绑定玩家和供电范围。
 
 - Fix damage alone satisfying ANY component matching on worn samples.
 - Include settlement details in fluid and chemical transfer fault logs.
 - Cache sample component keys and defer origin NBT creation until a transfer fails.
+- Restyle the component filter and Player Power Mk1/Mk2 screens with Modular Routers textures, direct tabs, owner and range details.
 
 ## [0.6.4](https://github.com/xieshzai233/Modular-Routers-More-Modules/releases/tag/v0.6.4)
 

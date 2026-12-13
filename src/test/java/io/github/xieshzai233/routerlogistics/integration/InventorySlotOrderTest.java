@@ -21,6 +21,19 @@ class InventorySlotOrderTest {
         assertEquals(8, InventorySlotOrder.toInventoryIndex(35));
     }
 
+    @Test void routerInventoryUsesASeparateHotbar() {
+        for (int cell = 0; cell < 36; cell++) {
+            int x = cell % 9 * 18, y = cell / 9 * 18 + (cell >= 27 ? 4 : 0);
+            assertEquals(cell, InventorySlotOrder.inventoryCellAt(x, y));
+            assertEquals(cell, InventorySlotOrder.inventoryCellAt(x + 17, y + 17));
+        }
+        for (int y = 54; y < 58; y++) assertEquals(-1, InventorySlotOrder.inventoryCellAt(0, y));
+        assertEquals(-1, InventorySlotOrder.inventoryCellAt(-1, 0));
+        assertEquals(-1, InventorySlotOrder.inventoryCellAt(162, 0));
+        assertEquals(-1, InventorySlotOrder.inventoryCellAt(0, -1));
+        assertEquals(-1, InventorySlotOrder.inventoryCellAt(0, 76));
+    }
+
     @Test void mappingStaysInsideTheInventory() {
         for (int cell = 0; cell < InventorySlotOrder.CELLS; cell++) {
             int slot = InventorySlotOrder.toInventoryIndex(cell);

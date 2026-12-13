@@ -5,6 +5,8 @@ import io.github.xieshzai233.routerlogistics.integration.ComponentFilterMenu;
 import io.github.xieshzai233.routerlogistics.integration.ComponentRule;
 import io.github.xieshzai233.routerlogistics.integration.ComponentSampleMatch;
 import io.github.xieshzai233.routerlogistics.integration.InventorySlotOrder;
+import me.desht.modularrouters.client.util.TintColor;
+import net.neoforged.neoforge.client.gui.widget.ExtendedButton;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -21,8 +23,9 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 final class ComponentFilterScreen extends Screen implements MenuAccess<ComponentFilterMenu> {
     private static final String KEY = "gui.mr_more_modules.component_filter.";
-    private static final int WIDTH = 206, MANUAL_HEIGHT = 208, SAMPLE_HEIGHT = 226;
-    private static final int SLOT = 18, INV_X = 22, INV_Y = 114, ENTRIES_PER_PAGE = 4;
+    private static final int WIDTH = RouterPanel.WIDTH, PANEL_HEIGHT = 222;
+    private static final int SLOT = InventorySlotOrder.SLOT, INV_X = 7, INV_Y = 114, ENTRIES_PER_PAGE = 3;
+    private static final int SAMPLE_X = 22, SAMPLE_Y = 53, HOTBAR_GAP = InventorySlotOrder.HOTBAR_GAP;
     private final ComponentFilterMenu menu;
     private final Inventory inventory;
     private final ComponentSamplePicker picker = new ComponentSamplePicker();
@@ -30,9 +33,10 @@ final class ComponentFilterScreen extends Screen implements MenuAccess<Component
     private ComponentRule draft;
     private Component error = Component.empty();
     private EditBox item, component, value;
-    private Button mode, save, tab, sameItem, prev, next, nbtMode, durability, components;
+    private final Button[] tabs = new Button[3];
+    private Button mode, save, sameItem, prev, next, nbtMode, durability, components;
     private boolean pending, stale, sampleDirty;
-    private int left, top, panelHeight, page;
+    private int left, top, page;
     /** 0 = sample-field mode, 1 = manual mode, 2 = exact sample mode (Sophisticated-style). */
     private int editMode;
     /** Real player-inventory index of the picked exact sample; -1 means cleared. */
@@ -58,72 +62,71 @@ final class ComponentFilterScreen extends Screen implements MenuAccess<Component
         if (item != null) capture();
         item = component = value = null;
         choiceButtons.clear();
-        panelHeight = editMode == 1 ? MANUAL_HEIGHT : SAMPLE_HEIGHT;
         left = (width - WIDTH) / 2;
-        top = (height - panelHeight) / 2;
-        tab = button(10, 21, WIDTH - 20, 17, tabLabel(), b -> {
-            if (item != null) capture();
-            error = Component.empty();
-            editMode = (editMode + 1) % 3;
-            rebuildWidgets();
-        });
+        top = (height - PANEL_HEIGHT) / 2;
+        String[] names = { "fields", "manual", "exact" };
+        for (int i = 0; i < tabs.length; i++) {
+            int index = i;
+            tabs[i] = button(7 + 55 * i, 18, 52, 17, label("tab." + names[i]), b -> {
+                if (item != null) capture();
+                error = Component.empty();
+                editMode = index;
+                rebuildWidgets();
+            });
+        }
         if (editMode == 0) initSample();
         else if (editMode == 2) initExact();
         else initManual();
-        button(10, panelHeight - 25, 88, 20, label("cancel"), b -> onClose());
-        save = button(WIDTH - 98, panelHeight - 25, 88, 20, label("save"), b -> submit());
+        button(7, PANEL_HEIGHT - 26, 79, 19, label("cancel"), b -> onClose());
+        save = button(90, PANEL_HEIGHT - 26, 79, 19, label("save"), b -> submit());
         refresh();
     }
 
     private void initManual() {
-        item = field(53, "item", ComponentRule.ID_LIMIT, draft.item());
-        component = field(84, "component", ComponentRule.ID_LIMIT, draft.component());
-        mode = button(10, 108, WIDTH - 20, 20, modeLabel(), b -> {
+        item = field(57, "item", ComponentRule.ID_LIMIT, draft.item());
+        component = field(93, "component", ComponentRule.ID_LIMIT, draft.component());
+        mode = button(7, 118, WIDTH - 14, 18, modeLabel(), b -> {
             capture();
             var modes = ComponentRule.Mode.values();
             draft = new ComponentRule(draft.item(), draft.component(), modes[(draft.mode().ordinal() + 1) % modes.length], draft.value());
             b.setMessage(modeLabel());
             refresh();
         });
-        value = field(142, "value", ComponentRule.VALUE_LIMIT, draft.value());
+        value = field(156, "value", ComponentRule.VALUE_LIMIT, draft.value());
     }
 
     private void initSample() {
-        sameItem = button(10, 81, 58, 17, sameItemLabel(), b -> {
+        sameItem = button(7, 76, 48, 17, sameItemLabel(), b -> {
             picker.sameItem = !picker.sameItem;
             b.setMessage(sameItemLabel());
         });
         sameItem.setTooltip(Tooltip.create(label("same_item_hint")));
         for (int i = 0; i < ENTRIES_PER_PAGE; i++) {
             int index = i;
-            choiceButtons.add(button(72, 42 + i * 14, 124, 14, Component.empty(), b -> {
+            choiceButtons.add(button(58, 39 + i * 18, 111, 17, Component.empty(), b -> {
                 var choice = choiceAt(index);
                 if (choice != null) picker.toggle(choice);
                 error = Component.empty();
                 refresh();
             }));
         }
-        prev = button(72, 99, 18, 14, Component.literal("‹"), b -> { page--; refresh(); });
-        next = button(178, 99, 18, 14, Component.literal("›"), b -> { page++; refresh(); });
+        prev = button(58, 95, 18, 15, Component.literal("‹"), b -> { page--; refresh(); });
+        next = button(151, 95, 18, 15, Component.literal("›"), b -> { page++; refresh(); });
     }
 
-    private Component tabLabel() {
-        return label(switch (editMode) { case 0 -> "edit_manually"; case 1 -> "edit_exact"; default -> "edit_from_sample"; });
-    }
-
-    /** Sophisticated-Storage-style exact mode: pick a sample, toggle durability/components, choose AND/OR. */
     private void initExact() {
-        durability = button(72, 48, 124, 13, exactLabel("match_durability", exact.matchDurability()), b -> {
+        durability = button(58, 39, 111, 17, exactLabel("match_durability", exact.matchDurability()), b -> {
             exact = new ComponentSampleMatch(!exact.matchDurability(), exact.matchComponents(), exact.nbtMode());
             b.setMessage(exactLabel("match_durability", exact.matchDurability()));
         });
         durability.setTooltip(Tooltip.create(label("match_durability_hint")));
-        components = button(72, 63, 124, 13, exactLabel("match_components", exact.matchComponents()), b -> {
+        components = button(58, 57, 111, 17, exactLabel("match_components", exact.matchComponents()), b -> {
             exact = new ComponentSampleMatch(exact.matchDurability(), !exact.matchComponents(), exact.nbtMode());
             b.setMessage(exactLabel("match_components", exact.matchComponents()));
+            refresh();
         });
         components.setTooltip(Tooltip.create(label("match_components_hint")));
-        nbtMode = button(72, 78, 124, 13, Component.literal("")
+        nbtMode = button(58, 75, 111, 17, Component.literal("")
                 .append(label("nbt_mode")).append(": ")
                 .append(label("nbt_mode." + exact.nbtMode().getSerializedName())), b -> {
             var modes = ComponentSampleMatch.NbtMode.values();
@@ -140,11 +143,11 @@ final class ComponentFilterScreen extends Screen implements MenuAccess<Component
     }
 
     private Button button(int x, int y, int w, int h, Component text, Button.OnPress press) {
-        return addRenderableWidget(Button.builder(text, press).bounds(left + x, top + y, w, h).build());
+        return addRenderableWidget(new ExtendedButton(left + x, top + y, w, h, text, press));
     }
 
     private EditBox field(int y, String key, int max, String initial) {
-        var box = new EditBox(font, left + 10, top + y, WIDTH - 20, 17, label(key));
+        var box = new EditBox(font, left + 7, top + y, WIDTH - 14, 17, label(key));
         box.setMaxLength(max);
         box.setValue(initial);
         return addRenderableWidget(box);
@@ -164,7 +167,7 @@ final class ComponentFilterScreen extends Screen implements MenuAccess<Component
     }
 
     private void refresh() {
-        tab.active = !pending;
+        for (int i = 0; i < tabs.length; i++) tabs[i].active = !pending && i != editMode;
         if (editMode == 0) {
             sameItem.active = !pending;
             for (int i = 0; i < choiceButtons.size(); i++) {
@@ -174,13 +177,14 @@ final class ComponentFilterScreen extends Screen implements MenuAccess<Component
                 b.active = choice != null && !pending;
                 if (choice != null) {
                     String prefix = (picker.isSelected(choice) ? "[✓] " : "[ ] ") + (choice.nbt() ? "NBT: " : "");
-                    b.setMessage(Component.literal(font.plainSubstrByWidth(prefix + choice.id(), 116)));
+                    b.setMessage(Component.literal(font.plainSubstrByWidth(prefix + choice.id(), 103)));
                     var tooltip = (choice.nbt() ? label("nbt_field") : label("component")).copy()
                             .append(": ").append(shorten(choice.id())).append("\n");
                     b.setTooltip(Tooltip.create(choice.value() == null ? tooltip.append(label("mode.exists"))
                             : tooltip.append(shorten(choice.value().toString()))));
                 }
             }
+            prev.visible = next.visible = !picker.choices.isEmpty();
             prev.active = !pending && page > 0;
             next.active = !pending && (page + 1) * ENTRIES_PER_PAGE < picker.choices.size();
         } else if (editMode == 1) {
@@ -247,7 +251,7 @@ final class ComponentFilterScreen extends Screen implements MenuAccess<Component
     @Override public boolean mouseClicked(double x, double y, int button) {
         if (!pending && button == 0 && (editMode == 0 || editMode == 2)) {
             int row = inventoryCell(x, y);
-            if (row >= 0 || over(x, y, 11, 56, SLOT, SLOT)) {
+            if (row >= 0 || over(x, y, SAMPLE_X, SAMPLE_Y, SLOT, SLOT)) {
                 var stack = row >= 0 ? stackAt(row) : ItemStack.EMPTY;
                 if (editMode == 2) {
                     exactSample = stack.copyWithCount(1);
@@ -268,63 +272,72 @@ final class ComponentFilterScreen extends Screen implements MenuAccess<Component
     }
 
     private int inventoryCell(double x, double y) {
-        if (!over(x, y, INV_X, INV_Y, 9 * SLOT, 4 * SLOT)) return -1;
-        return (int) (x - left - INV_X) / SLOT + 9 * ((int) (y - top - INV_Y) / SLOT);
+        return InventorySlotOrder.inventoryCellAt((int) Math.floor(x - left - INV_X), (int) Math.floor(y - top - INV_Y));
     }
 
-    private ItemStack stackAt(int cell) { return inventory.getItem((cell + 9) % 36); }
+    private ItemStack stackAt(int cell) { return inventory.getItem(InventorySlotOrder.toInventoryIndex(cell)); }
 
     private boolean over(double mx, double my, int x, int y, int w, int h) {
         return mx >= left + x && mx < left + x + w && my >= top + y && my < top + y + h;
     }
 
     @Override public void renderBackground(GuiGraphics g, int x, int y, float partial) {
-        // World blur runs once, before the panel and Screen's widgets.
         super.renderBackground(g, x, y, partial);
-        g.fill(left, top, left + WIDTH, top + panelHeight, 0xff242221);
-        g.fill(left + 1, top + 1, left + WIDTH - 1, top + panelHeight - 1, 0xffe4ddcf);
-        g.fill(left + 2, top + 2, left + WIDTH - 2, top + 18, 0xff514637);
-        g.drawCenteredString(font, title, left + WIDTH / 2, top + 6, 0xfff5ebd9);
-        if (editMode == 0 || editMode == 2) {
-            drawText(g, "sample", 11, 45);
-            slot(g, 11, 56, editMode == 2 ? exactSample : picker.sample);
-            if (editMode == 2) {
-                drawText(g, "settings", 72, 41);
-                if (exactSample.isEmpty()) g.drawWordWrap(font, label("pick_exact_sample"), left + 72, top + 98, 124, 0xff312a22);
-            } else if (picker.choices.isEmpty()) g.drawWordWrap(font, label(picker.sample.isEmpty() ? "pick_sample" : "no_sample_data"),
-                    left + 74, top + 47, 117, 0xff312a22);
-            for (int cell = 0; cell < 36; cell++) {
-                slot(g, INV_X + cell % 9 * SLOT, INV_Y + cell / 9 * SLOT, stackAt(cell));
-            }
-            if (editMode == 0 && !picker.choices.isEmpty()) {
-                int pages = (picker.choices.size() + ENTRIES_PER_PAGE - 1) / ENTRIES_PER_PAGE;
-                g.drawCenteredString(font, Component.literal((page + 1) + " / " + pages), left + 134, top + 102, 0xff312a22);
-            }
-        } else {
-            drawText(g, "item", 10, 43);
-            drawText(g, "component", 10, 74);
-            if (draft.mode() != ComponentRule.Mode.EXISTS) drawText(g, "value", 10, 132);
+        RouterPanel.frame(g, left, top, PANEL_HEIGHT, TintColor.WHITE);
+        boolean failed = !error.getString().isEmpty();
+        RouterPanel.centered(g, font, failed ? error : title, left + WIDTH / 2, top + 5, WIDTH - 14,
+                failed ? 0xff990000 : RouterPanel.TEXT);
+        if (editMode == 1) {
+            drawText(g, "item", 7, 45);
+            drawText(g, "component", 7, 81);
+            if (draft.mode() != ComponentRule.Mode.EXISTS) drawText(g, "value", 7, 144);
+            return;
         }
-        g.drawWordWrap(font, error, left + 10, top + panelHeight - (editMode == 1 ? 43 : 38), WIDTH - 20, 0xff912b29);
+        RouterPanel.centered(g, font, label("sample"), left + 31, top + 41, 48, RouterPanel.TEXT);
+        RouterPanel.slot(g, left + SAMPLE_X, top + SAMPLE_Y);
+        drawStack(g, SAMPLE_X, SAMPLE_Y, editMode == 2 ? exactSample : picker.sample, x, y);
+        if (editMode == 2) {
+            if (exactSample.isEmpty()) drawText(g, "pick_exact_sample", 7, 99);
+        } else if (picker.choices.isEmpty()) {
+            g.drawWordWrap(font, label(picker.sample.isEmpty() ? "pick_sample" : "no_sample_data"),
+                    left + 59, top + 43, 108, RouterPanel.TEXT);
+        } else {
+            int pages = (picker.choices.size() + ENTRIES_PER_PAGE - 1) / ENTRIES_PER_PAGE;
+            RouterPanel.centered(g, font, Component.literal((page + 1) + " / " + pages),
+                    left + 113, top + 98, 72, RouterPanel.TEXT);
+        }
+        RouterPanel.inventory(g, left + INV_X, top + INV_Y);
+        for (int cell = 0; cell < InventorySlotOrder.CELLS; cell++) {
+            int dy = INV_Y + cell / 9 * SLOT + (cell >= 27 ? HOTBAR_GAP : 0);
+            drawStack(g, INV_X + cell % 9 * SLOT, dy, stackAt(cell), x, y);
+        }
     }
 
     private void drawText(GuiGraphics g, String key, int x, int y) {
-        g.drawString(font, label(key), left + x, top + y, 0xff312a22, false);
+        g.drawString(font, label(key), left + x, top + y, RouterPanel.TEXT, false);
     }
 
-    private void slot(GuiGraphics g, int dx, int dy, ItemStack stack) {
-        int x = left + dx, y = top + dy;
-        g.fill(x, y, x + SLOT, y + SLOT, 0xff514637);
-        g.fill(x + 1, y + 1, x + SLOT, y + SLOT, 0xffa99b84);
-        if (!stack.isEmpty()) g.renderItem(stack, x + 1, y + 1);
+    private void drawStack(GuiGraphics g, int dx, int dy, ItemStack stack, int mx, int my) {
+        int x = left + dx + 1, y = top + dy + 1;
+        if (!stack.isEmpty()) {
+            g.renderItem(stack, x, y);
+            g.renderItemDecorations(font, stack, x, y);
+        }
+        if (!pending && over(mx, my, dx, dy, SLOT, SLOT)) {
+            g.pose().pushPose();
+            g.pose().translate(0, 0, 250);
+            g.fill(x, y, x + 16, y + 16, 0x80ffffff);
+            g.pose().popPose();
+        }
     }
 
     @Override public void render(GuiGraphics g, int x, int y, float partial) {
         super.render(g, x, y, partial);
+        if (!error.getString().isEmpty() && over(x, y, 0, 0, WIDTH, 17)) g.renderTooltip(font, error, x, y);
         if (editMode == 0 || editMode == 2) {
             int cell = inventoryCell(x, y);
             ItemStack stack = cell >= 0 ? stackAt(cell)
-                    : over(x, y, 11, 56, SLOT, SLOT) ? (editMode == 2 ? exactSample : picker.sample) : ItemStack.EMPTY;
+                    : over(x, y, SAMPLE_X, SAMPLE_Y, SLOT, SLOT) ? (editMode == 2 ? exactSample : picker.sample) : ItemStack.EMPTY;
             if (!stack.isEmpty()) g.renderTooltip(font, stack, x, y);
         }
     }
