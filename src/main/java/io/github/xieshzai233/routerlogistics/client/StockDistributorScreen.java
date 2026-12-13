@@ -29,7 +29,9 @@ class StockDistributorScreen extends DistributorModuleScreen {
         else height -= TimingControls.BOTTOM_HEIGHT + TimingControls.GAP;
         try { super.init(); }
         finally { width = screenWidth; height = screenHeight; }
-        timing.init(font, leftPos, topPos, imageWidth, imageHeight, side, this::addRenderableWidget);
+        timing.init(font, leftPos, topPos, imageWidth, imageHeight, side, getMouseOverHelp(), this::addRenderableWidget);
+        // The host covers the arrow and router, but stops before our target icon.
+        TransferDirectionIcons.addHelp(this, true, Component.translatable("gui.mr_more_modules.transfer.target"));
     }
 
     @Override protected void renderBg(GuiGraphics graphics, float partial, int mx, int my) {

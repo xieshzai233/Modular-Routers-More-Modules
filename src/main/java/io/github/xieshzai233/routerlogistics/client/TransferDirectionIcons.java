@@ -1,6 +1,8 @@
 package io.github.xieshzai233.routerlogistics.client;
 
+import me.desht.modularrouters.client.gui.module.ModuleScreen;
 import me.desht.modularrouters.core.ModBlocks;
+import net.minecraft.network.chat.Component;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -18,6 +20,14 @@ final class TransferDirectionIcons {
         // Resolve by ID so the shared client screens do not link against optional Mekanism classes.
         return BuiltInRegistries.ITEM.getOptional(ResourceLocation.fromNamespaceAndPath("mekanism", "ultimate_chemical_tank"))
                 .map(ItemStack::new).orElse(ItemStack.EMPTY);
+    }
+
+    static void addHelp(ModuleScreen screen, boolean targetOnly, Component description) {
+        int left = screen.getGuiLeft(), top = screen.getGuiTop();
+        int x = left + BUTTON_X, y = top + BUTTON_Y;
+        screen.getMouseOverHelp().addHelpRegion(x + (targetOnly ? ICON_STEP : -ICON_STEP) - 2, y - 2,
+                x + ICON_STEP + 18, y + 18, description,
+                gui -> gui.getGuiLeft() == left && gui.getGuiTop() == top);
     }
 
     static void renderRouter(GuiGraphics graphics, int left, int top) {

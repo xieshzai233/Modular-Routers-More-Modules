@@ -29,6 +29,8 @@ final class SourceModuleScreen extends ModuleScreen {
 
     @Override public void init() {
         super.init();
+        TransferDirectionIcons.addHelp(this, false,
+                Component.translatable("gui.mr_more_modules.source.hint", SourceRouting.PER_RUN));
         addRenderableWidget(new TexturedToggleButton(leftPos + TransferDirectionIcons.BUTTON_X,
                 topPos + TransferDirectionIcons.BUTTON_Y, 16, 16, direction == TransferDirection.TO_ROUTER, this::sendToServer) {
             {

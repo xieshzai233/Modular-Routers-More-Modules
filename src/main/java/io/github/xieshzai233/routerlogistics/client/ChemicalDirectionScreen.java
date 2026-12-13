@@ -35,7 +35,9 @@ final class ChemicalDirectionScreen extends ModuleScreen {
         else height -= TimingControls.BOTTOM_HEIGHT + TimingControls.GAP;
         try { super.init(); }
         finally { width = screenWidth; height = screenHeight; }
-        timing.init(font, leftPos, topPos, imageWidth, imageHeight, side, this::addRenderableWidget);
+        timing.init(font, leftPos, topPos, imageWidth, imageHeight, side, getMouseOverHelp(), this::addRenderableWidget);
+        TransferDirectionIcons.addHelp(this, false,
+                Component.translatable("gui.mr_more_modules.transfer.chemical"));
         addRenderableWidget(new TexturedToggleButton(leftPos + TransferDirectionIcons.BUTTON_X,
                 topPos + TransferDirectionIcons.BUTTON_Y, 16, 16, pull, this::sendToServer) {
             {

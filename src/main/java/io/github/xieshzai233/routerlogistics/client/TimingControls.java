@@ -4,6 +4,7 @@ import io.github.xieshzai233.routerlogistics.RouterLogistics;
 import io.github.xieshzai233.routerlogistics.integration.TimingEdit;
 import io.github.xieshzai233.routerlogistics.integration.TimingSettings;
 import me.desht.modularrouters.client.ModularRoutersClient;
+import me.desht.modularrouters.client.gui.MouseOverHelp;
 import me.desht.modularrouters.client.gui.widgets.textfield.IntegerTextField;
 import me.desht.modularrouters.client.util.ClientUtil;
 import me.desht.modularrouters.container.ModuleMenu;
@@ -28,6 +29,7 @@ final class TimingControls {
     private int delayLeft, cooldownLeft, delayTop, cooldownTop, debounce, mask;
     private int x, y, width, height;
     private boolean visible;
+    private int layoutVersion;
     /** Controls open on this container id, so the server's conflict reply can find its editor. */
     private static final java.util.Map<Integer, TimingControls> OPEN = new java.util.HashMap<>();
 
@@ -41,7 +43,7 @@ final class TimingControls {
     static boolean side(int screenWidth, int imageWidth) { return screenWidth >= imageWidth + SIDE_WIDTH + GAP; }
 
     void init(Font font, int left, int top, int imageWidth, int imageHeight, boolean side,
-              java.util.function.Consumer<IntegerTextField> add) {
+              MouseOverHelp help, java.util.function.Consumer<IntegerTextField> add) {
         x = side ? left + imageWidth + GAP : left;
         y = side ? top : top + imageHeight + GAP;
         width = side ? SIDE_WIDTH : imageWidth;
@@ -56,6 +58,12 @@ final class TimingControls {
         cooldown.setResponder(text -> edit(TimingEdit.COOLDOWN, cooldown.getIntValue()));
         add.accept(delay);
         add.accept(cooldown);
+        // The host retains regions on resize. Only the current pair of fields can show help.
+        int version = ++layoutVersion;
+        help.addHelpRegion(delayLeft, delayTop, delayLeft + 82, delayTop + 24,
+                text("delay.hint"), screen -> visible && layoutVersion == version);
+        help.addHelpRegion(cooldownLeft, cooldownTop, cooldownLeft + 82, cooldownTop + 24,
+                text("cooldown.hint"), screen -> visible && layoutVersion == version);
         OPEN.put(menu.containerId, this);
         refreshVisibility();
     }

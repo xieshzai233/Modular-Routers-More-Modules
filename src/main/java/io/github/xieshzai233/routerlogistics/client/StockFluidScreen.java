@@ -25,7 +25,7 @@ final class StockFluidScreen extends FluidModuleScreen {
         else height -= TimingControls.BOTTOM_HEIGHT + TimingControls.GAP;
         try { super.init(); }
         finally { width = screenWidth; height = screenHeight; }
-        timing.init(font, leftPos, topPos, imageWidth, imageHeight, side, this::addRenderableWidget);
+        timing.init(font, leftPos, topPos, imageWidth, imageHeight, side, getMouseOverHelp(), this::addRenderableWidget);
     }
 
     @Override protected void sendModuleSettingsDelayed(int delay) { pendingTicks = delay; }
