@@ -1,22 +1,37 @@
 # Modular Routers: More Modules
 
-NeoForge 1.21.1 的 [Modular Routers](https://modrinth.com/mod/modular-routers) 附属。
+[![CurseForge downloads](https://img.shields.io/curseforge/dt/1865718?logo=curseforge&label=CurseForge)](https://www.curseforge.com/minecraft/mc-mods/modular-routers-more-modules)
 
-模块化路由器(ModularRouters)的功能性拓展，为路由器新增一些物品，以及提供了与通用机械(Mekanism)和新生魔艺(Ars Nouveau)的联动
+A [Modular Routers](https://modrinth.com/mod/modular-routers) add-on for Minecraft 1.21.1 (NeoForge).
+模块化路由器的功能性拓展，新增物流模块、过滤器和模组联动。
 
-## 内容
+[CurseForge](https://www.curseforge.com/minecraft/mc-mods/modular-routers-more-modules) · [GitHub Releases](https://github.com/xieshzai233/Modular-Routers-More-Modules/releases) · [Changelog](CHANGELOG.md)
 
-下载：[CurseForge](https://www.curseforge.com/minecraft/mc-mods/modular-routers-more-modules)  
-具体玩法看游戏内说明书。
+## Features / 功能
 
-## 协议与致谢
+- Cross-dimensional fluid routing and distribution / 跨维度流体传输与分配
+- Component filters and exact sample matching / 组件过滤与样本精确匹配
+- Timing augment / 计时拓展
+- Player charging / 玩家供电
+- Mekanism chemical routing and distribution / 通用机械化学品传输与分配
+- Ars Nouveau Source routing / 新生魔艺魔源传输
 
-本项目以 MIT 协议开源，第三方许可全文附在 Jar 内的 `META-INF/THIRD-PARTY-LICENSES/`
+[Item preview / 物品预览](https://cdn.modrinth.com/data/cached_images/07b228b329f44bebfa0d84bc5fd5ea48dc055b72.png)
 
-- [Modular Routers](https://github.com/desht/ModularRouters)（Des Herriott，MIT）：底板与运行期资源引用
-- [Mekanism](https://github.com/mekanism/Mekanism)（CyanideX，MIT）：化学品储罐纹理
+## Installation / 安装
 
-## 碎碎念
+- Minecraft 1.21.1, NeoForge 21.1.248+, Modular Routers 13.2.7+
+- Optional / 可选：Mekanism 10.7.19+, Ars Nouveau 5.10.3–5.x, Curios 9.5.1–9.x
 
-本项目代码的编写，上传和GitHub Action云端编译，Release的发布均由GPT6.2Sol和deepseekv4.1flash完成，README部分人工编写<br>
-~~由于沙沟GPT的README写的太烂，作者不得已才自己手写README~~
+Install on both client and server. See the in-game guide for usage.
+客户端与服务端均需安装，玩法见游戏内说明书。
+
+## License & credits / 协议与致谢
+
+[MIT License](LICENSE). Third-party licenses / 第三方许可：`META-INF/THIRD-PARTY-LICENSES/` in the JAR.
+
+- [Modular Routers](https://github.com/desht/ModularRouters) (Des Herriott) — base plates and runtime resources / 底板与运行期资源
+- [Mekanism](https://github.com/mekanism/Mekanism) (CyanideX) — chemical tank textures / 化学品储罐纹理
+- [Mekanistic Routers](https://github.com/MatyrobbrtMods/MekanisticRouters) (Matyrobbrt) — chemical transfer approach / 化学品传输实现参考
+
+代码、上传、云端构建及发布由 GPT6.2Sol 和 deepseekv4.1flash 完成，README 部分人工编写。
