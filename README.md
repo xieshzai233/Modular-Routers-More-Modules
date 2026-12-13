@@ -12,6 +12,7 @@ A [Modular Routers](https://modrinth.com/mod/modular-routers) add-on for Minecra
 - Cross-dimensional fluid routing and distribution / 跨维度流体传输与分配
 - Component filters and exact sample matching / 组件过滤与样本精确匹配
 - Timing augment / 计时拓展
+- Advanced Regulator Augment for Sender Mk1–Mk3 / 发送模块 Mk1–Mk3 的高级调节拓展
 - Player charging / 玩家供电
 - Mekanism chemical routing and distribution / 通用机械化学品传输与分配
 - Ars Nouveau Source routing / 新生魔艺魔源传输

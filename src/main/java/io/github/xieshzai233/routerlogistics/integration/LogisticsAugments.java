@@ -9,6 +9,18 @@ import net.minecraft.world.item.ItemStack;
 public final class LogisticsAugments {
     private LogisticsAugments() {}
 
+    public static final class AdvancedRegulator extends AugmentItem {
+        @Override public Component getExtraInfo(int count, ItemStack stack) {
+            return Component.translatable("item.mr_more_modules.advanced_regulator_augment.info");
+        }
+
+        @Override public int getMaxAugments(ModuleItem module) {
+            return module instanceof me.desht.modularrouters.item.module.SenderModule1
+                    || module instanceof me.desht.modularrouters.item.module.SenderModule2
+                    || module instanceof me.desht.modularrouters.item.module.SenderModule3 ? 1 : 0;
+        }
+    }
+
     public static final class Timing extends AugmentItem {
         @Override public Component getExtraInfo(int count, ItemStack stack) {
             return Component.translatable("item.mr_more_modules.timing_augment.info");

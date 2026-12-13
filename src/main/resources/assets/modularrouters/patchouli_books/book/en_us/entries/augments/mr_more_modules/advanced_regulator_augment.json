@@ -1,0 +1,20 @@
+{
+  "name": "Advanced Regulator Augment",
+  "category": "modularrouters:augments",
+  "icon": "mr_more_modules:advanced_regulator_augment",
+  "sortnum": 112,
+  "pages": [
+    {
+      "type": "text",
+      "text": "Install in a Sender Module Mk1, Mk2 or Mk3. By default, a destination below 16 items is restocked to 64. Use the question mark for hover help."
+    },
+    {
+      "type": "text",
+      "text": "Shared limits apply to all items. Per-item mode overrides only the items you edit.$(br2)On sends only what is needed. Off sends the normal batch, which may overshoot the maximum."
+    },
+    {
+      "type": "crafting",
+      "recipe": "mr_more_modules:advanced_regulator_augment"
+    }
+  ]
+}

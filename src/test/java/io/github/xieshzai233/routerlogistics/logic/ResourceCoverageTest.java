@@ -25,6 +25,7 @@ class ResourceCoverageTest {
             Map.entry("source_module", "modules"),
             Map.entry("component_filter", "filters"),
             Map.entry("timing_augment", "augments"),
+            Map.entry("advanced_regulator_augment", "augments"),
             Map.entry("chemical_transfer_augment", "augments"),
             Map.entry("chemical_transfer_upgrade", "upgrades"));
 
@@ -74,6 +75,19 @@ class ResourceCoverageTest {
                 String path = "assets/modularrouters/patchouli_books/book/" + lang + "/entries/" + folder + "/mr_more_modules/" + id + ".json";
                 assertTrue(text(path).contains("\"flag\": \"mod:mekanism\""), path);
             }
+        }
+    }
+
+    @Test void advancedRegulatorKeepsTheApprovedOverlayAndStockBase() throws Exception {
+        var model = com.google.gson.JsonParser.parseString(text(
+                "assets/mr_more_modules/models/item/advanced_regulator_augment.json")).getAsJsonObject();
+        var layers = model.getAsJsonObject("textures");
+        assertEquals("modularrouters:item/augment/augment_layer0", layers.get("layer0").getAsString());
+        assertEquals("mr_more_modules:item/advanced_regulator_v2", layers.get("layer1").getAsString());
+        try (var png = stream("assets/mr_more_modules/textures/item/advanced_regulator_v2.png")) {
+            var sha = java.security.MessageDigest.getInstance("SHA-256").digest(png.readAllBytes());
+            assertEquals("12bcd6e8dc292233131deaf1f2904c0abb1c0f47e0d1cec0716885bcdc1ea3c2",
+                    java.util.HexFormat.of().formatHex(sha));
         }
     }
 

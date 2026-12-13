@@ -1,0 +1,20 @@
+{
+  "name": "高级调节拓展",
+  "category": "modularrouters:augments",
+  "icon": "mr_more_modules:advanced_regulator_augment",
+  "sortnum": 112,
+  "pages": [
+    {
+      "type": "text",
+      "text": "安装在发送模块 Mk1、Mk2 或 Mk3 上。默认目标库存低于 16 时开始补货，达到 64 时停止。右上角问号可开启悬停帮助。"
+    },
+    {
+      "type": "text",
+      "text": "统一设置适用于所有物品。独立设置只覆盖已调整的物品，其余沿用统一设置。$(br2)开启时只发送到上限所需的数量。关闭时按正常批量发送，最后一批可能超过上限。"
+    },
+    {
+      "type": "crafting",
+      "recipe": "mr_more_modules:advanced_regulator_augment"
+    }
+  ]
+}

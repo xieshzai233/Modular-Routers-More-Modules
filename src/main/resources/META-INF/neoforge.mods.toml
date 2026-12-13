@@ -49,3 +49,6 @@ type="optional"
 versionRange="[5.10.3,6)"
 ordering="AFTER"
 side="BOTH"
+
+[[mixins]]
+config="mr_more_modules.mixins.json"

@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "io.github.xieshzai233.routerlogistics.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["SenderMixin"],
+  "client": ["ModuleScreenMixin"],
+  "injectors": { "defaultRequire": 1 }
+}
