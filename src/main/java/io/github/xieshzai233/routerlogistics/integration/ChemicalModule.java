@@ -203,11 +203,9 @@ public class ChemicalModule extends ModuleItem implements ChemicalModuleOptions 
             var result = ChemicalTransfer.move(source, dest, candidate, limit, simulatedCapacity);
             pass.charge((int) result.quotaCharge());
             if (result.pending() != null) {
-                var pending = result.pending();
                 var lookup = router.nonNullLevel().registryAccess();
-                var entry = TransferJournal.fault(router, state, origin, key, key, direction, "chemical", pending.stage(),
-                        () -> pending.sample().saveOptional(lookup), pending.amount(), result.fault());
-                TransferJournal.account(entry, result, stack -> stack.saveOptional(lookup));
+                TransferJournal.settlementFault(router, state, origin, key, key, direction, "chemical",
+                        result, stack -> stack.saveOptional(lookup));
                 router.setChanged();
             } else if (result.extracted() > 0) {
                 router.setChanged();

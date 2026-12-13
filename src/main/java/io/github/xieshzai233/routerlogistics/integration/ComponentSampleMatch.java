@@ -115,32 +115,34 @@ public record ComponentSampleMatch(boolean matchDurability, boolean matchCompone
 
     private static final Stacks STACKS = new Stacks();
 
-    /**
-     * Shared comparison rules (mirrors Sophisticated Storage's FilterLogic.stackMatchesFilter plus the AND/OR
-     * component mode). Components matched by {@code ignored} never take part, so disabling durability matching
-     * stops DataComponents.DAMAGE from deciding the result.
-     */
-    static <S, K> boolean matchCore(SampleAccess<S, K> access, S sample, S target, boolean matchDurability,
-                                    boolean matchComponents, NbtMode mode, Predicate<K> ignored) {
-        if (!access.sameItem(sample, target)) return false;
-        if (matchDurability && access.damage(sample) != access.damage(target)) return false;
-        if (!matchComponents) return true;
-        boolean comparedAny = false;
-        for (var type : access.patchedKeys(sample)) {
-            if (ignored.test(type)) continue;
-            comparedAny = true;
-            boolean equal = Objects.equals(access.component(sample, type), access.component(target, type));
-            if (mode == NbtMode.ANY && equal) return true;
-            if (mode == NbtMode.ALL && !equal) return false;
-        }
-        // Nothing to compare means no component constraint: both modes accept the item.
-        return mode == NbtMode.ALL || !comparedAny;
+    /** Compile once per filter. Damage is a separate constraint and never a vote in ANY mode. */
+    static <S, K> Predicate<S> compileCore(SampleAccess<S, K> access, S sample, boolean matchDurability,
+                                           boolean matchComponents, NbtMode mode, K damageKey) {
+        int damage = matchDurability ? access.damage(sample) : 0;
+        var keys = matchComponents
+                ? access.patchedKeys(sample).stream().filter(key -> !Objects.equals(key, damageKey)).toList()
+                : java.util.List.<K>of();
+        return target -> {
+            if (!access.sameItem(sample, target)) return false;
+            if (matchDurability && damage != access.damage(target)) return false;
+            // No non-damage patches means there is no component constraint in either mode.
+            for (int i = 0; i < keys.size(); i++) {
+                K key = keys.get(i);
+                boolean equal = Objects.equals(access.component(sample, key), access.component(target, key));
+                if (mode == NbtMode.ANY && equal) return true;
+                if (mode == NbtMode.ALL && !equal) return false;
+            }
+            return mode == NbtMode.ALL || keys.isEmpty();
+        };
+    }
+
+    Predicate<ItemStack> compile(ItemStack filter) {
+        var sample = sample(filter).copy();
+        if (sample.isEmpty()) return stack -> false;
+        return compileCore(STACKS, sample, matchDurability, matchComponents, nbtMode, DataComponents.DAMAGE);
     }
 
     public boolean matches(ItemStack stack, ItemStack filter) {
-        var sample = sample(filter);
-        if (sample.isEmpty() || stack.isEmpty()) return false;
-        return matchCore(STACKS, sample, stack, matchDurability, matchComponents, nbtMode,
-                type -> !matchDurability && type == DataComponents.DAMAGE);
+        return !stack.isEmpty() && compile(filter).test(stack);
     }
 }

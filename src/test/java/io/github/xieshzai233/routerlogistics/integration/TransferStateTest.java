@@ -3,6 +3,7 @@ package io.github.xieshzai233.routerlogistics.integration;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.xieshzai233.routerlogistics.logic.Quarantine;
+import io.github.xieshzai233.routerlogistics.logic.TransferSettlement;
 import io.github.xieshzai233.routerlogistics.logic.TransferSettlement.Stage;
 import me.desht.modularrouters.logic.settings.TransferDirection;
 import net.minecraft.nbt.CompoundTag;
@@ -36,6 +37,24 @@ class TransferStateTest {
         assertEquals(150, entry.getLong("refunded"));
         assertTrue(entry.contains("request_error"));
         assertTrue(entry.contains("observed_drain_error"));
+    }
+
+    @Test void faultRecordIncludesAccountingBeforeLogging() {
+        var result = TransferSettlement.move(250, Integer::longValue, Integer::equals,
+                amount -> amount, amount -> 100, amount -> 50, (stack, amount) -> amount.intValue());
+        var entry = TransferJournal.describeSettlement("tank", TransferDirection.TO_ROUTER, "chemical",
+                result, amount -> {
+                    var tag = new CompoundTag();
+                    tag.putLong("Amount", amount);
+                    return tag;
+                }, 10);
+        assertEquals("REFUND_REFUSED", entry.getString("stage"));
+        assertEquals(100, entry.getLong("amount"));
+        assertEquals(250, entry.getCompound("request").getLong("amount"));
+        assertEquals(250, entry.getCompound("observed_drain").getLong("amount"));
+        assertEquals(250, entry.getLong("extracted"));
+        assertEquals(100, entry.getLong("delivered"));
+        assertEquals(50, entry.getLong("refunded"));
     }
 
     private record TestBatch(String kind, long amount) {}

@@ -22,10 +22,10 @@ public final class ComponentFilter extends SmartFilterItem {
 
     @Override public IItemMatcher compile(ItemStack filter, ItemStack module) {
         if (ComponentSampleMatch.hasSample(filter)) {
-            var match = ComponentSampleMatch.read(filter);
+            var match = ComponentSampleMatch.read(filter).compile(filter);
             return new IItemMatcher() {
                 @Override public boolean matchItem(ItemStack stack, IModuleFlags flags, HolderLookup.Provider access) {
-                    return !stack.isEmpty() && match.matches(stack, filter);
+                    return !stack.isEmpty() && match.test(stack);
                 }
             };
         }

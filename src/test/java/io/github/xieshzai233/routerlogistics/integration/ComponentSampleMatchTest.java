@@ -26,7 +26,7 @@ class ComponentSampleMatchTest {
             return new Item(id, damage, copy);
         }
 
-        Item worn(int newDamage) { return new Item(id, newDamage, patched); }
+        Item worn(int newDamage) { return new Item(id, newDamage, patched).with(DAMAGE, newDamage); }
     }
 
     private static final ComponentSampleMatch.SampleAccess<Item, String> ACCESS =
@@ -39,8 +39,7 @@ class ComponentSampleMatchTest {
 
     private static boolean match(Item sample, Item target, boolean durability, boolean components,
                                  ComponentSampleMatch.NbtMode mode) {
-        return ComponentSampleMatch.matchCore(ACCESS, sample, target, durability, components, mode,
-                key -> !durability && DAMAGE.equals(key));
+        return ComponentSampleMatch.compileCore(ACCESS, sample, durability, components, mode, DAMAGE).test(target);
     }
 
     @Test void differentItemsNeverMatch() {
@@ -78,6 +77,21 @@ class ComponentSampleMatchTest {
         var sample = new Item("minecraft:sword").with(ENCHANT, "sharpness").worn(4);
         var onlySameWear = new Item("minecraft:sword").with(ENCHANT, "smite").worn(4);
         assertFalse(match(sample, onlySameWear, false, true, ANY));
+    }
+
+    @Test void matchingDamageCannotBypassOtherComponentsInAnyMode() {
+        var sample = new Item("sword").with(ENCHANT, "sharpness").worn(4);
+        var compiled = ComponentSampleMatch.compileCore(ACCESS, sample, true, true, ANY, DAMAGE);
+        assertFalse(compiled.test(new Item("sword").with(ENCHANT, "smite").worn(4)));
+        assertTrue(compiled.test(sample));
+        assertFalse(compiled.test(sample.worn(5)));
+    }
+
+    @Test void damageOnlyPatchLeavesNoComponentConstraint() {
+        var sample = new Item("sword").worn(4);
+        assertTrue(match(sample, sample.worn(5), false, true, ANY));
+        assertTrue(match(sample, sample, true, true, ANY));
+        assertFalse(match(sample, sample.worn(5), true, true, ANY));
     }
 
     @Test void allModeRequiresEveryComponent() {

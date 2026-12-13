@@ -45,31 +45,57 @@ final class TransferJournal {
         return entry;
     }
 
-    /** Bounded pre-write facts; no component codec is invoked on the successful transfer path. */
-    static CompoundTag origin(ModularRouterBlockEntity router) {
-        var origin = new CompoundTag();
-        var pos = router.getBlockPos();
-        origin.putString("dimension", router.nonNullLevel().dimension().location().toString());
-        origin.putIntArray("pos", new int[]{pos.getX(), pos.getY(), pos.getZ()});
+    /** Capture pre-write facts now, but allocate diagnostic NBT only on failure. */
+    static Supplier<CompoundTag> origin(ModularRouterBlockEntity router) {
+        var dimension = router.nonNullLevel().dimension().location();
+        var pos = router.getBlockPos().immutable();
         var stack = router.getBufferItemStack();
-        origin.putString("buffer_item", BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
-        origin.putInt("buffer_count", stack.getCount());
-        return origin;
+        var item = stack.getItem();
+        int count = stack.getCount();
+        return () -> {
+            var tag = new CompoundTag();
+            tag.putString("dimension", dimension.toString());
+            tag.putIntArray("pos", new int[]{pos.getX(), pos.getY(), pos.getZ()});
+            tag.putString("buffer_item", BuiltInRegistries.ITEM.getKey(item).toString());
+            tag.putInt("buffer_count", count);
+            return tag;
+        };
     }
 
-    static CompoundTag fault(ModularRouterBlockEntity router, CompoundTag state, CompoundTag origin,
-                             String pauseKey, String remote, TransferDirection direction, String kind,
-                             Stage stage, Supplier<? extends Tag> sample, long amount, RuntimeException fault) {
+    static <S> CompoundTag describeSettlement(String remote, TransferDirection direction, String kind,
+                                               TransferSettlement.Result<S> result, Function<S, Tag> encode, long now) {
+        var pending = result.pending();
+        var entry = describe(remote, direction, kind, pending.stage(), () -> encode.apply(pending.sample()),
+                pending.amount(), now);
+        account(entry, result, encode);
+        return entry;
+    }
+
+    static <S> void settlementFault(ModularRouterBlockEntity router, CompoundTag state, Supplier<CompoundTag> origin,
+                                    String pauseKey, String remote, TransferDirection direction, String kind,
+                                    TransferSettlement.Result<S> result, Function<S, Tag> encode) {
+        long now = router.nonNullLevel().getGameTime();
+        var entry = describeSettlement(remote, direction, kind, result, encode, now);
+        logFault(state, origin, pauseKey, now, entry, result.fault());
+    }
+
+    static void fault(ModularRouterBlockEntity router, CompoundTag state, Supplier<CompoundTag> origin,
+                      String pauseKey, String remote, TransferDirection direction, String kind,
+                      Stage stage, Supplier<? extends Tag> sample, long amount, RuntimeException fault) {
         long now = router.nonNullLevel().getGameTime();
         var entry = describe(remote, direction, kind, stage, sample, amount, now);
+        logFault(state, origin, pauseKey, now, entry, fault);
+    }
+
+    private static void logFault(CompoundTag state, Supplier<CompoundTag> origin, String pauseKey, long now,
+                                 CompoundTag entry, RuntimeException fault) {
         if (origin != null) {
-            try { entry.put("router", origin.copy()); }
+            try { entry.put("router", origin.get()); }
             catch (RuntimeException evidenceFailure) { entry.putString("origin_error", evidenceFailure.getClass().getSimpleName()); }
         }
         SettingsStore.markFault(state, pauseKey, now, Quarantine.Reason.WRITE_THREW);
         entry.putString("failure", fault.getClass().getSimpleName());
         RouterLogistics.LOGGER.warn("Router Logistics transfer fault (not replayed): {}", entry);
-        return entry;
     }
 
     static <S> void account(CompoundTag entry, TransferSettlement.Result<S> result, Function<S, Tag> encode) {
@@ -100,7 +126,8 @@ final class TransferJournal {
             String id = compound.getString("id");
             compact.putString("id", id.substring(0, Math.min(256, id.length())));
         }
-        if (compound.contains("amount")) compact.putLong("amount", compound.getLong("amount"));
+        if (compound.contains("Amount")) compact.putLong("amount", compound.getLong("Amount"));
+        else if (compound.contains("amount")) compact.putLong("amount", compound.getLong("amount"));
         try {
             var digest = MessageDigest.getInstance("SHA-256");
             var bounded = new BoundedDigestOutput(digest, MAX_SAMPLE_BYTES);

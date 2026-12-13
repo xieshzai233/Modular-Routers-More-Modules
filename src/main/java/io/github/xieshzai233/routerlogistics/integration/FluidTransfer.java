@@ -93,8 +93,8 @@ final class FluidTransfer {
             if (pending.stage() == TransferSettlement.Stage.REFUND_REFUSED) {
                 FluidRemainder.storeAmount(state, template, (int) pending.amount());
             } else {
-                TransferJournal.fault(router, state, origin, pauseKey, target, direction, "fluid", pending.stage(),
-                        () -> pending.sample().saveOptional(lookup), pending.amount(), result.fault());
+                TransferJournal.settlementFault(router, state, origin, pauseKey, target, direction, "fluid",
+                        result, stack -> stack.saveOptional(lookup));
             }
         }
         return (int) result.delivered();

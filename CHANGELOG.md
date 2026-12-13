@@ -1,5 +1,15 @@
 # Changelog / 更新日志
 
+## [0.6.5](https://github.com/xieshzai233/Modular-Routers-More-Modules/releases/tag/v0.6.5)
+
+- 修复精确样本过滤中相同耐久会误触发组件“任一”匹配的问题。
+- 补全流体和化学品传输故障日志中的请求、抽取、送达与退回信息。
+- 预编译样本组件列表，正常传输时省去构建来源诊断 NBT 的开销。
+
+- Fix damage alone satisfying ANY component matching on worn samples.
+- Include settlement details in fluid and chemical transfer fault logs.
+- Cache sample component keys and defer origin NBT creation until a transfer fails.
+
 ## [0.6.4](https://github.com/xieshzai233/Modular-Routers-More-Modules/releases/tag/v0.6.4)
 
 - 修复精确样本过滤崩溃、样本槽位映射和模式互斥问题。
