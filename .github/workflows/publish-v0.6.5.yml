@@ -1,42 +1,28 @@
-name: Publish v0.6.5
+name: Withdraw v0.6.5
 on:
   push:
     branches: [publish-v0.6.5]
 permissions:
-  actions: read
   contents: write
 jobs:
-  publish:
+  withdraw:
+    if: github.event.created == false && github.event.head_commit.message == 'Return v0.6.5 to draft and retire its publish workflow'
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 5
     steps:
-      - name: Publish tested NeoForge 1.21.1 artifact
+      - name: Convert only v0.6.5 to draft and verify its attachment
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         shell: bash
         run: |
           set -euo pipefail
-          run=49133216953
-          test "$(gh run view "$run" --json conclusion --jq .conclusion)" = success
-          target=$(gh run view "$run" --json headSha --jq .headSha)
-          gh run download "$run" -n routerlogistics-neoforge-1.21.1 -D dist
-          jar=dist/modular-routers-chemical-logistics-0.6.5.jar
-          test -s "$jar"
-          cat > notes.md <<'NOTES'
-          Minecraft 1.21.1 · NeoForge · Modular Routers: More Modules
-
-          - 修复精确样本过滤中相同耐久会误触发组件“任一”匹配的问题。
-          - 补全流体和化学品传输故障日志中的请求、抽取、送达与退回信息。
-          - 预编译样本组件列表，正常传输时省去构建来源诊断 NBT 的开销。
-          - 重绘组件过滤器与玩家供电 Mk1、Mk2 界面，支持直接切换过滤页签，显示绑定玩家和供电范围。
-
-          - Fix damage alone satisfying ANY component matching on worn samples.
-          - Include settlement details in fluid and chemical transfer fault logs.
-          - Cache sample component keys and defer origin NBT creation until a transfer fails.
-          - Restyle the component filter and Player Power Mk1/Mk2 screens with Modular Routers textures, direct tabs, owner and range details.
-
-          [GitHub Actions](https://github.com/xieshzai233/Modular-Routers-More-Modules/actions/runs/49133216953)
-          NOTES
-          gh release create v0.6.5 "$jar" --target "$target" --title 'v0.6.5 界面更新、过滤修复与性能优化' --notes-file notes.md
-          gh release view v0.6.5 --json url,assets --jq '.url, .assets[].name'
+          api="repos/$GH_REPO/releases"
+          release=$(gh api "$api/tags/v0.6.5")
+          id=$(jq -er 'select(.tag_name == "v0.6.5") | .id' <<< "$release")
+          gh api --method PATCH "$api/$id" -F draft=true --silent
+          gh api "$api/$id" > result.json
+          jq '{tag_name,draft,assets:[.assets[].name]}' result.json
+          jq -e '.tag_name == "v0.6.5" and .draft and any(.assets[]; .name == "modular-routers-chemical-logistics-0.6.5.jar" and .size > 0)' result.json
+          gh api "$api/latest" --jq .tag_name
+          gh api "repos/$GH_REPO/git/ref/tags/v0.6.5" --jq .ref
