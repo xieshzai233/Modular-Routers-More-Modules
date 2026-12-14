@@ -5,7 +5,7 @@
 A [Modular Routers](https://modrinth.com/mod/modular-routers) add-on for Minecraft 1.21.1 (NeoForge).
 模块化路由器的功能性拓展，新增物流模块、过滤器和模组联动。
 
-[CurseForge](https://www.curseforge.com/minecraft/mc-mods/modular-routers-more-modules) · [GitHub Releases](https://github.com/xieshzai233/Modular-Routers-More-Modules/releases) · [Changelog](CHANGELOG.md)
+[CurseForge](https://www.curseforge.com/minecraft/mc-mods/modular-routers-more-modules) · [GitHub Releases](https://github.com/xiezai-777/Modular-Routers-More-Modules/releases) · [Changelog](CHANGELOG.md)
 
 ---
 
