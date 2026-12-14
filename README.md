@@ -7,31 +7,68 @@ A [Modular Routers](https://modrinth.com/mod/modular-routers) add-on for Minecra
 
 [CurseForge](https://www.curseforge.com/minecraft/mc-mods/modular-routers-more-modules) · [GitHub Releases](https://github.com/xieshzai233/Modular-Routers-More-Modules/releases) · [Changelog](CHANGELOG.md)
 
-## Features / 功能
+---
 
-- Cross-dimensional fluid routing and distribution / 跨维度流体传输与分配
-- Component filters and exact sample matching / 组件过滤与样本精确匹配
-- Timing augment / 计时拓展
-- Player charging / 玩家供电
-- Mekanism chemical routing and distribution / 通用机械化学品传输与分配
-- Ars Nouveau Source routing / 新生魔艺魔源传输
+## English
 
-[Item preview / 物品预览](https://cdn.modrinth.com/data/cached_images/07b228b329f44bebfa0d84bc5fd5ea48dc055b72.png)
+**Modular Routers: More Modules** expands [Modular Routers](https://modrinth.com/mod/modular-routers) on Minecraft 1.21.1 (NeoForge) with additional logistics modules, precision filters, timing utilities, player charging, and optional cross-mod integrations.
 
-## Installation / 安装
+### Features
 
-- Minecraft 1.21.1, NeoForge 21.1.248+, Modular Routers 13.2.7+
-- Optional / 可选：Mekanism 10.7.19+, Ars Nouveau 5.10.3–5.x, Curios 9.5.1–9.x
+- **Cross-Dimensional Fluid Logistics**: Transfer and distribute fluids across long distances and dimensions with upgraded fluid modules.
+- **Data Component & Exact Sample Filtering**: Filter items accurately by Minecraft data components and exact item samples.
+- **Timing Control**: Extend router tick and interval scheduling for finer automation timing.
+- **Player Charging**: Wirelessly charge player inventory and equipment energy items.
+- **Optional Mod Integrations: Mekanism & Ars Nouveau**: Support Mekanism chemicals (including chemical transfer and distribution) and Ars Nouveau Source logistics when the corresponding mods are installed.
 
-Install on both client and server. See the in-game guide for usage.
-客户端与服务端均需安装，玩法见游戏内说明书。
+### Installation
 
-## License & credits / 协议与致谢
+| Dependency | Version | Requirement |
+| --- | --- | --- |
+| Minecraft | `1.21.1` | Required |
+| NeoForge | `21.1.248+` | Required |
+| Modular Routers | `13.2.7+` | Required |
+| Mekanism | `10.7.19+` | Optional |
+| Ars Nouveau | `5.10.3–5.x` | Optional |
+| Curios | `9.5.1–9.x` | Optional |
 
-[MIT License](LICENSE). Third-party licenses / 第三方许可：`META-INF/THIRD-PARTY-LICENSES/` in the JAR.
+> **Note:** Must be installed on **both client and server**. Detailed mechanics and module recipes can be found in the in-game guidebook.
 
-- [Modular Routers](https://github.com/desht/ModularRouters) (Des Herriott) — base plates and runtime resources / 底板与运行期资源
-- [Mekanism](https://github.com/mekanism/Mekanism) (CyanideX) — chemical tank textures / 化学品储罐纹理
-- [Mekanistic Routers](https://github.com/MatyrobbrtMods/MekanisticRouters) (Matyrobbrt) — chemical transfer approach / 化学品传输实现参考
+---
 
-代码、上传、云端构建及发布由 GPT6.2Sol 和 deepseekv4.1flash 完成，README 部分人工编写。
+## 中文简介
+
+**Modular Routers: More Modules** 是适用于 Minecraft 1.21.1 (NeoForge) 的 [Modular Routers](https://modrinth.com/mod/modular-routers) 拓展模组，提供更多物流模块、精准过滤器、计时工具、玩家供电及可选模组联动功能。
+
+### 核心功能
+
+- **跨维度流体传输与分配**：支持跨维度与多目标的流体传输及分配。
+- **组件过滤与样本精确匹配**：支持按物品数据组件（Data Component）及样本精确匹配进行过滤。
+- **计时拓展**：拓展路由器运行间隔与计时控制能力，实现更精细的自动化调度。
+- **玩家供电**：为玩家背包与装备中的充能物品提供无线供电。
+- **Mekanism 化学品与 Ars Nouveau 魔源可选联动**：安装对应模组后，可解锁 Mekanism 化学品传输分配与 Ars Nouveau 魔源（Source）物流支持。
+
+### 安装说明
+
+| 依赖模组 / 环境 | 版本要求 | 说明 |
+| --- | --- | --- |
+| Minecraft | `1.21.1` | 必需 |
+| NeoForge | `21.1.248+` | 必需 |
+| Modular Routers | `13.2.7+` | 必需 |
+| Mekanism | `10.7.19+` | 可选 |
+| Ars Nouveau | `5.10.3–5.x` | 可选 |
+| Curios | `9.5.1–9.x` | 可选 |
+
+> **提示：** 客户端与服务端**均需安装**。具体玩法与模块说明请查阅游戏内说明书。
+
+---
+
+## Credits & License
+
+- [Modular Routers](https://github.com/desht/ModularRouters) (Des Herriott) — base plates and runtime resources
+- [Mekanism](https://github.com/mekanism/Mekanism) (CyanideX) — chemical tank textures
+- [Mekanistic Routers](https://github.com/MatyrobbrtMods/MekanisticRouters) (Matyrobbrt) — chemical transfer approach
+
+Developed and packaged with AI assistance (GPT6.2Sol & deepseekv4.1flash); documentation curated manually.
+
+Licensed under the [MIT License](./LICENSE). Third-party licenses are included under `META-INF/THIRD-PARTY-LICENSES/` in the JAR. / 基于 [MIT 协议](./LICENSE)开源，第三方许可声明见 JAR 包内 `META-INF/THIRD-PARTY-LICENSES/`。
